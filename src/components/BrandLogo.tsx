@@ -16,20 +16,20 @@ interface BrandLogoProps {
   style?: ViewStyle;
 }
 
-export function BrandLogo({
-  size = 'md',
-  showTagline = true,
-  tone,
-  style,
-}: BrandLogoProps) {
-  const theme = useThemeColors();
-  const resolvedTone = tone ?? (theme.dark ? 'dark' : 'light');
+type BrandLogoMarkProps = {
+  size: 'sm' | 'md' | 'lg';
+  showTagline: boolean;
+  tone: 'light' | 'dark';
+  style?: ViewStyle;
+};
 
+/** Renders without AppProvider — safe for CacheProvider pre-hydrate splash. */
+function BrandLogoMark({size, showTagline, tone, style}: BrandLogoMarkProps) {
   if (USE_IMAGE_LOGO) {
     const height = size === 'lg' ? 44 : size === 'sm' ? 22 : 32;
     const width = Math.round(height * LOGO_ASPECT);
     // tone="dark" means rendered on a dark surface → light mark
-    const source = resolvedTone === 'dark' ? LOGO_LIGHT : LOGO_DARK;
+    const source = tone === 'dark' ? LOGO_LIGHT : LOGO_DARK;
     return (
       <View style={[styles.wrap, style]}>
         <Image
@@ -45,7 +45,7 @@ export function BrandLogo({
 
   const markSize = size === 'lg' ? 72 : size === 'sm' ? 36 : 52;
   const titleSize = size === 'lg' ? 22 : size === 'sm' ? 12 : 16;
-  const onDark = resolvedTone === 'dark';
+  const onDark = tone === 'dark';
   const ink = onDark ? colors.ivory : colors.black;
   const muted = onDark ? colors.greige : colors.stone;
 
@@ -87,6 +87,44 @@ export function BrandLogo({
         </View>
       </View>
     </View>
+  );
+}
+
+function BrandLogoFollowTheme({
+  size,
+  showTagline,
+  style,
+}: Omit<BrandLogoMarkProps, 'tone'>) {
+  const theme = useThemeColors();
+  return (
+    <BrandLogoMark
+      size={size}
+      showTagline={showTagline}
+      tone={theme.dark ? 'dark' : 'light'}
+      style={style}
+    />
+  );
+}
+
+export function BrandLogo({
+  size = 'md',
+  showTagline = true,
+  tone,
+  style,
+}: BrandLogoProps) {
+  // Explicit tone avoids useApp during CacheProvider splash (before AppProvider).
+  if (tone) {
+    return (
+      <BrandLogoMark
+        size={size}
+        showTagline={showTagline}
+        tone={tone}
+        style={style}
+      />
+    );
+  }
+  return (
+    <BrandLogoFollowTheme size={size} showTagline={showTagline} style={style} />
   );
 }
 
