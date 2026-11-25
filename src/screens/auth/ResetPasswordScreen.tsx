@@ -1,9 +1,11 @@
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
+import {CommonActions} from '@react-navigation/native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {showAlert} from '../../alerts';
-import {Button, Input, Screen} from '../../components';
+import {BackHeader, Button, Input, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
+import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {AuthStackParamList} from '../../navigation/types';
 import {spacing, typography, useThemeColors} from '../../theme';
 import {FieldErrors, validateResetPassword} from '../../utils/validation';
@@ -21,6 +23,19 @@ export function ResetPasswordScreen({navigation, route}: Props) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (navigation.canGoBack()) return;
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 1,
+        routes: [
+          {name: 'Login'},
+          {name: 'ResetPassword', params: route.params},
+        ],
+      }),
+    );
+  }, [navigation, route.params]);
 
   const onSubmit = async () => {
     if (!accessToken) {
@@ -45,7 +60,7 @@ export function ResetPasswordScreen({navigation, route}: Props) {
         title: 'Password updated',
         message: 'You can now sign in with your new password.',
         buttonText: 'Sign in',
-        onClose: () => navigation.navigate('Login'),
+        onClose: () => goBackSafely(navigation, parentsFor('ResetPassword')),
       });
     } catch (error) {
       showAlert({
@@ -63,6 +78,7 @@ export function ResetPasswordScreen({navigation, route}: Props) {
 
   return (
     <Screen scroll refreshable={false}>
+      <BackHeader title="Sign in" />
       <View style={styles.top}>
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Security</Text>
         <Text style={[styles.heading, {color: theme.text}]}>
@@ -97,7 +113,7 @@ export function ResetPasswordScreen({navigation, route}: Props) {
       <Button label="Update password" onPress={onSubmit} loading={loading} />
       <Button
         label="Back to Sign In"
-        onPress={() => navigation.navigate('Login')}
+        onPress={() => goBackSafely(navigation, parentsFor('ResetPassword'))}
         variant="ghost"
         style={styles.back}
       />

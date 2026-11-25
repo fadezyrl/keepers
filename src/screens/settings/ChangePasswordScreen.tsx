@@ -5,6 +5,7 @@ import {showAlert} from '../../alerts';
 import {BackHeader, Button, Input, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
+import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {spacing, typography, useThemeColors} from '../../theme';
 import {
   FieldErrors,
@@ -46,7 +47,7 @@ export function ChangePasswordScreen({navigation}: Props) {
         title: 'Password updated',
         message: 'Your password has been changed.',
         buttonText: 'Done',
-        onClose: () => navigation.goBack(),
+        onClose: () => goBackSafely(navigation, parentsFor('ForgotPasswordModal')),
       });
     } catch (error) {
       showAlert({
@@ -62,7 +63,7 @@ export function ChangePasswordScreen({navigation}: Props) {
 
   return (
     <Screen scroll>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Security</Text>
       <Text style={[styles.title, {color: theme.text}]}>Change password</Text>
       <Input
@@ -92,7 +93,7 @@ export function ChangePasswordScreen({navigation}: Props) {
       <Button label="Update password" onPress={onSave} loading={saving} />
       <Button
         label="Cancel"
-        onPress={() => navigation.goBack()}
+        onPress={() => goBackSafely(navigation, parentsFor('ForgotPasswordModal'))}
         variant="ghost"
         style={{marginTop: spacing.sm}}
       />

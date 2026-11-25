@@ -26,7 +26,7 @@ function formatDate(value?: string | null) {
   });
 }
 
-export function MyTripPerformanceScreen({navigation, route}: Props) {
+export function MyTripPerformanceScreen({route}: Props) {
   const theme = useThemeColors();
   const query = useCachedMyTripPerformance(route.params.tripId);
   const data = query.data;
@@ -34,7 +34,7 @@ export function MyTripPerformanceScreen({navigation, route}: Props) {
   if (query.isLoading && !data) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
+        <BackHeader />
         <LoadingState label="Loading trip performance..." />
       </Screen>
     );
@@ -43,7 +43,7 @@ export function MyTripPerformanceScreen({navigation, route}: Props) {
   if (query.isError || !data) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
+        <BackHeader />
         <ErrorState
           title="Trip unavailable"
           message="This trip is not in your history, or it could not be loaded."
@@ -64,7 +64,7 @@ export function MyTripPerformanceScreen({navigation, route}: Props) {
       onRefresh={async () => {
         await query.refetch();
       }}>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Performance</Text>
       <Text style={[styles.title, {color: theme.text}]}>{trip.title}</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>

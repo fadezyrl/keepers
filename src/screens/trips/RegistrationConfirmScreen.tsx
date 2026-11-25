@@ -2,9 +2,10 @@ import React, {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {showAlert, showToast} from '../../alerts';
-import {Button, Icon, LoadingState, Screen} from '../../components';
+import {Button, BackHeader, Icon, LoadingState, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
 import {useCachedTrip} from '../../hooks/useCachedQueries';
+import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {RootStackParamList} from '../../navigation/types';
 import {radii, spacing, typography, useThemeColors} from '../../theme';
 import {openTripInCalendar} from '../../utils/calendar';
@@ -18,6 +19,8 @@ export function RegistrationConfirmScreen({navigation, route}: Props) {
   const tripQuery = useCachedTrip(route.params.tripId, cached);
   const trip = tripQuery.data || cached;
   const [calendarBusy, setCalendarBusy] = useState(false);
+  const backToTrip = () =>
+    goBackSafely(navigation, parentsFor('RegistrationConfirm', route.params));
 
   const addToCalendar = async () => {
     if (!trip) return;
@@ -44,6 +47,7 @@ export function RegistrationConfirmScreen({navigation, route}: Props) {
   if (!trip && tripQuery.isLoading) {
     return (
       <Screen>
+        <BackHeader title="Trip" />
         <LoadingState />
       </Screen>
     );
@@ -51,6 +55,7 @@ export function RegistrationConfirmScreen({navigation, route}: Props) {
 
   return (
     <Screen scroll>
+      <BackHeader title="Trip" />
       <View style={styles.wrap}>
         <View
           style={[
@@ -98,9 +103,7 @@ export function RegistrationConfirmScreen({navigation, route}: Props) {
         ) : null}
         <Button
           label="Back to Trip"
-          onPress={() =>
-            navigation.replace('TripDetails', {tripId: route.params.tripId})
-          }
+          onPress={backToTrip}
         />
         <Button
           label="Explore More Adventures"

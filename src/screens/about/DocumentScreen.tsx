@@ -1,16 +1,14 @@
 import React from 'react';
-import {Linking, Pressable, StyleSheet, Text, View} from 'react-native';
-import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {Linking, StyleSheet, Text, View} from 'react-native';
 import {
+  BackHeader,
   Button,
   EmptyState,
   ErrorState,
-  Icon,
   LoadingState,
   Screen,
 } from '../../components';
 import {useCachedDocument} from '../../hooks/useCachedQueries';
-import {RootStackParamList} from '../../navigation/types';
 import {spacing, typography, useThemeColors} from '../../theme';
 
 type DocRoute = 'ClubProtocols' | 'SafetyBriefing' | 'ClubBrochure';
@@ -21,31 +19,19 @@ const SLUG_BY_ROUTE: Record<DocRoute, string> = {
   ClubBrochure: 'brochure',
 };
 
-export function ClubProtocolsScreen(
-  props: NativeStackScreenProps<RootStackParamList, 'ClubProtocols'>,
-) {
-  return <DocumentBody {...props} route="ClubProtocols" />;
+export function ClubProtocolsScreen() {
+  return <DocumentBody route="ClubProtocols" />;
 }
 
-export function SafetyBriefingScreen(
-  props: NativeStackScreenProps<RootStackParamList, 'SafetyBriefing'>,
-) {
-  return <DocumentBody {...props} route="SafetyBriefing" />;
+export function SafetyBriefingScreen() {
+  return <DocumentBody route="SafetyBriefing" />;
 }
 
-export function ClubBrochureScreen(
-  props: NativeStackScreenProps<RootStackParamList, 'ClubBrochure'>,
-) {
-  return <DocumentBody {...props} route="ClubBrochure" />;
+export function ClubBrochureScreen() {
+  return <DocumentBody route="ClubBrochure" />;
 }
 
-function DocumentBody({
-  navigation,
-  route,
-}: {
-  navigation: {goBack: () => void};
-  route: DocRoute;
-}) {
+function DocumentBody({route}: {route: DocRoute}) {
   const theme = useThemeColors();
   const slug = SLUG_BY_ROUTE[route];
   const docQuery = useCachedDocument(slug);
@@ -65,19 +51,7 @@ function DocumentBody({
 
   return (
     <Screen scroll onRefresh={load}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Go back"
-        hitSlop={12}
-        onPress={() => navigation.goBack()}
-        style={styles.back}>
-        <Icon
-          name="chevron-left"
-          size={22}
-          color={theme.text}
-          strokeWidth={1.25}
-        />
-      </Pressable>
+      <BackHeader title="About" />
 
       {loading ? <LoadingState /> : null}
 
@@ -154,10 +128,6 @@ function parseDocumentSections(content: string) {
 }
 
 const styles = StyleSheet.create({
-  back: {
-    alignSelf: 'flex-start',
-    marginBottom: spacing.md,
-  },
   kicker: {...typography.label},
   title: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
   version: {...typography.caption, marginTop: spacing.xs},

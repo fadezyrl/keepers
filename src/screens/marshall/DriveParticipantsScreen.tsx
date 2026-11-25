@@ -9,7 +9,7 @@ import {
   Button,
   EmptyState,
   ErrorState,
-  LoadingState,
+  TripListSkeleton,
   Screen,
 } from '../../components';
 import {
@@ -249,8 +249,8 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
   if (loading && !trip) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
-        <LoadingState />
+        <BackHeader />
+        <TripListSkeleton count={4} />
       </Screen>
     );
   }
@@ -258,7 +258,7 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
   if (!trip) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
+        <BackHeader />
         <ErrorState
           title="Drive unavailable"
           message={error || 'This drive could not be found.'}
@@ -387,7 +387,7 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
 
   return (
     <Screen scroll onRefresh={load}>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
       <Text style={[styles.title, {color: theme.text}]}>{trip.title}</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>

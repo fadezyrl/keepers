@@ -20,6 +20,7 @@ import {
   OfflineState,
   RemoteImage,
   Screen,
+  TripListSkeleton,
 } from '../../components';
 import type {ScreenScrollHandle} from '../../components';
 import {useApp} from '../../context/AppContext';
@@ -384,7 +385,10 @@ export function TripsScreen() {
         <OfflineState title="No internet" actionLabel="Retry" onAction={onRefresh} />
       );
     }
-    if (items.length === 0 && !loadingList) {
+    if (loadingList) {
+      return <TripListSkeleton count={3} />;
+    }
+    if (items.length === 0) {
       return (
         <EmptyState
           title="No upcoming adventures right now"
@@ -446,12 +450,7 @@ export function TripsScreen() {
   const renderMyTrips = () => {
     const loading = historyQuery.isLoading && historyItems.length === 0;
     if (loading) {
-      return (
-        <ActivityIndicator
-          style={{marginTop: spacing.xl}}
-          color={theme.text}
-        />
-      );
+      return <TripListSkeleton count={3} />;
     }
     if (historyQuery.isError && historyItems.length === 0) {
       return (
@@ -557,7 +556,7 @@ export function TripsScreen() {
       edges={['top']}
       onRefresh={onRefresh}
       scrollHandleRef={scrollHandleRef}>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <View style={styles.content}>
         <Text style={[styles.pageTitle, {color: theme.text}]}>Adventures</Text>
         <Text style={[styles.pageSub, {color: theme.textMuted}]}>

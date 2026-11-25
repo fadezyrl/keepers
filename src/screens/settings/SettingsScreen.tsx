@@ -1,6 +1,6 @@
-import React, {useState} from 'react';
+import React, {useCallback, useRef, useState} from 'react';
 import {Pressable, StyleSheet, Text, TextInput, View} from 'react-native';
-import {useNavigation} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {showAlert} from '../../alerts';
@@ -11,6 +11,7 @@ import {
   Icon,
   IconName,
   Screen,
+  ScreenScrollHandle,
 } from '../../components';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
@@ -22,6 +23,18 @@ type Nav = NativeStackNavigationProp<RootStackParamList>;
 const TAB_BAR_HEIGHT = 64;
 const TAB_BAR_MIN_OFFSET = 10;
 
+type SettingsItem = {
+  icon: IconName;
+  label: string;
+  value?: string;
+  onPress: () => void;
+};
+
+type SettingsSection = {
+  title: string;
+  items: SettingsItem[];
+};
+
 export function SettingsScreen() {
   const navigation = useNavigation<Nav>();
   const theme = useThemeColors();
@@ -31,14 +44,31 @@ export function SettingsScreen() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const scrollHandleRef = useRef<ScreenScrollHandle | null>(null);
+  const savedScrollY = useRef(0);
+
   const tabClearance =
-    TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.md;
+    TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.lg;
 
   const showMarshall =
     hasRole('marshall') ||
     hasRole('pre_marshall') ||
     hasRole('admin') ||
     hasRole('super_admin');
+
+  useFocusEffect(
+    useCallback(() => {
+      const y = savedScrollY.current;
+      if (y > 0) {
+        requestAnimationFrame(() => {
+          scrollHandleRef.current?.scrollTo({y, animated: false});
+        });
+      }
+      return () => {
+        savedScrollY.current = scrollHandleRef.current?.getOffsetY() ?? 0;
+      };
+    }, []),
+  );
 
   const onDelete = async () => {
     if (!deletePassword.trim()) {
@@ -66,12 +96,95 @@ export function SettingsScreen() {
     }
   };
 
+  const myKeepersItems: SettingsItem[] = [
+    {
+      icon: 'badge',
+      label: 'My Progress',
+      onPress: () => navigation.navigate('MyProgress'),
+    },
+    {
+      icon: 'trips',
+      label: 'My Trips',
+      onPress: () => navigation.navigate('Trips', {tab: 'mine'}),
+    },
+    ...(showMarshall
+      ? [
+          {
+            icon: 'star' as IconName,
+            label: 'Manage My Drives',
+            onPress: () => navigation.navigate('MarshallHub'),
+          },
+        ]
+      : []),
+    {
+      icon: 'mail',
+      label: 'Trip Chats',
+      onPress: () => navigation.navigate('ChatInbox'),
+    },
+  ];
+
+  const sections: SettingsSection[] = [
+    {title: 'My Keepers', items: myKeepersItems},
+    {
+      title: 'Preferences',
+      items: [
+        {
+          icon: 'bell',
+          label: 'Notification Preferences',
+          onPress: () => navigation.navigate('NotificationPreferences'),
+        },
+        {
+          icon: 'eye',
+          label: 'Display Mode',
+          value: displayMode === 'dark' ? 'Dark' : 'Light',
+          onPress: () => navigation.navigate('DisplayMode'),
+        },
+      ],
+    },
+    {
+      title: 'About',
+      items: [
+        {
+          icon: 'about',
+          label: 'About Keepers',
+          onPress: () => navigation.navigate('About'),
+        },
+        {
+          icon: 'globe',
+          label: 'Terms and Privacy Policy',
+          onPress: () => navigation.navigate('Legal', {type: 'terms'}),
+        },
+      ],
+    },
+    {
+      title: 'Account',
+      items: [
+        {
+          icon: 'logout',
+          label: 'Logout',
+          onPress: () => setLogoutOpen(true),
+        },
+        {
+          icon: 'trash',
+          label: 'Delete Account',
+          onPress: () => setDeleteOpen(true),
+        },
+      ],
+    },
+  ];
+
   return (
-    <Screen scroll padded={false} edges={['top']}>
+    <Screen
+      scroll
+      padded={false}
+      edges={['top']}
+      scrollHandleRef={scrollHandleRef}>
       <AppHeader />
       <View style={[styles.content, {paddingBottom: tabClearance}]}>
-        <Text style={[styles.kicker, {color: theme.textMuted}]}>Account</Text>
-        <Text style={[styles.title, {color: theme.text}]}>Settings</Text>
+        <Text style={[styles.screenKicker, {color: theme.textMuted}]}>
+          Profile
+        </Text>
+        <Text style={[styles.screenTitle, {color: theme.text}]}>Settings</Text>
 
         <Pressable
           accessibilityRole="button"
@@ -80,89 +193,46 @@ export function SettingsScreen() {
           style={({pressed}) => [
             styles.profile,
             {
-              borderColor: theme.border,
-              backgroundColor: theme.surface,
+              borderBottomColor: theme.border,
               opacity: pressed ? 0.88 : 1,
             },
           ]}>
-          <Avatar uri={user.avatar} size={78} />
+          <Avatar uri={user.avatar} size={64} />
           <View style={styles.profileText}>
-            <Text style={[styles.name, {color: theme.text}]}>
+            <Text style={[styles.name, {color: theme.text}]} numberOfLines={1}>
               {user.firstName} {user.lastName}
             </Text>
-            <Text style={[styles.membership, {color: theme.textMuted}]}>
+            <Text
+              style={[styles.membership, {color: theme.textMuted}]}
+              numberOfLines={1}>
               {user.membership}
             </Text>
             <Text style={[styles.editHint, {color: theme.text}]}>
-              Edit profile
+              Edit Profile
             </Text>
           </View>
           <Icon name="chevron-right" size={18} color={theme.textMuted} />
         </Pressable>
 
-        <View style={[styles.menu, {borderColor: theme.border}]}>
-          <SettingsRow
-            icon="badge"
-            label="My Progress"
-            onPress={() => navigation.navigate('MyProgress')}
-          />
-          <SettingsRow
-            icon="trips"
-            label="My Trips"
-            onPress={() => navigation.navigate('Trips', {tab: 'mine'})}
-          />
-          <SettingsRow
-            icon="users"
-            label="Members"
-            onPress={() =>
-              navigation.navigate('Main', {screen: 'Members'})
-            }
-          />
-          <SettingsRow
-            icon="about"
-            label="About Keepers"
-            onPress={() => navigation.navigate('About')}
-          />
-          <SettingsRow
-            icon="mail"
-            label="Trip chats"
-            onPress={() => navigation.navigate('ChatInbox')}
-          />
-          {showMarshall ? (
-            <SettingsRow
-              icon="star"
-              label="Manage My Drives"
-              onPress={() => navigation.navigate('MarshallHub')}
-            />
-          ) : null}
-          <SettingsRow
-            icon="bell"
-            label="Notification preferences"
-            onPress={() => navigation.navigate('NotificationPreferences')}
-          />
-          <SettingsRow
-            icon="eye"
-            label="Display Mode"
-            value={displayMode === 'dark' ? 'Dark' : 'Light'}
-            onPress={() => navigation.navigate('DisplayMode')}
-          />
-          <SettingsRow
-            icon="globe"
-            label="Terms and Privacy Policy"
-            onPress={() => navigation.navigate('Legal', {type: 'terms'})}
-          />
-          <SettingsRow
-            icon="logout"
-            label="Logout"
-            onPress={() => setLogoutOpen(true)}
-          />
-          <SettingsRow
-            icon="trash"
-            label="Delete account"
-            last
-            onPress={() => setDeleteOpen(true)}
-          />
-        </View>
+        {sections.map(section => (
+          <View key={section.title} style={styles.section}>
+            <Text style={[styles.sectionLabel, {color: theme.textMuted}]}>
+              {section.title}
+            </Text>
+            <View style={styles.sectionBody}>
+              {section.items.map((item, index) => (
+                <SettingsRow
+                  key={item.label}
+                  icon={item.icon}
+                  label={item.label}
+                  value={item.value}
+                  last={index === section.items.length - 1}
+                  onPress={item.onPress}
+                />
+              ))}
+            </View>
+          </View>
+        ))}
 
         <ConfirmModal
           visible={logoutOpen}
@@ -231,19 +301,28 @@ function SettingsRow({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={onPress}
+      hitSlop={4}
       style={({pressed}) => [
         styles.row,
-        !last && {borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border},
-        pressed && {opacity: 0.75},
+        !last && {
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: theme.border,
+        },
+        pressed && {opacity: 0.72},
       ]}>
       <View style={styles.rowLeft}>
-        <Icon name={icon} size={18} color={theme.text} />
+        <View style={styles.iconSlot}>
+          <Icon name={icon} size={18} color={theme.text} />
+        </View>
         <Text style={[styles.rowLabel, {color: theme.text}]}>{label}</Text>
       </View>
       <View style={styles.rowRight}>
         {value ? (
-          <Text style={[styles.rowValue, {color: theme.textMuted}]}>{value}</Text>
+          <Text style={[styles.rowValue, {color: theme.textMuted}]}>
+            {value}
+          </Text>
         ) : null}
         <Icon name="chevron-right" size={16} color={theme.textMuted} />
       </View>
@@ -255,34 +334,83 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
   },
-  kicker: {...typography.label, marginTop: spacing.md},
-  title: {...typography.hero, fontSize: 30, marginBottom: spacing.lg},
+  screenKicker: {
+    ...typography.label,
+    marginTop: spacing.sm,
+  },
+  screenTitle: {
+    ...typography.hero,
+    fontSize: 28,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
+  },
   profile: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.md,
-    marginBottom: spacing.xl,
+    paddingVertical: spacing.md,
+    marginBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: spacing.md,
   },
-  profileText: {flex: 1},
-  name: {...typography.title, fontSize: 18},
-  membership: {...typography.caption, marginTop: 2},
-  editHint: {...typography.label, marginTop: spacing.sm},
-  menu: {
-    borderWidth: StyleSheet.hairlineWidth,
+  profileText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  name: {
+    ...typography.title,
+    fontSize: 18,
+    lineHeight: 24,
+  },
+  membership: {
+    ...typography.caption,
+    marginTop: 2,
+  },
+  editHint: {
+    ...typography.label,
+    marginTop: spacing.xs,
+  },
+  section: {
+    marginTop: spacing.lg,
+  },
+  sectionLabel: {
+    ...typography.section,
+    marginBottom: spacing.xs,
+  },
+  sectionBody: {
+    // No card chrome — rows only, with hairline separators.
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 52,
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
   },
-  rowLeft: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},
-  rowRight: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},
-  rowLabel: {...typography.body},
-  rowValue: {...typography.caption},
+  rowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.sm,
+    paddingRight: spacing.sm,
+  },
+  iconSlot: {
+    width: 22,
+    alignItems: 'center',
+  },
+  rowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    flexShrink: 0,
+  },
+  rowLabel: {
+    ...typography.body,
+    flexShrink: 1,
+  },
+  rowValue: {
+    ...typography.caption,
+  },
   passwordInput: {
     marginTop: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,

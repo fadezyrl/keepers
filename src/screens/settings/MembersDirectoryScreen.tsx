@@ -15,7 +15,7 @@ import {
   BackHeader,
   EmptyState,
   Icon,
-  LoadingState,
+  MembersSearchSkeleton,
   Screen,
 } from '../../components';
 import {fetchDirectory} from '../../api/keepersApi';
@@ -56,7 +56,7 @@ export function MembersDirectoryScreen() {
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
-  const {members} = useApp();
+  const {members, ensureDirectory} = useApp();
   const [query, setQuery] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
   const [level, setLevel] = useState<(typeof FILTERS)[number]>('All');
@@ -64,6 +64,12 @@ export function MembersDirectoryScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const searchGenRef = useRef(0);
+
+  useEffect(() => {
+    if (members.length === 0) {
+      void ensureDirectory();
+    }
+  }, [ensureDirectory, members.length]);
 
   const parentState = navigation.getParent()?.getState?.();
   const isTab =
@@ -149,8 +155,9 @@ export function MembersDirectoryScreen() {
 
   return (
     <Screen scroll padded={false} edges={['top']}>
-      {isTab ? <AppHeader /> : <BackHeader onBack={() => navigation.goBack()} />}
+      {isTab ? <AppHeader /> : null}
       <View style={[styles.pad, {paddingBottom: tabClearance}]}>
+        {isTab ? null : <BackHeader />}
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Community</Text>
         <Text style={[styles.title, {color: theme.text}]}>Members</Text>
         <Text style={[styles.sub, {color: theme.textMuted}]}>
@@ -210,7 +217,7 @@ export function MembersDirectoryScreen() {
           })}
         </View>
 
-        {loading ? <LoadingState label="Searching members…" /> : null}
+        {loading ? <MembersSearchSkeleton /> : null}
         {!loading && error ? (
           <EmptyState
             title="Search failed"

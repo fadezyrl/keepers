@@ -15,11 +15,15 @@ import {radii, spacing, typography, useThemeColors} from '../theme';
 export function BusyOverlay({
   visible,
   message = 'Please wait…',
+  progress,
 }: {
   visible: boolean;
   message?: string;
+  /** 0–100 upload progress when known */
+  progress?: number | null;
 }) {
   const theme = useThemeColors();
+  const showPct = progress != null && progress >= 0;
 
   return (
     <Modal
@@ -38,9 +42,29 @@ export function BusyOverlay({
           accessibilityLabel={message}>
           <ActivityIndicator size="large" color={theme.text} />
           <Text style={[styles.message, {color: theme.text}]}>{message}</Text>
-          <Text style={[styles.hint, {color: theme.textMuted}]}>
-            This may take a moment
-          </Text>
+          {showPct ? (
+            <>
+              <View
+                style={[styles.track, {backgroundColor: theme.bgMuted}]}>
+                <View
+                  style={[
+                    styles.fill,
+                    {
+                      backgroundColor: theme.text,
+                      width: `${Math.min(100, Math.max(0, progress))}%`,
+                    },
+                  ]}
+                />
+              </View>
+              <Text style={[styles.hint, {color: theme.textMuted}]}>
+                {Math.round(progress)}%
+              </Text>
+            </>
+          ) : (
+            <Text style={[styles.hint, {color: theme.textMuted}]}>
+              This may take a moment
+            </Text>
+          )}
         </View>
       </View>
     </Modal>
@@ -73,5 +97,14 @@ const styles = StyleSheet.create({
   hint: {
     ...typography.caption,
     textAlign: 'center',
+  },
+  track: {
+    alignSelf: 'stretch',
+    height: 4,
+    marginTop: spacing.xs,
+    overflow: 'hidden',
+  },
+  fill: {
+    height: 4,
   },
 });

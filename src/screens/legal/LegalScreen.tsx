@@ -20,7 +20,7 @@ const SLUG: Record<DocType, string> = {
   privacy: 'privacy',
 };
 
-export function LegalScreen({navigation, route}: Props) {
+export function LegalScreen({route}: Props) {
   const theme = useThemeColors();
   const type = route.params.type;
   const [active, setActive] = useState<DocType>(type);
@@ -39,7 +39,7 @@ export function LegalScreen({navigation, route}: Props) {
 
   return (
     <Screen scroll onRefresh={load}>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Legal</Text>
       <Text style={[styles.title, {color: theme.text}]}>
         Terms and Privacy

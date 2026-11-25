@@ -1,12 +1,8 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {BackHeader, EmptyState, Screen} from '../../components';
+import {BackHeader, EmptyState, MarshallHubSkeleton, Screen} from '../../components';
 import {useCachedUpgradeRequests} from '../../hooks/useCachedQueries';
-import {RootStackParamList} from '../../navigation/types';
 import {spacing, typography, useThemeColors} from '../../theme';
-
-type Props = NativeStackScreenProps<RootStackParamList, 'MarshallUpgrades'>;
 
 type UpgradeRequest = {
   id: string;
@@ -20,7 +16,7 @@ type UpgradeRequest = {
   created_at?: string;
 };
 
-export function MarshallUpgradesScreen({navigation}: Props) {
+export function MarshallUpgradesScreen() {
   const theme = useThemeColors();
   const upgradesQuery = useCachedUpgradeRequests();
   const items = (upgradesQuery.data || []) as UpgradeRequest[];
@@ -38,16 +34,14 @@ export function MarshallUpgradesScreen({navigation}: Props) {
       onRefresh={async () => {
         await upgradesQuery.refetch();
       }}>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
       <Text style={[styles.title, {color: theme.text}]}>Upgrade requests</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
         Membership upgrade recommendations you have submitted, with Admin decision status.
       </Text>
 
-      {loading ? (
-        <Text style={[styles.sub, {color: theme.textMuted}]}>Loading…</Text>
-      ) : null}
+      {loading ? <MarshallHubSkeleton /> : null}
 
       {!loading && message ? (
         <Text style={[styles.sub, {color: theme.textMuted}]}>{message}</Text>

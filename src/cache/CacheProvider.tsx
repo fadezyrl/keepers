@@ -21,6 +21,7 @@ import {
   getCachedUserId,
   setCachedUserId,
 } from './persister';
+import {SplashScreen} from '../screens/auth/SplashScreen';
 import {clearUserQueries} from './invalidate';
 import {syncContentVersions} from './versionSync';
 
@@ -30,7 +31,7 @@ type CacheSessionValue = {
   queryClient: QueryClient;
   setActiveUser: (userId: string | null) => Promise<void>;
   clearAccountCache: (userId?: string | null) => Promise<void>;
-  revalidateInBackground: (userId?: string | null) => Promise<void>;
+  revalidateInBackground: (userId?: string | null) => Promise<boolean>;
 };
 
 const CacheSessionContext = createContext<CacheSessionValue | null>(null);
@@ -158,13 +159,14 @@ export function CacheProvider({children}: {children: React.ReactNode}) {
   );
 
   const revalidateInBackground = useCallback(
-    async (userId?: string | null) => {
+    async (userId?: string | null): Promise<boolean> => {
       const id = userId ?? activeUserId;
-      if (!id) return;
+      if (!id) return false;
       try {
-        await syncContentVersions(queryClient, id);
+        return await syncContentVersions(queryClient, id);
       } catch {
         // offline or transient — keep cached UI
+        return false;
       }
     },
     [activeUserId, queryClient],
@@ -190,8 +192,9 @@ export function CacheProvider({children}: {children: React.ReactNode}) {
     ],
   );
 
+  // Avoid a blank frame while restoring the persisted query cache.
   if (!ready) {
-    return null;
+    return <SplashScreen />;
   }
 
   return (

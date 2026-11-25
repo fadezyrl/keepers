@@ -3,9 +3,10 @@ import {StyleSheet, Text, View} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {showAlert} from '../../alerts';
-import {Button, Input, Screen} from '../../components';
+import {BackHeader, Button, Input, Screen} from '../../components';
 import {STORAGE_KEYS} from '../../config/api';
 import {useApp} from '../../context/AppContext';
+import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {AuthStackParamList} from '../../navigation/types';
 import {spacing, typography, useThemeColors} from '../../theme';
 import {FieldErrors, validateForgotPassword} from '../../utils/validation';
@@ -52,7 +53,7 @@ export function ForgotPasswordScreen({navigation, route}: Props) {
         message:
           'If an account exists for this address, a password reset link has been sent. Open the link on this device to choose a new password.',
         buttonText: 'Back to Sign In',
-        onClose: () => navigation.navigate('Login'),
+        onClose: () => goBackSafely(navigation, parentsFor('ForgotPassword')),
       });
     } catch (error) {
       showAlert({
@@ -68,6 +69,7 @@ export function ForgotPasswordScreen({navigation, route}: Props) {
 
   return (
     <Screen scroll refreshable={false}>
+      <BackHeader title="Sign in" />
       <View style={styles.top}>
         <Text style={[styles.kicker, {color: theme.textMuted}]}>
           Account recovery
@@ -93,7 +95,7 @@ export function ForgotPasswordScreen({navigation, route}: Props) {
       <Button label="Send reset link" onPress={onSubmit} loading={loading} />
       <Button
         label="Back to Sign In"
-        onPress={() => navigation.navigate('Login')}
+        onPress={() => goBackSafely(navigation, parentsFor('ForgotPassword'))}
         variant="ghost"
         style={styles.back}
       />

@@ -15,7 +15,7 @@ import {
   AppHeader,
   EmptyState,
   HeroCarousel,
-  LoadingState,
+  TripListSkeleton,
   RemoteImage,
   Screen,
   SectionHeader,
@@ -186,7 +186,9 @@ export function HomeScreen() {
       </View>
 
       {filterLoading ? (
-        <LoadingState label="Loading drives…" />
+        <View style={styles.sectionPad}>
+          <TripListSkeleton count={2} />
+        </View>
       ) : filterError ? (
         <View style={styles.sectionPad}>
           <EmptyState

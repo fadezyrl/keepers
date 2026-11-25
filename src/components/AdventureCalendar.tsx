@@ -39,6 +39,7 @@ import {
 import {RemoteImage} from './RemoteImage';
 import {Button} from './Button';
 import type {ScreenScrollHandle} from './Screen';
+import {CalendarDaySkeleton} from './skeletons/Skeleton';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
@@ -251,12 +252,7 @@ export function AdventureCalendar({
           </Text>
         </View>
 
-        {loading && dayTrips.length === 0 ? (
-          <ActivityIndicator
-            style={{marginVertical: spacing.md}}
-            color={theme.text}
-          />
-        ) : null}
+        {loading && dayTrips.length === 0 ? <CalendarDaySkeleton /> : null}
 
         {error && dayTrips.length === 0 && !loading ? (
           <View style={styles.emptyBlock}>

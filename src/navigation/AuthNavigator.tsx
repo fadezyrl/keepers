@@ -6,6 +6,7 @@ import {ResetPasswordScreen} from '../screens/auth/ResetPasswordScreen';
 import {SignupScreen} from '../screens/auth/SignupScreen';
 import {useApp} from '../context/AppContext';
 import {colors} from '../theme';
+import {rootStackScreenOptions} from './stackOptions';
 import {AuthStackParamList} from './types';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
@@ -17,9 +18,8 @@ export function AuthNavigator() {
     <Stack.Navigator
       initialRouteName={recoveryAccessToken ? 'ResetPassword' : 'Login'}
       screenOptions={{
-        headerShown: false,
+        ...rootStackScreenOptions,
         contentStyle: {backgroundColor: colors.ivory},
-        animation: 'fade',
       }}>
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Signup" component={SignupScreen} />

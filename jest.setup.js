@@ -86,6 +86,65 @@ jest.mock('@react-native-community/netinfo', () => ({
   fetch: jest.fn(async () => ({isConnected: true, isInternetReachable: true})),
 }));
 
+jest.mock('@op-engineering/op-sqlite', () => {
+  const tables = new Map();
+  const db = {
+    execute: jest.fn(async () => ({rows: [], rowsAffected: 0})),
+    executeBatch: jest.fn(async () => ({rowsAffected: 0})),
+    transaction: jest.fn(async fn => fn({execute: db.execute})),
+    close: jest.fn(),
+    closeAsync: jest.fn(async () => undefined),
+  };
+  return {
+    open: jest.fn(() => db),
+    openAsync: jest.fn(async () => db),
+    __mockDb: db,
+    __tables: tables,
+  };
+});
+
+jest.mock('@shopify/flash-list', () => {
+  const React = require('react');
+  const {FlatList} = require('react-native');
+  return {
+    FlashList: React.forwardRef((props, ref) =>
+      React.createElement(FlatList, {...props, ref}),
+    ),
+  };
+});
+
+jest.mock('socket.io-client', () => {
+  const handlers = {};
+  const socket = {
+    connected: false,
+    active: true,
+    auth: {},
+    on: jest.fn((event, cb) => {
+      handlers[event] = cb;
+    }),
+    once: jest.fn((event, cb) => {
+      handlers[event] = cb;
+    }),
+    off: jest.fn(),
+    emit: jest.fn((event, payload, ack) => {
+      if (typeof ack === 'function') ack({ok: true});
+    }),
+    connect: jest.fn(() => {
+      socket.connected = true;
+      handlers.connect?.( );
+    }),
+    disconnect: jest.fn(() => {
+      socket.connected = false;
+    }),
+    removeAllListeners: jest.fn(),
+  };
+  return {
+    io: jest.fn(() => socket),
+    __socket: socket,
+    __handlers: handlers,
+  };
+});
+
 jest.mock('@react-native-community/datetimepicker', () => {
   const React = require('react');
   const {View} = require('react-native');

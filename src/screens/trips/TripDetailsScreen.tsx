@@ -18,12 +18,13 @@ import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {showAlert, showToast} from '../../alerts';
 import {
   Avatar,
+  BackHeader,
   BusyOverlay,
   Button,
   ConfirmModal,
   ErrorState,
   Icon,
-  LoadingState,
+  TripDetailsSkeleton,
   RemoteImage,
   Screen,
   StatusPill,
@@ -34,14 +35,20 @@ import {fetchTripWeather} from '../../api/keepersApi';
 import {useApp} from '../../context/AppContext';
 import {useCachedTrip} from '../../hooks/useCachedQueries';
 import {usePullToRefresh} from '../../hooks/usePullToRefresh';
+import {
+  goBackSafely,
+  parentsFor,
+  useNestedHardwareBack,
+} from '../../navigation/backNavigation';
 import {RootStackParamList} from '../../navigation/types';
 import {colors, spacing, typography, useThemeColors} from '../../theme';
-import {MembershipLevel, Participant, Trip} from '../../types';
+import {Participant, Trip} from '../../types';
 import {
   openTripGroupChat,
   openTripPrivateChat,
 } from '../../chat/chatApi';
 import {openTripInCalendar} from '../../utils/calendar';
+import {openInMaps} from '../../utils/mapsLinks';
 import {
   canJoinTrip,
   discoveryStatus,
@@ -60,26 +67,19 @@ type Props = NativeStackScreenProps<RootStackParamList, 'TripDetails'>;
 
 const HERO_HEIGHT = Math.min(Dimensions.get('window').height * 0.58, 520);
 
-const MEMBERSHIP_RANK: Record<MembershipLevel, number> = {
-  Junior: 0,
-  Intermediate: 1,
-  Advanced: 2,
-};
-
-function membershipOk(userLevel: string, required: MembershipLevel) {
-  if (!(userLevel in MEMBERSHIP_RANK)) {
-    return false;
-  }
-  return (
-    MEMBERSHIP_RANK[userLevel as MembershipLevel] >= MEMBERSHIP_RANK[required]
-  );
-}
-
-function evaluateEligibility(trip: Trip, membership: string, completedTrips: number) {
-  if (!membershipOk(membership, trip.requiredMembership)) {
+function evaluateEligibility(
+  trip: Trip,
+  membershipRank: number | null | undefined,
+  completedTrips: number,
+) {
+  const requiredRank = trip.requiredMembershipRank;
+  if (
+    requiredRank != null &&
+    (membershipRank == null || membershipRank < requiredRank)
+  ) {
     return {
       eligible: false,
-      message: `Requires ${trip.requiredMembership} membership or higher.`,
+      message: `Requires ${trip.requiredMembership} driving level or higher.`,
     };
   }
   if (completedTrips < trip.minTripsRequired) {
@@ -94,6 +94,7 @@ function evaluateEligibility(trip: Trip, membership: string, completedTrips: num
 export function TripDetailsScreen({navigation, route}: Props) {
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
+  useNestedHardwareBack(navigation, parentsFor('TripDetails', route.params));
   const {
     getTrip,
     joinTrip,
@@ -139,7 +140,11 @@ export function TripDetailsScreen({navigation, route}: Props) {
     if (!trip) {
       return {eligible: false, message: ''};
     }
-    return evaluateEligibility(trip, user.membership, user.completedTrips);
+    return evaluateEligibility(
+      trip,
+      user.membershipRank,
+      user.completedTrips,
+    );
   }, [trip, user.completedTrips, user.membership]);
 
   const tripVideoKey = (trip?.videos || []).join('|');
@@ -192,7 +197,8 @@ export function TripDetailsScreen({navigation, route}: Props) {
   if (loading && !trip) {
     return (
       <Screen scroll>
-        <LoadingState />
+        <BackHeader title="Adventures" hardwareBack={false} />
+        <TripDetailsSkeleton />
       </Screen>
     );
   }
@@ -200,6 +206,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
   if (!trip) {
     return (
       <Screen scroll>
+        <BackHeader title="Adventures" hardwareBack={false} />
         <ErrorState
           title="Trip unavailable"
           message={loadError || 'This adventure could not be found.'}
@@ -262,17 +269,15 @@ export function TripDetailsScreen({navigation, route}: Props) {
   };
 
   const onOpenMaps = () => {
-    const {latitude, longitude, label} = trip.location;
-    const encoded = encodeURIComponent(label);
-    const url = Platform.select({
-      ios: `maps:0,0?q=${encoded}&ll=${latitude},${longitude}`,
-      android: `geo:${latitude},${longitude}?q=${encoded}`,
-      default: `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`,
-    });
-    Linking.openURL(url!).catch(() => {
-      Linking.openURL(
-        `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`,
-      );
+    const label =
+      trip.location?.label ||
+      trip.destination ||
+      trip.meetingPoint ||
+      'Destination';
+    void openInMaps({
+      label,
+      latitude: trip.location?.latitude,
+      longitude: trip.location?.longitude,
     });
   };
 
@@ -353,7 +358,9 @@ export function TripDetailsScreen({navigation, route}: Props) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Go back"
-                onPress={() => navigation.goBack()}
+                onPress={() =>
+                  goBackSafely(navigation, parentsFor('TripDetails'))
+                }
                 style={({pressed}) => [
                   styles.chromeBtn,
                   pressed && styles.chromePressed,
@@ -412,6 +419,8 @@ export function TripDetailsScreen({navigation, route}: Props) {
               icon="globe"
               label="Destination / route"
               value={trip.routeSummary?.trim() || trip.destination}
+              actionLabel="Maps"
+              onAction={onOpenMaps}
             />
             <InfoRow
               icon="car"
@@ -455,16 +464,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
                 value={trip.instructions}
                 last
               />
-            ) : (
-              <InfoRow
-                icon="map-pin"
-                label="Location"
-                value={trip.location.label}
-                actionLabel="Maps"
-                onAction={onOpenMaps}
-                last
-              />
-            )}
+            ) : null}
 
             <Button
               label="Add to Phone Calendar"

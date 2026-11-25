@@ -29,8 +29,10 @@ import {
 } from '../../constants/tripCategories';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
+import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {spacing, typography, useThemeColors} from '../../theme';
 import {Difficulty} from '../../types';
+import {parseMapsUrl} from '../../utils/mapsLinks';
 import {uploadTripMedia} from '../../utils/mediaUpload';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateDrive'>;
@@ -83,6 +85,8 @@ export function CreateDriveScreen({navigation}: Props) {
   const [description, setDescription] = useState('');
   const [destination, setDestination] = useState('');
   const [meetingPoint, setMeetingPoint] = useState('');
+  const [mapsLink, setMapsLink] = useState('');
+  const [locationLabel, setLocationLabel] = useState('');
   const [dateValue, setDateValue] = useState<Date | null>(null);
   const [timeValue, setTimeValue] = useState<Date | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -93,6 +97,7 @@ export function CreateDriveScreen({navigation}: Props) {
   const [coverUrl, setCoverUrl] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  const [coverProgress, setCoverProgress] = useState<number | null>(null);
   const [publish, setPublish] = useState(true);
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -167,7 +172,7 @@ export function CreateDriveScreen({navigation}: Props) {
   if (!canCreate) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
+        <BackHeader />
         <Text style={[styles.title, {color: theme.text}]}>Not authorized</Text>
         <Text style={[styles.sub, {color: theme.textMuted}]}>
           Only Marshalls and Admins can create drives.
@@ -181,17 +186,20 @@ export function CreateDriveScreen({navigation}: Props) {
     name: string;
     type: string;
   }) => {
+    if (uploadingCover) return;
     setUploadingCover(true);
+    setCoverProgress(0);
     setPickerOpen(false);
     setFormError(null);
     try {
-      const url = await uploadTripMedia(file);
+      const url = await uploadTripMedia(file, p => setCoverProgress(p.percent));
       setCoverUrl(url);
     } catch (err) {
       setFormError(
         err instanceof Error ? err.message : 'Unable to upload cover image.',
       );
     } finally {
+      setCoverProgress(null);
       setUploadingCover(false);
     }
   };
@@ -205,6 +213,9 @@ export function CreateDriveScreen({navigation}: Props) {
     }
 
     const maxParticipants = Number(capacity) || 20;
+    const parsed = parseMapsUrl(mapsLink);
+    const label =
+      locationLabel.trim() || destination.trim() || meetingPoint.trim();
     setLoading(true);
     try {
       const created = await createTripRequest({
@@ -219,6 +230,11 @@ export function CreateDriveScreen({navigation}: Props) {
         maxParticipants,
         coverImage: coverUrl.trim() || undefined,
         publish,
+        location: {
+          label,
+          latitude: parsed.latitude ?? undefined,
+          longitude: parsed.longitude ?? undefined,
+        },
       });
       const trip = mapApiTrip(created);
       upsertLocalTrip(trip);
@@ -243,7 +259,9 @@ export function CreateDriveScreen({navigation}: Props) {
           {
             label: 'Done',
             variant: 'primary',
-            onPress: () => navigation.goBack(),
+            onPress: () => {
+              goBackSafely(navigation, parentsFor('CreateDrive'));
+            },
           },
         ],
       });
@@ -260,7 +278,7 @@ export function CreateDriveScreen({navigation}: Props) {
 
   return (
     <Screen scroll>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
       <Text style={[styles.title, {color: theme.text}]}>Create drive</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
@@ -301,6 +319,20 @@ export function CreateDriveScreen({navigation}: Props) {
         value={meetingPoint}
         onChangeText={setMeetingPoint}
         placeholder="Gate 3 · Al Ain Road"
+      />
+      <Input
+        label="Location label (optional)"
+        value={locationLabel}
+        onChangeText={setLocationLabel}
+        placeholder="Shown on trip details"
+      />
+      <Input
+        label="Maps link (optional)"
+        value={mapsLink}
+        onChangeText={setMapsLink}
+        placeholder="Paste a Google Maps or Apple Maps link"
+        autoCapitalize="none"
+        autoCorrect={false}
       />
 
       <Pressable
@@ -520,6 +552,7 @@ export function CreateDriveScreen({navigation}: Props) {
               ? 'Publishing drive…'
               : 'Saving draft…'
         }
+        progress={coverProgress}
       />
     </Screen>
   );

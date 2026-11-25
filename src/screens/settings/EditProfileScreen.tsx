@@ -15,6 +15,7 @@ import {
 } from '../../components';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
+import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {spacing, typography, useThemeColors} from '../../theme';
 import {uploadProfileImage} from '../../utils/mediaUpload';
 import {FieldErrors, validateProfile} from '../../utils/validation';
@@ -49,6 +50,7 @@ export function EditProfileScreen({navigation}: Props) {
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingVehicle, setUploadingVehicle] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
 
   const set = (key: keyof typeof form, value: string) =>
     setForm(prev => ({...prev, [key]: value}));
@@ -58,10 +60,14 @@ export function EditProfileScreen({navigation}: Props) {
     name: string;
     type: string;
   }) => {
+    if (uploadingAvatar || uploadingVehicle) return;
     setUploadingAvatar(true);
+    setUploadProgress(0);
     setAvatarOpen(false);
     try {
-      const url = await uploadProfileImage(file, 'avatar');
+      const url = await uploadProfileImage(file, 'avatar', p =>
+        setUploadProgress(p.percent),
+      );
       setAvatar(url);
       // Persist immediately so refresh / leaving the screen does not drop the photo
       await updateProfile({
@@ -79,6 +85,7 @@ export function EditProfileScreen({navigation}: Props) {
             : 'Could not upload profile photo.',
       });
     } finally {
+      setUploadProgress(null);
       setUploadingAvatar(false);
     }
   };
@@ -88,10 +95,14 @@ export function EditProfileScreen({navigation}: Props) {
     name: string;
     type: string;
   }) => {
+    if (uploadingAvatar || uploadingVehicle) return;
     setUploadingVehicle(true);
+    setUploadProgress(0);
     setVehicleOpen(false);
     try {
-      const url = await uploadProfileImage(file, 'vehicle');
+      const url = await uploadProfileImage(file, 'vehicle', p =>
+        setUploadProgress(p.percent),
+      );
       setVehicleImage(url);
       await updateProfile({
         ...user,
@@ -112,6 +123,7 @@ export function EditProfileScreen({navigation}: Props) {
             : 'Could not upload vehicle photo.',
       });
     } finally {
+      setUploadProgress(null);
       setUploadingVehicle(false);
     }
   };
@@ -170,7 +182,7 @@ export function EditProfileScreen({navigation}: Props) {
         type: 'success',
         message: 'Profile saved',
       });
-      navigation.goBack();
+      goBackSafely(navigation, parentsFor('EditProfile'));
     } catch (error) {
       showAlert({
         type: 'error',
@@ -185,7 +197,7 @@ export function EditProfileScreen({navigation}: Props) {
 
   return (
     <Screen scroll>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Profile</Text>
       <Text style={[styles.title, {color: theme.text}]}>Edit profile</Text>
 
@@ -322,7 +334,7 @@ export function EditProfileScreen({navigation}: Props) {
         <Button label="Save changes" onPress={onSave} loading={saving} />
         <Button
           label="Cancel"
-          onPress={() => navigation.goBack()}
+          onPress={() => goBackSafely(navigation, parentsFor('EditProfile'))}
           variant="ghost"
           style={{marginTop: spacing.sm}}
         />
@@ -342,7 +354,11 @@ export function EditProfileScreen({navigation}: Props) {
         onClose={() => setVehicleOpen(false)}
         uploading={uploadingVehicle}
       />
-      <BusyOverlay visible={isBusy} message={busyMessage} />
+      <BusyOverlay
+        visible={isBusy}
+        message={busyMessage}
+        progress={uploadProgress}
+      />
     </Screen>
   );
 }

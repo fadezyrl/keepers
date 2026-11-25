@@ -1,4 +1,5 @@
-import {LinkingOptions} from '@react-navigation/native';
+import {getStateFromPath, LinkingOptions} from '@react-navigation/native';
+import {ensureLinkingBackStack, type LinkingState} from '../navigation/backNavigation';
 import {RootStackParamList} from '../navigation/types';
 
 export const APP_SCHEME = 'keepers';
@@ -70,6 +71,10 @@ export function parseRecoveryParams(url: string): {
 
 export const linkingConfig: LinkingOptions<RootStackParamList> = {
   prefixes: [`${APP_SCHEME}://`],
+  getStateFromPath(path, options) {
+    const state = getStateFromPath(path, options);
+    return state ? ensureLinkingBackStack(state as LinkingState) : undefined;
+  },
   config: {
     screens: {
       Main: {

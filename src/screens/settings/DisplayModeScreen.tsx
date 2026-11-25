@@ -1,13 +1,9 @@
 import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
-import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {BackHeader, Icon, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
-import {RootStackParamList} from '../../navigation/types';
 import {spacing, typography, useThemeColors} from '../../theme';
 import {DisplayMode} from '../../types';
-
-type Props = NativeStackScreenProps<RootStackParamList, 'DisplayMode'>;
 
 const modes: {key: DisplayMode; label: string; description: string}[] = [
   {
@@ -22,13 +18,13 @@ const modes: {key: DisplayMode; label: string; description: string}[] = [
   },
 ];
 
-export function DisplayModeScreen({navigation}: Props) {
+export function DisplayModeScreen() {
   const theme = useThemeColors();
   const {displayMode, setDisplayMode} = useApp();
 
   return (
     <Screen scroll>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Appearance</Text>
       <Text style={[styles.title, {color: theme.text}]}>Display Mode</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>

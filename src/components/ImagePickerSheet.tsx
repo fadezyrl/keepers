@@ -223,7 +223,7 @@ export function ImagePickerSheet({
         ...(isVideo || isMixed
           ? {
               videoQuality: 'high' as const,
-              durationLimit: 180,
+              durationLimit: 60,
             }
           : {}),
       });

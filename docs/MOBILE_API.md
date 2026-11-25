@@ -33,8 +33,9 @@ Tokens are stored in AsyncStorage (`access_token` / `refresh_token`). Theme pref
 ## Chat
 
 - Inbox / thread screens; entry from AppHeader, Settings, Trip Details
-- REST: `/chat/inbox`, `/chat/conversations/:id`, messages, attachments, delivered/read
-- Realtime: Socket.IO on API origin (`API_BASE_URL` without `/api`), JWT + per-action ACL
+- Local-first: SQLite cache (`@op-engineering/op-sqlite`), FlashList threads, offline outbox — see `docs/CHAT_OPTIMIZATION.md`
+- REST: `/chat/inbox`, `/chat/conversations/:id`, messages (`before` / `after` cursors), attachments, delivered/read
+- Realtime: Socket.IO on API origin (`API_BASE_URL` without `/api`), JWT + per-action ACL; auto-rejoin after reconnect
 - Media: private Supabase `chat` bucket; voice needs mic permission (Android + iOS)
 - Deep links: `keepers://chat`, `keepers://chat/:conversationId`
 - Push type `chat` suppressed while that device marks the conversation as viewing

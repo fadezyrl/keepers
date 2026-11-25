@@ -112,16 +112,90 @@ export async function apiRequest<T>(
   return json.data;
 }
 
+export type UploadProgress = {
+  loaded: number;
+  total: number;
+  percent: number;
+};
+
 export async function apiUpload<T>(
   path: string,
   file: {uri: string; name: string; type: string},
   fields: Record<string, string> = {},
+  onProgress?: (progress: UploadProgress) => void,
 ): Promise<T> {
   const form = new FormData();
   form.append('file', file as unknown as Blob);
   Object.entries(fields).forEach(([k, v]) => form.append(k, v));
-  return apiRequest<T>(path, {
-    method: 'POST',
-    body: form,
-  });
+
+  if (!onProgress) {
+    return apiRequest<T>(path, {
+      method: 'POST',
+      body: form,
+    });
+  }
+
+  const token = await loadStoredAccessToken();
+  const url = `${API_BASE_URL}${path}`;
+
+  const attempt = (authHeader: string | null, allowRetry: boolean) =>
+    new Promise<T>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+      xhr.setRequestHeader('Accept', 'application/json');
+      if (authHeader) {
+        xhr.setRequestHeader('Authorization', authHeader);
+      }
+      xhr.upload.onprogress = event => {
+        if (!event.lengthComputable || event.total <= 0) return;
+        const percent = Math.min(
+          100,
+          Math.round((event.loaded / event.total) * 100),
+        );
+        onProgress({loaded: event.loaded, total: event.total, percent});
+      };
+      xhr.onload = () => {
+        void (async () => {
+          if (xhr.status === 401 && allowRetry) {
+            const next = await refreshAccessToken();
+            if (next) {
+              try {
+                resolve(await attempt(`Bearer ${next}`, false));
+              } catch (err) {
+                reject(err);
+              }
+              return;
+            }
+          }
+          let json: ApiSuccess<T> | ApiFailure;
+          try {
+            json = JSON.parse(xhr.responseText) as ApiSuccess<T> | ApiFailure;
+          } catch {
+            reject({
+              code: 'INVALID_RESPONSE',
+              message: 'Invalid server response',
+            } as ApiError);
+            return;
+          }
+          if (xhr.status < 200 || xhr.status >= 300 || !json.success) {
+            const err = (json as ApiFailure).error || {
+              code: 'REQUEST_FAILED',
+              message: `Request failed (${xhr.status})`,
+            };
+            reject(err);
+            return;
+          }
+          resolve(json.data);
+        })();
+      };
+      xhr.onerror = () => {
+        reject({
+          code: 'NETWORK_ERROR',
+          message: 'Network request failed',
+        } as ApiError);
+      };
+      xhr.send(form);
+    });
+
+  return attempt(token ? `Bearer ${token}` : null, true);
 }

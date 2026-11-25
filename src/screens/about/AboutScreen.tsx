@@ -3,7 +3,7 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {AppHeader, Icon, RemoteImage, Screen} from '../../components';
+import {BackHeader, Icon, RemoteImage, Screen} from '../../components';
 import {APP_DISPLAY_NAME, getAppVersion} from '../../config/appIdentity';
 import {useCachedEvents} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
@@ -20,10 +20,6 @@ const links: {label: string; route: DocumentRoute}[] = [
   {label: 'Keepers Adventures Brochure', route: 'ClubBrochure'},
 ];
 
-/** Matches the floating tab bar in MainTabNavigator. */
-const TAB_BAR_HEIGHT = 64;
-const TAB_BAR_MIN_OFFSET = 10;
-
 export function AboutScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -32,8 +28,6 @@ export function AboutScreen() {
   const version = getAppVersion();
   const eventsQuery = useCachedEvents();
   const events = eventsQuery.data || [];
-  const tabClearance =
-    TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.md;
 
   return (
     <Screen
@@ -43,8 +37,8 @@ export function AboutScreen() {
       onRefresh={async () => {
         await eventsQuery.refetch();
       }}>
-      <AppHeader />
-      <View style={[styles.body, {paddingBottom: tabClearance}]}>
+      <View style={[styles.body, {paddingBottom: insets.bottom + spacing.lg}]}>
+        <BackHeader title="Profile" />
         <Text style={[styles.heading, {color: theme.text}]}>About us</Text>
 
         <View style={styles.list}>

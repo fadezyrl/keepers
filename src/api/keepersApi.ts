@@ -13,11 +13,24 @@ import {
   UserProfile,
 } from '../types';
 
+/** Prefer API display name; fall back to readable legacy aliases. */
 function asMembership(value?: string | null): MembershipLevel {
-  const v = (value || 'Junior').toLowerCase();
-  if (v.startsWith('adv')) return 'Advanced';
-  if (v.startsWith('int')) return 'Intermediate';
-  return 'Junior';
+  if (!value) return 'Junior 1';
+  const raw = String(value).trim();
+  const lower = raw.toLowerCase();
+  if (lower === 'junior') return 'Junior 1';
+  if (lower === 'intermediate') return 'Intermediate 1';
+  if (lower === 'advanced') return 'Advanced 1';
+  // Already a display name or code like junior_2
+  if (/^[a-z_]+_\d$/.test(lower)) {
+    return raw
+      .replace(/_/g, ' ')
+      .replace(/\bplus\b/gi, '+')
+      .replace(/\bpre marshall\b/gi, 'Pre-Marshall')
+      .replace(/\b(\w)/g, c => c.toUpperCase())
+      .replace(/\+\s/g, '+ ');
+  }
+  return raw;
 }
 
 export function mapMeToProfile(me: any): UserProfile {
@@ -32,7 +45,11 @@ export function mapMeToProfile(me: any): UserProfile {
     gender: me.gender || '',
     emergencyContact: me.emergencyContacts?.[0]?.phone || '',
     avatar: me.avatar || '',
-    membership: asMembership(me.membership || me.membershipCode),
+    membership: asMembership(
+      me.membershipDisplayName || me.membership || me.membershipCode,
+    ),
+    membershipRank:
+      me.membershipRank != null ? Number(me.membershipRank) : null,
     completedTrips: me.completedTrips || 0,
     vehicle: {
       manufacturer: me.vehicle?.manufacturer || '',
@@ -101,6 +118,10 @@ export function mapApiTrip(t: any): Trip {
     requiredMembership: asMembership(
       t.requiredMembership || t.requiredMembershipCode,
     ),
+    requiredMembershipRank:
+      t.requiredMembershipRank != null
+        ? Number(t.requiredMembershipRank)
+        : null,
     minTripsRequired: t.minTripsRequired || 0,
     coverImage: t.coverImage || '',
     gallery: t.gallery || [],
@@ -126,11 +147,28 @@ export function mapApiTrip(t: any): Trip {
     pendingCount: t.pendingCount || 0,
     vehicleRequirements: t.vehicleRequirements || '',
     instructions: t.instructions || '',
-    location: {
-      label: t.location?.label || t.destination,
-      latitude: t.location?.latitude || 0,
-      longitude: t.location?.longitude || 0,
-    },
+    location: (() => {
+      const label = t.location?.label || t.destination || '';
+      const latRaw = t.location?.latitude;
+      const lngRaw = t.location?.longitude;
+      const latitude =
+        latRaw != null && Number.isFinite(Number(latRaw))
+          ? Number(latRaw)
+          : null;
+      const longitude =
+        lngRaw != null && Number.isFinite(Number(lngRaw))
+          ? Number(lngRaw)
+          : null;
+      // Treat missing/Null-Island placeholders as unset so Maps uses text search.
+      if (
+        latitude == null ||
+        longitude == null ||
+        (latitude === 0 && longitude === 0)
+      ) {
+        return {label, latitude: null, longitude: null};
+      }
+      return {label, latitude, longitude};
+    })(),
     organizer: {
       name: t.organizer?.name || 'Organizer',
       role: t.organizer?.role || 'Marshall',
@@ -654,10 +692,16 @@ export async function deleteAccountRequest(password: string) {
 export async function uploadMediaRequest(
   file: {uri: string; name: string; type: string},
   bucket: 'avatars' | 'vehicles' | 'trips' | 'gallery' | 'sponsors' | 'documents',
+  onProgress?: (progress: {
+    loaded: number;
+    total: number;
+    percent: number;
+  }) => void,
 ) {
   return apiUpload<{path: string; publicUrl: string; bucket: string}>(
     '/content/media/upload',
     file,
     {bucket},
+    onProgress,
   );
 }

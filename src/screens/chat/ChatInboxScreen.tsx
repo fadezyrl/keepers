@@ -1,15 +1,14 @@
-import React, {useCallback, useState} from 'react';
+import React, {useCallback, useRef, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {
   BackHeader,
   EmptyState,
   ErrorState,
-  LoadingState,
   RemoteImage,
   Screen,
 } from '../../components';
-import {fetchChatInbox} from '../../chat/chatApi';
+import {hydrateInbox, syncInbox} from '../../chat/chatSync';
 import {ChatInboxItem} from '../../chat/types';
 import {RootStackParamList} from '../../navigation/types';
 import {spacing, typography, useThemeColors} from '../../theme';
@@ -19,34 +18,60 @@ type Props = NativeStackScreenProps<RootStackParamList, 'ChatInbox'>;
 export function ChatInboxScreen({navigation}: Props) {
   const theme = useThemeColors();
   const [items, setItems] = useState<ChatInboxItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [hydrated, setHydrated] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const syncGen = useRef(0);
 
-  const load = useCallback(async () => {
+  const refresh = useCallback(async (opts: {background?: boolean} = {}) => {
+    const gen = ++syncGen.current;
+    if (!opts.background) setSyncing(true);
     setError(null);
     try {
-      const data = await fetchChatInbox();
-      setItems(data.items || []);
+      const next = await syncInbox();
+      if (gen !== syncGen.current) return;
+      setItems(next);
     } catch (err) {
+      if (gen !== syncGen.current) return;
+      // Keep cached rows visible; only hard-error when nothing to show.
       setError(
         err && typeof err === 'object' && 'message' in err
           ? String((err as {message: string}).message)
-          : 'Unable to load chats.',
+          : 'Unable to refresh chats.',
       );
     } finally {
-      setLoading(false);
+      if (gen === syncGen.current) setSyncing(false);
     }
   }, []);
 
   React.useEffect(() => {
-    load();
-  }, [load]);
+    let mounted = true;
+    (async () => {
+      try {
+        const local = await hydrateInbox();
+        if (!mounted) return;
+        setItems(local.items);
+        setHydrated(true);
+        // Always silent-sync in background after paint
+        refresh({background: true});
+      } catch {
+        if (!mounted) return;
+        setHydrated(true);
+        refresh({background: false});
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [refresh]);
 
-  if (loading && items.length === 0) {
+  // Cached or empty ready state — never block the whole screen on network
+  if (!hydrated) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
-        <LoadingState />
+        <BackHeader />
+        <Text style={[styles.kicker, {color: theme.textMuted}]}>Messages</Text>
+        <Text style={[styles.title, {color: theme.text}]}>Trip chats</Text>
       </Screen>
     );
   }
@@ -54,22 +79,27 @@ export function ChatInboxScreen({navigation}: Props) {
   if (error && items.length === 0) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
+        <BackHeader />
         <ErrorState
           title="Chats unavailable"
           message={error}
           actionLabel="Retry"
-          onAction={load}
+          onAction={() => refresh({background: false})}
         />
       </Screen>
     );
   }
 
   return (
-    <Screen scroll onRefresh={load}>
-      <BackHeader onBack={() => navigation.goBack()} />
+    <Screen scroll onRefresh={() => refresh({background: false})}>
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Messages</Text>
       <Text style={[styles.title, {color: theme.text}]}>Trip chats</Text>
+      {syncing && items.length > 0 ? (
+        <Text style={[styles.syncHint, {color: theme.textMuted}]}>
+          Updating…
+        </Text>
+      ) : null}
 
       {items.length === 0 ? (
         <EmptyState
@@ -127,6 +157,7 @@ export function ChatInboxScreen({navigation}: Props) {
 const styles = StyleSheet.create({
   kicker: {...typography.label, marginTop: spacing.md},
   title: {...typography.hero, fontSize: 28, marginBottom: spacing.lg},
+  syncHint: {...typography.caption, marginBottom: spacing.sm},
   row: {
     flexDirection: 'row',
     gap: spacing.md,

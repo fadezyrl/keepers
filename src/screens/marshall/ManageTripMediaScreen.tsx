@@ -9,7 +9,7 @@ import {
   EmptyState,
   ErrorState,
   ImagePickerSheet,
-  LoadingState,
+  MediaManageSkeleton,
   RemoteImage,
   Screen,
   VideoPlayer,
@@ -47,7 +47,9 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
 
   const [pickerMode, setPickerMode] = useState<PickerMode>(null);
   const [busyMessage, setBusyMessage] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const uploadingRef = React.useRef(false);
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
 
   const canManage =
@@ -100,9 +102,11 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
   };
 
   const onPick = async (file: {uri: string; name: string; type: string}) => {
-    if (!trip || !pickerMode) return;
+    if (!trip || !pickerMode || uploadingRef.current) return;
     const mode = pickerMode;
     setPickerMode(null);
+    uploadingRef.current = true;
+    setUploadProgress(0);
     setBusyMessage(
       mode === 'cover'
         ? 'Uploading cover…'
@@ -111,7 +115,9 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
           : 'Uploading photo…',
     );
     try {
-      const url = await uploadTripMedia(file);
+      const url = await uploadTripMedia(file, p => setUploadProgress(p.percent));
+      setUploadProgress(null);
+      setBusyMessage('Processing…');
       if (mode === 'cover') {
         const updated = await updateTripRequest(trip.id, {coverImage: url});
         upsertLocalTrip(updated);
@@ -150,6 +156,8 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
         ],
       });
     } finally {
+      uploadingRef.current = false;
+      setUploadProgress(null);
       setBusyMessage(null);
     }
   };
@@ -186,8 +194,8 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
   if (loading && !trip) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
-        <LoadingState />
+        <BackHeader />
+        <MediaManageSkeleton />
       </Screen>
     );
   }
@@ -195,7 +203,7 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
   if (!trip) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
+        <BackHeader />
         <ErrorState
           title="Drive unavailable"
           message={error || 'This drive could not be found.'}
@@ -209,7 +217,7 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
   if (!canManage) {
     return (
       <Screen>
-        <BackHeader onBack={() => navigation.goBack()} />
+        <BackHeader />
         <Text style={[styles.title, {color: theme.text}]}>Not authorized</Text>
         <Text style={[styles.sub, {color: theme.textMuted}]}>
           Only the drive organizer or an Admin can manage trip media.
@@ -220,7 +228,7 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
 
   return (
     <Screen scroll onRefresh={refresh}>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
       <Text style={[styles.title, {color: theme.text}]}>Trip media</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>{trip.title}</Text>
@@ -352,7 +360,11 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
         onClose={() => setPickerMode(null)}
       />
 
-      <BusyOverlay visible={Boolean(busyMessage)} message={busyMessage || ''} />
+      <BusyOverlay
+        visible={Boolean(busyMessage)}
+        message={busyMessage || ''}
+        progress={uploadProgress}
+      />
     </Screen>
   );
 }

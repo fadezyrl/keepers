@@ -150,6 +150,7 @@ interface AppContextValue {
   gallery: GalleryItem[];
   heroSlides: HeroSlide[];
   members: ClubMember[];
+  ensureDirectory: () => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -311,9 +312,13 @@ export function AppProvider({children}: {children: React.ReactNode}) {
   );
 
   const loadSessionData = useCallback(
-    async (knownUserId?: string | null) => {
+    async (
+      knownUserId?: string | null,
+      options?: {includeDirectory?: boolean},
+    ) => {
       // Resolve user id: prefer known, else probe /me (uses network or throws)
       let userId = knownUserId || activeUserId || '';
+      const includeDirectory = options?.includeDirectory === true;
 
       const me = await queryClient.fetchQuery({
         queryKey: userId
@@ -330,7 +335,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       // Re-key bootstrap me into user-scoped cache
       queryClient.setQueryData(queryKeys.me(userId), me);
 
-      const [nextTrips, nextNotes, home, directory] = await Promise.all([
+      const [nextTrips, nextNotes, home] = await Promise.all([
         queryClient.fetchQuery({
           queryKey: queryKeys.trips.list(userId, 'all'),
           queryFn: () => fetchTrips(),
@@ -344,11 +349,6 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         queryClient.fetchQuery({
           queryKey: queryKeys.home(userId),
           queryFn: fetchHome,
-          ...cachePolicy.moderate,
-        }),
-        queryClient.fetchQuery({
-          queryKey: queryKeys.members.directory(userId),
-          queryFn: () => fetchDirectory(),
           ...cachePolicy.moderate,
         }),
       ]);
@@ -366,6 +366,19 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         }
       });
 
+      let directory =
+        queryClient.getQueryData<ClubMember[]>(
+          queryKeys.members.directory(userId),
+        ) || [];
+
+      if (includeDirectory) {
+        directory = await queryClient.fetchQuery({
+          queryKey: queryKeys.members.directory(userId),
+          queryFn: () => fetchDirectory(),
+          ...cachePolicy.moderate,
+        });
+      }
+
       applySessionToState(setters, {
         me,
         trips: nextTrips,
@@ -379,14 +392,33 @@ export function AppProvider({children}: {children: React.ReactNode}) {
     [activeUserId, queryClient, setActiveUser, setters],
   );
 
+  const ensureDirectory = useCallback(async () => {
+    const userId = user.id || activeUserId;
+    if (!userId) return;
+    try {
+      const directory = await queryClient.fetchQuery({
+        queryKey: queryKeys.members.directory(userId),
+        queryFn: () => fetchDirectory(),
+        ...cachePolicy.moderate,
+      });
+      setMembers(directory);
+    } catch (err) {
+      if (isNetworkError(err)) {
+        setOffline(true);
+      }
+    }
+  }, [activeUserId, queryClient, user.id]);
+
   const silentRevalidate = useCallback(async () => {
     const userId = user.id || activeUserId;
     if (!userId || authMode !== 'app') {
       return;
     }
     try {
-      await revalidateInBackground(userId);
-      await loadSessionData(userId);
+      const changed = await revalidateInBackground(userId);
+      if (changed) {
+        await loadSessionData(userId);
+      }
     } catch (err) {
       if (isNetworkError(err)) {
         setOffline(true);
@@ -440,12 +472,14 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       return;
     }
     try {
-      const theme = await AsyncStorage.getItem(STORAGE_KEYS.theme);
+      const [theme, token] = await Promise.all([
+        AsyncStorage.getItem(STORAGE_KEYS.theme),
+        loadStoredAccessToken(),
+      ]);
       if (theme === 'dark' || theme === 'light') {
         setDisplayModeState(theme);
       }
 
-      const token = await loadStoredAccessToken();
       if (!token) {
         setAuthMode('auth');
         return;
@@ -457,11 +491,16 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         : false;
 
       if (hadCache) {
-        // Instant UI from persistent cache; revalidate in background
+        // Instant UI from persistent cache; versions sync, reload only if changed
         setAuthMode('app');
         setBootstrapped(true);
-        loadSessionData(cachedUserId)
-          .then(uid => revalidateInBackground(uid))
+        revalidateInBackground(cachedUserId)
+          .then(changed => {
+            if (changed) {
+              return loadSessionData(cachedUserId);
+            }
+            return cachedUserId;
+          })
           .catch(err => {
             if (isNetworkError(err)) {
               setOffline(true);
@@ -551,8 +590,9 @@ export function AppProvider({children}: {children: React.ReactNode}) {
           STORAGE_KEYS.lastLoginEmail,
           email.trim().toLowerCase(),
         );
-        const me = await fetchMe();
-        const profile = mapMeToProfile(me);
+
+        // Enter app immediately from login payload; hydrate full session in background.
+        const profile = mapMeToProfile(data.user);
         if ((profile.status || '').toLowerCase() === 'pending') {
           await clearTokens();
           throw new Error(
@@ -560,41 +600,19 @@ export function AppProvider({children}: {children: React.ReactNode}) {
           );
         }
         await setActiveUser(profile.id);
-        queryClient.setQueryData(queryKeys.me(profile.id), me);
-
-        const [nextTrips, nextNotes, home, directory] = await Promise.all([
-          queryClient.fetchQuery({
-            queryKey: queryKeys.trips.list(profile.id, 'all'),
-            queryFn: () => fetchTrips(),
-            ...cachePolicy.frequent,
-          }),
-          queryClient.fetchQuery({
-            queryKey: queryKeys.notifications(profile.id),
-            queryFn: fetchNotifications,
-            ...cachePolicy.frequent,
-          }),
-          queryClient.fetchQuery({
-            queryKey: queryKeys.home(profile.id),
-            queryFn: fetchHome,
-            ...cachePolicy.moderate,
-          }),
-          queryClient.fetchQuery({
-            queryKey: queryKeys.members.directory(profile.id),
-            queryFn: () => fetchDirectory(),
-            ...cachePolicy.moderate,
-          }),
-        ]);
-
-        applySessionToState(setters, {
-          me,
-          trips: nextTrips,
-          notifications: nextNotes,
-          home,
-          directory,
-        });
+        queryClient.setQueryData(queryKeys.me(profile.id), data.user);
+        setUser(profile);
         setOffline(false);
         setAuthMode('app');
-        revalidateInBackground(profile.id).catch(() => undefined);
+        setBootstrapped(true);
+
+        loadSessionData(profile.id)
+          .then(() => revalidateInBackground(profile.id))
+          .catch(err => {
+            if (isNetworkError(err)) {
+              setOffline(true);
+            }
+          });
       } catch (err) {
         if (isNetworkError(err)) {
           setOffline(true);
@@ -611,7 +629,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         throw asError(err, 'Sign in failed. Please try again.');
       }
     },
-    [queryClient, revalidateInBackground, setActiveUser, setters],
+    [loadSessionData, queryClient, revalidateInBackground, setActiveUser],
   );
 
   const signup = useCallback(
@@ -1060,6 +1078,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       gallery,
       heroSlides,
       members,
+      ensureDirectory,
     }),
     [
       bootstrapped,
@@ -1097,6 +1116,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       gallery,
       heroSlides,
       members,
+      ensureDirectory,
     ],
   );
 

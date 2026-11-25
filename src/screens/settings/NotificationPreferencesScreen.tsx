@@ -1,12 +1,8 @@
 import React, {useState} from 'react';
-import {Pressable, StyleSheet, Switch, Text, View} from 'react-native';
-import {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {Icon, Screen} from '../../components';
+import {StyleSheet, Switch, Text, View} from 'react-native';
+import {BackHeader, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
-import {RootStackParamList} from '../../navigation/types';
 import {spacing, typography, useThemeColors} from '../../theme';
-
-type Props = NativeStackScreenProps<RootStackParamList, 'NotificationPreferences'>;
 
 type PrefKey = 'trips' | 'events' | 'club' | 'registrations' | 'ratings';
 
@@ -38,7 +34,7 @@ const ROWS: Array<{key: PrefKey; label: string; hint: string}> = [
   },
 ];
 
-export function NotificationPreferencesScreen({navigation}: Props) {
+export function NotificationPreferencesScreen() {
   const theme = useThemeColors();
   const {user, updateProfile} = useApp();
   const [saving, setSaving] = useState(false);
@@ -68,13 +64,8 @@ export function NotificationPreferencesScreen({navigation}: Props) {
 
   return (
     <Screen scroll>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-          <Icon name="chevron-left" color={theme.text} />
-        </Pressable>
-        <Text style={[styles.title, {color: theme.text}]}>Notifications</Text>
-        <View style={{width: 24}} />
-      </View>
+      <BackHeader title="Profile" />
+      <Text style={[styles.title, {color: theme.text}]}>Notifications</Text>
 
       <Text style={[styles.lead, {color: theme.textMuted}]}>
         Choose which push alerts you want. Account security notices stay on.
@@ -111,15 +102,9 @@ export function NotificationPreferencesScreen({navigation}: Props) {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    marginTop: spacing.sm,
-  },
   title: {
     ...typography.title,
+    marginBottom: spacing.sm,
   },
   lead: {
     ...typography.subtitle,

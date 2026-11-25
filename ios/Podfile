@@ -11,6 +11,17 @@ prepare_react_native_project!
 # Required for react-native-firebase SPM (Firebase 13+)
 use_frameworks! :linkage => :dynamic
 
+# op-sqlite must compile as a static library under use_frameworks!
+pre_install do |installer|
+  installer.pod_targets.each do |pod|
+    next unless pod.name.eql?('op-sqlite')
+
+    def pod.build_type
+      Pod::BuildType.static_library
+    end
+  end
+end
+
 target 'keepers' do
   config = use_native_modules!
 

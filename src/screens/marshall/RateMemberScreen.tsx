@@ -8,6 +8,7 @@ import {invalidateAfterMarshallMutation, useCacheSession} from '../../cache';
 import {useApp} from '../../context/AppContext';
 import {useCachedRatingCriteria} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
+import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {spacing, typography, useThemeColors} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RateMember'>;
@@ -18,8 +19,6 @@ type Criterion = {
   name: string;
   description?: string;
 };
-
-type UpgradeOption = '' | 'Intermediate' | 'Advanced';
 
 export function RateMemberScreen({navigation, route}: Props) {
   const theme = useThemeColors();
@@ -38,7 +37,7 @@ export function RateMemberScreen({navigation, route}: Props) {
     [criteriaQuery.data],
   );
   const [scores, setScores] = useState<Record<string, number>>({});
-  const [upgradeTo, setUpgradeTo] = useState<UpgradeOption>('');
+  const [recommendUpgrade, setRecommendUpgrade] = useState(false);
   const loading = criteriaQuery.isLoading && !criteria.length;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(
@@ -80,7 +79,7 @@ export function RateMemberScreen({navigation, route}: Props) {
           code: c.code,
           score: scores[c.id] || 3,
         })),
-        recommendUpgradeTo: upgradeTo || undefined,
+        recommendUpgrade: recommendUpgrade || undefined,
       });
       const uid = user.id || activeUserId;
       if (uid) {
@@ -91,7 +90,8 @@ export function RateMemberScreen({navigation, route}: Props) {
         title: 'Rating submitted',
         message: `${memberName} has been rated.`,
         buttonText: 'Done',
-        onClose: () => navigation.goBack(),
+        onClose: () =>
+          goBackSafely(navigation, parentsFor('RateMember', route.params)),
       });
     } catch (err) {
       const message =
@@ -106,7 +106,7 @@ export function RateMemberScreen({navigation, route}: Props) {
 
   return (
     <Screen scroll>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
       <Text style={[styles.title, {color: theme.text}]}>Rate member</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
@@ -158,16 +158,22 @@ export function RateMemberScreen({navigation, route}: Props) {
       )}
 
       <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>
-        Recommend upgrade (optional)
+        Recommend next driving level (optional)
+      </Text>
+      <Text style={[styles.desc, {color: theme.textMuted, marginBottom: spacing.sm}]}>
+        Only the next sequential level can be recommended. Admin approval is
+        required. Club roles are never granted automatically.
       </Text>
       <View style={styles.chips}>
-        {(['', 'Intermediate', 'Advanced'] as UpgradeOption[]).map(option => {
-          const active = upgradeTo === option;
-          const label = option || 'None';
+        {[
+          {value: false, label: 'None'},
+          {value: true, label: 'Recommend next level'},
+        ].map(option => {
+          const active = recommendUpgrade === option.value;
           return (
             <Pressable
-              key={label}
-              onPress={() => setUpgradeTo(option)}
+              key={option.label}
+              onPress={() => setRecommendUpgrade(option.value)}
               style={[
                 styles.chip,
                 {
@@ -180,7 +186,7 @@ export function RateMemberScreen({navigation, route}: Props) {
                   styles.chipLabel,
                   {color: active ? theme.onInverse : theme.textMuted},
                 ]}>
-                {label}
+                {option.label}
               </Text>
             </Pressable>
           );

@@ -1,13 +1,16 @@
-import React from 'react';
+import React, {useCallback} from 'react';
 import {StyleSheet, View} from 'react-native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
+import {useIsFocused} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {showToast} from '../alerts';
 import {Icon, IconName} from '../components';
 import {GalleryScreen} from '../screens/gallery/GalleryScreen';
 import {HomeScreen} from '../screens/home/HomeScreen';
 import {MembersDirectoryScreen} from '../screens/settings/MembersDirectoryScreen';
 import {SettingsScreen} from '../screens/settings/SettingsScreen';
 import {colors, spacing, useThemeColors} from '../theme';
+import {useTabRootDoubleBack} from './backNavigation';
 import {MainTabParamList} from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -22,6 +25,15 @@ const icons: Record<keyof MainTabParamList, IconName> = {
 export function MainTabNavigator() {
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
+  const isFocused = useIsFocused();
+  const onFirstBack = useCallback(() => {
+    showToast({
+      type: 'info',
+      message: 'Press back again to exit',
+      duration: 2000,
+    });
+  }, []);
+  useTabRootDoubleBack(onFirstBack, isFocused);
 
   return (
     <Tab.Navigator

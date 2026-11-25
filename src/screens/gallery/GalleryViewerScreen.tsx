@@ -9,9 +9,15 @@ import {
   Text,
   View,
 } from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {Icon, RemoteImage} from '../../components';
 import {RootStackParamList} from '../../navigation/types';
+import {
+  goBackSafely,
+  parentsFor,
+  useNestedHardwareBack,
+} from '../../navigation/backNavigation';
 import {colors, spacing, typography} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GalleryViewer'>;
@@ -20,8 +26,10 @@ const {width, height} = Dimensions.get('window');
 
 export function GalleryViewerScreen({navigation, route}: Props) {
   const {images, index} = route.params;
+  const insets = useSafeAreaInsets();
   const [active, setActive] = useState(index);
   const listRef = useRef<FlatList<string>>(null);
+  useNestedHardwareBack(navigation, parentsFor('GalleryViewer'));
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const next = Math.round(e.nativeEvent.contentOffset.x / width);
@@ -30,7 +38,9 @@ export function GalleryViewerScreen({navigation, route}: Props) {
 
   return (
     <View style={styles.root}>
-      <Pressable style={styles.close} onPress={() => navigation.goBack()}>
+      <Pressable
+        style={[styles.close, {top: insets.top + spacing.sm}]}
+        onPress={() => goBackSafely(navigation, parentsFor('GalleryViewer'))}>
         <Icon name="close" color={colors.ivory} />
       </Pressable>
       <FlatList
@@ -67,11 +77,10 @@ const styles = StyleSheet.create({
   },
   close: {
     position: 'absolute',
-    top: spacing.xxl,
     right: spacing.lg,
     zIndex: 2,
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',

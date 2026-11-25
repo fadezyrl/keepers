@@ -4,6 +4,7 @@ import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {AlertProvider} from './src/alerts';
 import {CacheProvider} from './src/cache';
+import {ChatBootstrap} from './src/chat/ChatBootstrap';
 import {OfflineBanner} from './src/components';
 import {AppProvider, useApp} from './src/context/AppContext';
 import {RootNavigator} from './src/navigation/RootNavigator';
@@ -25,6 +26,7 @@ function AppShell() {
       <AppStatusBar />
       <OfflineBanner />
       <PushBootstrap />
+      <ChatBootstrap />
       <RootNavigator />
     </>
   );

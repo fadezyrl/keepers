@@ -46,7 +46,7 @@ function formatGender(value?: string) {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
-export function MemberProfileScreen({navigation, route}: Props) {
+export function MemberProfileScreen({route}: Props) {
   const theme = useThemeColors();
   const {width} = useWindowDimensions();
   const {members} = useApp();
@@ -63,7 +63,7 @@ export function MemberProfileScreen({navigation, route}: Props) {
   if (loading) {
     return (
       <Screen scroll>
-        <BackHeader title="Members" onBack={() => navigation.goBack()} />
+        <BackHeader title="Members" />
         <LoadingState label="Loading member profile..." />
       </Screen>
     );
@@ -72,7 +72,7 @@ export function MemberProfileScreen({navigation, route}: Props) {
   if (!member) {
     return (
       <Screen scroll>
-        <BackHeader title="Members" onBack={() => navigation.goBack()} />
+        <BackHeader title="Members" />
         <ErrorState
           title="Member unavailable"
           message={
@@ -95,7 +95,7 @@ export function MemberProfileScreen({navigation, route}: Props) {
       onRefresh={async () => {
         await memberQuery.refetch();
       }}>
-      <BackHeader title="Members" onBack={() => navigation.goBack()} />
+      <BackHeader title="Members" />
       <ProfileHero member={member} theme={theme} />
       <AboutSection member={member} theme={theme} />
       <RatingSection member={member} theme={theme} />
@@ -267,10 +267,10 @@ function AttendanceSection({
   ];
 
   return (
-    <Section title="Attendance & Membership History" theme={theme}>
+    <Section title="Attendance & Progression History" theme={theme}>
       <Text style={[styles.sectionHint, {color: theme.textMuted}]}>
-        Progression counts reflect completed history only — not the current
-        level or role.
+        Driving-rank history counts (Junior / Intermediate / Advanced) and past
+        club-role tenures. Separate from the current driving level and club role.
       </Text>
       {rows.map(row => (
         <DetailRow

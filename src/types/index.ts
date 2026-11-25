@@ -17,7 +17,8 @@ export type TripsTab = 'upcoming' | 'calendar' | 'mine';
 
 export type DisplayMode = 'light' | 'dark';
 
-export type MembershipLevel = 'Junior' | 'Intermediate' | 'Advanced';
+/** Driving level display name (e.g. Junior 1, Intermediate+ 2, Marshall 3). */
+export type MembershipLevel = string;
 
 export interface HeroSlide {
   id: string;
@@ -89,6 +90,7 @@ export interface Trip {
   category: string;
   tripType: string;
   requiredMembership: MembershipLevel;
+  requiredMembershipRank?: number | null;
   minTripsRequired: number;
   coverImage: string;
   gallery: string[];
@@ -103,8 +105,8 @@ export interface Trip {
   instructions: string;
   location: {
     label: string;
-    latitude: number;
-    longitude: number;
+    latitude: number | null;
+    longitude: number | null;
   };
   organizer: {
     name: string;
@@ -231,6 +233,7 @@ export interface UserProfile {
   emergencyContact: string;
   avatar: string;
   membership: MembershipLevel;
+  membershipRank?: number | null;
   completedTrips: number;
   vehicle: {
     manufacturer: string;
@@ -264,10 +267,15 @@ export type MembershipLevelInfo = {
   id: string;
   code: string;
   name: string;
+  displayName?: string;
   rank: number;
+  rankGroup?: string | null;
+  rankGroupLabel?: string | null;
+  levelNumber?: number | null;
   description?: string | null;
   minCompletedTrips?: number;
   minAverageRating?: number | null;
+  isActive?: boolean;
 };
 
 export type ProgressRequirement = {
@@ -317,6 +325,10 @@ export type MemberProgress = {
   progression: {
     currentLevel: MembershipLevelInfo | null;
     nextLevel: MembershipLevelInfo | null;
+    position?: number | null;
+    totalLevels?: number | null;
+    rankGroupLabel?: string | null;
+    dateAchieved?: string | null;
     completedTrips: number;
     remainingDrives: number | null;
     progressRatio: number | null;
@@ -365,6 +377,11 @@ export type MemberProgress = {
     }>;
   };
   levels: MembershipLevelInfo[];
+  rankGroups?: Array<{
+    code: string;
+    label: string;
+    levels: MembershipLevelInfo[];
+  }>;
 };
 
 export type MemberHistoryFilter =

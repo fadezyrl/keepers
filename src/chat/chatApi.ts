@@ -12,15 +12,18 @@ export async function fetchConversation(id: string) {
 
 export async function fetchMessages(
   conversationId: string,
-  params: {before?: string; limit?: number} = {},
+  params: {before?: string; after?: string; limit?: number} = {},
 ) {
   const qs = new URLSearchParams();
   if (params.before) qs.set('before', params.before);
+  if (params.after) qs.set('after', params.after);
   if (params.limit) qs.set('limit', String(params.limit));
   const suffix = qs.toString() ? `?${qs}` : '';
-  return apiRequest<{items: ChatMessage[]; nextBefore: string | null}>(
-    `/chat/conversations/${conversationId}/messages${suffix}`,
-  );
+  return apiRequest<{
+    items: ChatMessage[];
+    nextBefore: string | null;
+    nextAfter?: string | null;
+  }>(`/chat/conversations/${conversationId}/messages${suffix}`);
 }
 
 export async function openTripGroupChat(tripId: string) {
@@ -58,11 +61,19 @@ export async function uploadChatAttachment(
   conversationId: string,
   file: {uri: string; name: string; type: string},
   fields: Record<string, string>,
+  onProgress?: (progress: {
+    loaded: number;
+    total: number;
+    percent: number;
+  }) => void,
 ) {
+  const {prepareMediaForUpload} = await import('../utils/mediaCompress');
+  const prepared = await prepareMediaForUpload(file);
   return apiUpload<ChatAttachment>(
     `/chat/conversations/${conversationId}/attachments`,
-    file,
+    prepared,
     fields,
+    onProgress,
   );
 }
 

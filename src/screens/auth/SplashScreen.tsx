@@ -1,12 +1,11 @@
 import React, {useEffect} from 'react';
 import {Animated, StyleSheet, Text, View} from 'react-native';
 import {BrandLogo, RemoteImage} from '../../components';
-import {useApp} from '../../context/AppContext';
 import {images} from '../../data/images';
 import {colors, spacing, typography} from '../../theme';
 
+/** Presentational splash — bootstrap is owned solely by AppContext. */
 export function SplashScreen() {
-  const {bootstrap} = useApp();
   const opacity = React.useRef(new Animated.Value(0)).current;
   const translateY = React.useRef(new Animated.Value(18)).current;
 
@@ -23,14 +22,7 @@ export function SplashScreen() {
         useNativeDriver: true,
       }),
     ]).start();
-
-    // Hold the splash hero long enough to enjoy the opening frame (~3.5s after fade-in).
-    const timer = setTimeout(() => {
-      bootstrap();
-    }, 4800);
-
-    return () => clearTimeout(timer);
-  }, [bootstrap, opacity, translateY]);
+  }, [opacity, translateY]);
 
   return (
     <View style={styles.root}>

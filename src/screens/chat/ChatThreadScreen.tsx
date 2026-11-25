@@ -1,7 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   KeyboardAvoidingView,
   PermissionsAndroid,
   Platform,
@@ -11,6 +10,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import {FlashList} from '@shopify/flash-list';
+import type {FlashListRef} from '@shopify/flash-list';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Sound, {
@@ -27,27 +28,34 @@ import {
   RemoteImage,
   VideoPlayer,
 } from '../../components';
+import {uploadChatAttachment} from '../../chat/chatApi';
+import {drainChatOutbox, queueOutgoingMessage} from '../../chat/chatOutbox';
+import {mergeMessages} from '../../chat/chatMerge';
 import {
-  fetchConversation,
-  fetchMessages,
-  markConversationRead,
-  markMessagesDelivered,
-  sendChatMessageRest,
-  uploadChatAttachment,
-} from '../../chat/chatApi';
+  upsertMessages,
+  updateLocalMessageStatus,
+} from '../../chat/chatRepository';
 import {
   connectChatSocket,
   emitTyping,
+  isChatSocketConnected,
   joinConversation,
   leaveConversation,
   setViewing,
   socketAckDelivered,
   socketAckRead,
-  socketSendMessage,
 } from '../../chat/chatSocket';
+import {
+  hydrateThread,
+  persistIncomingMessage,
+  syncConversationMeta,
+  syncNewerMessages,
+  syncOlderMessages,
+} from '../../chat/chatSync';
 import {ChatAttachment, ChatConversation, ChatMessage} from '../../chat/types';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
+import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {spacing, typography, useThemeColors} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatThread'>;
@@ -60,7 +68,6 @@ function newClientId() {
   });
 }
 
-/** Singleton Sound instance (nitro-sound). */
 const recorder = Sound;
 
 export function ChatThreadScreen({navigation, route}: Props) {
@@ -68,7 +75,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
   const insets = useSafeAreaInsets();
   const {user} = useApp();
   const conversationId = route.params.conversationId;
-  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const listRef = useRef<FlashListRef<ChatMessage>>(null);
 
   const [conversation, setConversation] = useState<ChatConversation | null>(
     null,
@@ -76,6 +83,8 @@ export function ChatThreadScreen({navigation, route}: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [nextBefore, setNextBefore] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [typingUser, setTypingUser] = useState<string | null>(null);
@@ -84,62 +93,134 @@ export function ChatThreadScreen({navigation, route}: Props) {
   const [recording, setRecording] = useState(false);
   const [recordMs, setRecordMs] = useState(0);
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
-  const [socketOk, setSocketOk] = useState(false);
+  const [socketOk, setSocketOk] = useState(isChatSocketConnected());
+  const [joinError, setJoinError] = useState<string | null>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stickToBottom = useRef(true);
+  const initialScrollDone = useRef(false);
 
   const title =
     conversation?.trip?.title || route.params.title || 'Trip chat';
 
-  const loadConversation = useCallback(async () => {
-    const data = await fetchConversation(conversationId);
-    setConversation(data);
-  }, [conversationId]);
+  const applyMessages = useCallback((next: ChatMessage[]) => {
+    setMessages(prev => mergeMessages(prev, next));
+  }, []);
 
-  const loadMessages = useCallback(async () => {
-    const data = await fetchMessages(conversationId, {limit: 40});
-    setMessages(data.items || []);
-    setNextBefore(data.nextBefore);
-    const ids = (data.items || [])
-      .filter(m => m.sender?.id !== user.id)
-      .map(m => m.id);
-    if (ids.length) {
-      socketAckDelivered(conversationId, ids);
-      markMessagesDelivered(conversationId, ids).catch(() => undefined);
+  const scrollToBottom = useCallback((animated = false) => {
+    requestAnimationFrame(() => {
+      listRef.current?.scrollToEnd({animated});
+    });
+  }, []);
+
+  const ensureJoined = useCallback(async () => {
+    setJoinError(null);
+    const join = await joinConversation(conversationId, {
+      timeoutMs: 20000,
+      retries: 6,
+    });
+    if (join.ok) {
+      setViewing(conversationId, true);
+      setSocketOk(true);
+      setJoinError(null);
+      return true;
     }
-    await markConversationRead(conversationId);
-    socketAckRead(conversationId);
-  }, [conversationId, user.id]);
+    const transient =
+      join.error?.code === 'CONNECTING' ||
+      /connecting|not connected|timeout/i.test(join.error?.message || '');
+    if (transient) {
+      // Soft status only — screen stays usable with cache + REST/outbox
+      setSocketOk(false);
+      return false;
+    }
+    setJoinError(join.error?.message || 'Unable to join live chat');
+    setSocketOk(false);
+    return false;
+  }, [conversationId]);
 
   useEffect(() => {
     let mounted = true;
+    initialScrollDone.current = false;
+    stickToBottom.current = true;
+
     (async () => {
+      // 1) Paint from SQLite immediately
       try {
-        await loadConversation();
-        await loadMessages();
+        const local = await hydrateThread(conversationId);
+        if (!mounted) return;
+        if (local.conversation) setConversation(local.conversation);
+        setMessages(local.messages);
+        setNextBefore(local.nextBefore);
+        setHydrated(true);
+        if (local.messages.length) {
+          scrollToBottom(false);
+          initialScrollDone.current = true;
+        }
+      } catch {
+        if (mounted) setHydrated(true);
+      }
+
+      // 2) Background network sync + socket (non-blocking for UI)
+      setSyncing(true);
+      try {
+        const meta = await syncConversationMeta(conversationId);
+        if (mounted) setConversation(meta);
+      } catch {
+        // offline / error — keep cached meta
+      }
+
+      try {
+        const synced = await syncNewerMessages(conversationId, user.id);
+        if (!mounted) return;
+        setMessages(synced.messages);
+        if (synced.nextBefore) setNextBefore(synced.nextBefore);
+        if (synced.messages.length && stickToBottom.current) {
+          scrollToBottom(false);
+        }
+      } catch {
+        // keep cache
+      } finally {
+        if (mounted) setSyncing(false);
+      }
+
+      try {
         await connectChatSocket({
-          onReady: () => setSocketOk(true),
-          onDisconnect: () => setSocketOk(false),
+          onReady: () => {
+            if (mounted) setSocketOk(true);
+          },
+          onDisconnect: () => {
+            if (mounted) setSocketOk(false);
+          },
+          onReconnect: () => {
+            if (!mounted) return;
+            setSocketOk(true);
+            ensureJoined().then(() =>
+              syncNewerMessages(conversationId, user.id)
+                .then(synced => {
+                  if (!mounted) return;
+                  setMessages(synced.messages);
+                })
+                .catch(() => undefined),
+            );
+            drainChatOutbox()
+              .then(async () => {
+                const local = await hydrateThread(conversationId);
+                if (mounted) setMessages(local.messages);
+              })
+              .catch(() => undefined);
+          },
           onMessageNew: message => {
             if (message.conversationId !== conversationId) return;
-            setMessages(prev => {
-              if (prev.some(m => m.id === message.id)) return prev;
-              const withoutLocal = prev.filter(
-                m =>
-                  !(
-                    m.clientMessageId &&
-                    message.clientMessageId &&
-                    m.clientMessageId === message.clientMessageId
-                  ),
-              );
-              return [...withoutLocal, {...message, localStatus: 'sent'}];
+            persistIncomingMessage(message).then(merged => {
+              if (!mounted) return;
+              setMessages(merged);
+              if (stickToBottom.current || message.sender?.id === user.id) {
+                scrollToBottom(true);
+              }
             });
             if (message.sender?.id !== user.id) {
               socketAckDelivered(conversationId, [message.id]);
               socketAckRead(conversationId, message.id);
             }
-            requestAnimationFrame(() =>
-              listRef.current?.scrollToEnd({animated: true}),
-            );
           },
           onTyping: payload => {
             if (payload.conversationId !== conversationId) return;
@@ -198,28 +279,18 @@ export function ChatThreadScreen({navigation, route}: Props) {
               type: 'warning',
               title: 'Chat access revoked',
               message: 'You no longer have access to this conversation.',
-              onClose: () => navigation.goBack(),
+              onClose: () => goBackSafely(navigation, parentsFor('ChatThread')),
             });
           },
         });
-        const join = await joinConversation(conversationId);
-        if (!join.ok) {
-          showAlert({
-            type: 'error',
-            title: 'Unable to join chat',
-            message: join.error?.message || 'Access denied',
-          });
-        } else {
-          setViewing(conversationId, true);
-          if (mounted) setSocketOk(true);
+        await ensureJoined();
+        await drainChatOutbox();
+        if (mounted) {
+          const afterOutbox = await hydrateThread(conversationId);
+          setMessages(afterOutbox.messages);
         }
-      } catch (err) {
-        showAlert({
-          type: 'error',
-          title: 'Chat error',
-          message:
-            err instanceof Error ? err.message : 'Unable to open conversation',
-        });
+      } catch {
+        if (mounted) setSocketOk(false);
       }
     })();
 
@@ -229,17 +300,21 @@ export function ChatThreadScreen({navigation, route}: Props) {
       leaveConversation(conversationId);
       emitTyping(conversationId, false);
     };
-  }, [conversationId, loadConversation, loadMessages, navigation, user.id]);
+  }, [
+    conversationId,
+    ensureJoined,
+    navigation,
+    scrollToBottom,
+    user.id,
+  ]);
 
   const loadOlder = async () => {
     if (!nextBefore || loadingMore) return;
     setLoadingMore(true);
+    stickToBottom.current = false;
     try {
-      const data = await fetchMessages(conversationId, {
-        before: nextBefore,
-        limit: 40,
-      });
-      setMessages(prev => [...(data.items || []), ...prev]);
+      const data = await syncOlderMessages(conversationId, nextBefore);
+      setMessages(data.messages);
       setNextBefore(data.nextBefore);
     } finally {
       setLoadingMore(false);
@@ -250,57 +325,61 @@ export function ChatThreadScreen({navigation, route}: Props) {
     setText(value);
     emitTyping(conversationId, true);
     if (typingTimer.current) clearTimeout(typingTimer.current);
-    typingTimer.current = setTimeout(() => emitTyping(conversationId, false), 1200);
+    typingTimer.current = setTimeout(
+      () => emitTyping(conversationId, false),
+      1200,
+    );
   };
 
-  const pushOptimistic = (draft: ChatMessage) => {
-    setMessages(prev => [...prev, draft]);
-    requestAnimationFrame(() => listRef.current?.scrollToEnd({animated: true}));
-  };
-
-  const sendPayload = async (payload: Record<string, unknown>, draft: ChatMessage) => {
-    pushOptimistic(draft);
+  const sendPayload = async (
+    payload: Record<string, unknown>,
+    draft: ChatMessage,
+  ) => {
+    stickToBottom.current = true;
+    setMessages(prev => mergeMessages(prev, [draft]));
+    await upsertMessages(conversationId, [draft]);
+    await queueOutgoingMessage({
+      conversationId,
+      clientMessageId: draft.clientMessageId!,
+      payload,
+      draft,
+    });
     setText('');
     setReplyTo(null);
     emitTyping(conversationId, false);
+    scrollToBottom(true);
 
-    const viaSocket = await socketSendMessage(conversationId, payload);
-    if (viaSocket.ok && viaSocket.message) {
-      setMessages(prev =>
-        prev.map(m =>
-          m.clientMessageId === draft.clientMessageId
-            ? {...viaSocket.message!, localStatus: 'sent'}
-            : m,
-        ),
-      );
-      return;
+    const result = await drainChatOutbox();
+    const refreshed = await hydrateThread(conversationId);
+    setMessages(refreshed.messages);
+    if (result.failed > 0) {
+      showToast({type: 'error', message: 'Message queued — will retry'});
     }
+  };
 
-    try {
-      const saved = await sendChatMessageRest(conversationId, payload);
-      setMessages(prev =>
-        prev.map(m =>
-          m.clientMessageId === draft.clientMessageId
-            ? {...saved, localStatus: 'sent'}
-            : m,
-        ),
-      );
-    } catch (err) {
-      setMessages(prev =>
-        prev.map(m =>
-          m.clientMessageId === draft.clientMessageId
-            ? {...m, localStatus: 'failed'}
-            : m,
-        ),
-      );
-      showToast({
-        type: 'error',
-        message:
-          err && typeof err === 'object' && 'message' in err
-            ? String((err as {message: string}).message)
-            : 'Message failed',
-      });
-    }
+  const retryFailed = async (item: ChatMessage) => {
+    if (!item.clientMessageId) return;
+    await updateLocalMessageStatus(
+      conversationId,
+      item.clientMessageId,
+      'sending',
+    );
+    applyMessages([{...item, localStatus: 'sending'}]);
+    await queueOutgoingMessage({
+      conversationId,
+      clientMessageId: item.clientMessageId,
+      payload: {
+        messageType: item.type,
+        content: item.content,
+        clientMessageId: item.clientMessageId,
+        replyToMessageId: item.replyToMessageId || null,
+        attachmentId: item.attachments?.[0]?.id,
+      },
+      draft: {...item, localStatus: 'sending'},
+    });
+    await drainChatOutbox();
+    const refreshed = await hydrateThread(conversationId);
+    setMessages(refreshed.messages);
   };
 
   const onSendText = async () => {
@@ -330,7 +409,11 @@ export function ChatThreadScreen({navigation, route}: Props) {
     );
   };
 
-  const onPickMedia = async (file: {uri: string; name: string; type: string}) => {
+  const onPickMedia = async (file: {
+    uri: string;
+    name: string;
+    type: string;
+  }) => {
     if (!picker || conversation?.isReadonly) return;
     const kind = picker;
     setPicker(null);
@@ -346,7 +429,10 @@ export function ChatThreadScreen({navigation, route}: Props) {
         clientMessageId,
         type: kind,
         content: null,
-        sender: {id: user.id, name: `${user.firstName} ${user.lastName}`.trim()},
+        sender: {
+          id: user.id,
+          name: `${user.firstName} ${user.lastName}`.trim(),
+        },
         attachments: [attachment],
         createdAt: new Date().toISOString(),
         localStatus: 'sending',
@@ -446,7 +532,10 @@ export function ChatThreadScreen({navigation, route}: Props) {
         clientMessageId,
         type: 'voice',
         content: null,
-        sender: {id: user.id, name: `${user.firstName} ${user.lastName}`.trim()},
+        sender: {
+          id: user.id,
+          name: `${user.firstName} ${user.lastName}`.trim(),
+        },
         attachments: [attachment],
         createdAt: new Date().toISOString(),
         localStatus: 'sending',
@@ -476,6 +565,9 @@ export function ChatThreadScreen({navigation, route}: Props) {
     () => conversation?.participants.find(p => p.roleInChat === 'organizer'),
     [conversation?.participants],
   );
+
+  const showEmpty =
+    hydrated && !syncing && messages.length === 0 && !joinError;
 
   const renderAttachment = (att: ChatAttachment, mine: boolean) => {
     if (att.kind === 'image' && att.url) {
@@ -510,6 +602,9 @@ export function ChatThreadScreen({navigation, route}: Props) {
     return (
       <Pressable
         onLongPress={() => setReplyTo(item)}
+        onPress={() => {
+          if (mine && item.localStatus === 'failed') retryFailed(item);
+        }}
         style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
         {!mine ? <Avatar uri={item.sender?.avatar || ''} size={28} /> : null}
         <View
@@ -542,7 +637,11 @@ export function ChatThreadScreen({navigation, route}: Props) {
               ))}
             </>
           )}
-          <Text style={[styles.time, {color: mine ? theme.bgMuted : theme.textMuted}]}>
+          <Text
+            style={[
+              styles.time,
+              {color: mine ? theme.bgMuted : theme.textMuted},
+            ]}>
             {new Date(item.createdAt).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',
@@ -551,7 +650,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
               ? item.localStatus === 'sending'
                 ? ' · Sending'
                 : item.localStatus === 'failed'
-                  ? ' · Failed'
+                  ? ' · Failed · Tap to retry'
                   : item.receipt && item.receipt.read > 0
                     ? ' · Read'
                     : item.receipt && item.receipt.delivered > 0
@@ -570,10 +669,12 @@ export function ChatThreadScreen({navigation, route}: Props) {
       behavior="padding"
       keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}>
       <View style={{paddingHorizontal: spacing.lg, paddingTop: insets.top}}>
-        <BackHeader onBack={() => navigation.goBack()} title="Chat" />
+        <BackHeader title="Chat" />
       </View>
       <View style={styles.headerMeta}>
-        <Text style={[styles.threadTitle, {color: theme.text}]} numberOfLines={1}>
+        <Text
+          style={[styles.threadTitle, {color: theme.text}]}
+          numberOfLines={1}>
           {title}
         </Text>
         <Text style={[styles.metaText, {color: theme.textMuted}]}>
@@ -583,13 +684,23 @@ export function ChatThreadScreen({navigation, route}: Props) {
             ? ` · ${conversation.participants.length}`
             : ''}
           {socketOk ? '' : ' · Reconnecting…'}
+          {syncing ? ' · Syncing…' : ''}
         </Text>
+        {joinError ? (
+          <Pressable onPress={() => ensureJoined()} style={styles.joinErrorRow}>
+            <Text style={[styles.joinError, {color: theme.text}]}>
+              Live chat unavailable — tap to retry
+            </Text>
+          </Pressable>
+        ) : null}
         {conversation?.tripId ? (
           <Pressable
             onPress={() =>
               navigation.navigate('TripDetails', {tripId: conversation.tripId})
             }>
-            <Text style={[styles.link, {color: theme.text}]}>Open trip details</Text>
+            <Text style={[styles.link, {color: theme.text}]}>
+              Open trip details
+            </Text>
           </Pressable>
         ) : null}
         {typingUser ? (
@@ -599,13 +710,23 @@ export function ChatThreadScreen({navigation, route}: Props) {
         ) : null}
       </View>
 
-      <FlatList
+      <FlashList
         ref={listRef}
         data={messages}
-        keyExtractor={item => item.id}
+        keyExtractor={item => item.clientMessageId || item.id}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
-        onEndReachedThreshold={0.2}
+        maintainVisibleContentPosition={{
+          autoscrollToBottomThreshold: 40,
+          startRenderingFromBottom: true,
+        }}
+        onScroll={e => {
+          const {layoutMeasurement, contentOffset, contentSize} = e.nativeEvent;
+          const distanceFromBottom =
+            contentSize.height - layoutMeasurement.height - contentOffset.y;
+          stickToBottom.current = distanceFromBottom < 80;
+        }}
+        scrollEventThrottle={100}
         ListHeaderComponent={
           nextBefore ? (
             <Button
@@ -617,13 +738,18 @@ export function ChatThreadScreen({navigation, route}: Props) {
           ) : undefined
         }
         ListEmptyComponent={
-          <EmptyState
-            title="No messages yet"
-            message="Say hello — coordinate meeting points, gear and timing here."
-          />
-        }
-        onContentSizeChange={() =>
-          listRef.current?.scrollToEnd({animated: false})
+          showEmpty ? (
+            <EmptyState
+              title="No messages yet"
+              message="Say hello — coordinate meeting points, gear and timing here."
+            />
+          ) : hydrated ? (
+            <View style={styles.syncPlaceholder}>
+              <ActivityIndicator color={theme.textMuted} />
+            </View>
+          ) : (
+            <View style={styles.syncPlaceholder} />
+          )
         }
       />
 
@@ -697,7 +823,10 @@ export function ChatThreadScreen({navigation, route}: Props) {
             </>
           )}
           {uploading ? (
-            <ActivityIndicator color={theme.text} style={{marginTop: spacing.sm}} />
+            <ActivityIndicator
+              color={theme.text}
+              style={{marginTop: spacing.sm}}
+            />
           ) : null}
         </View>
       )}
@@ -761,18 +890,20 @@ function VoiceBubble({
         {playing ? 'Pause' : 'Play'}
       </Text>
       <View style={styles.wave}>
-        {(waveform.length ? waveform : [0.3, 0.6, 0.4, 0.8, 0.5]).map((v, i) => (
-          <View
-            key={i}
-            style={{
-              width: 3,
-              height: 8 + v * 18,
-              marginHorizontal: 1,
-              backgroundColor: mine ? theme.bg : theme.text,
-              opacity: 0.75,
-            }}
-          />
-        ))}
+        {(waveform.length ? waveform : [0.3, 0.6, 0.4, 0.8, 0.5]).map(
+          (v, i) => (
+            <View
+              key={i}
+              style={{
+                width: 3,
+                height: 8 + v * 18,
+                marginHorizontal: 1,
+                backgroundColor: mine ? theme.bg : theme.text,
+                opacity: 0.75,
+              }}
+            />
+          ),
+        )}
       </View>
       <Text style={{color: mine ? theme.bgMuted : theme.textMuted}}>
         {Math.max(1, Math.round((durationMs || 0) / 1000))}s
@@ -791,10 +922,15 @@ const styles = StyleSheet.create({
   threadTitle: {...typography.title, fontSize: 18},
   metaText: {...typography.caption},
   link: {...typography.label, marginTop: 4},
+  joinErrorRow: {marginTop: 4},
+  joinError: {...typography.label, fontSize: 12},
   list: {
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.md,
-    flexGrow: 1,
+  },
+  syncPlaceholder: {
+    paddingVertical: spacing.xl,
+    alignItems: 'center',
   },
   bubbleRow: {
     flexDirection: 'row',
@@ -830,7 +966,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingBottom: spacing.md,
   },
-
   tools: {flexDirection: 'row', gap: spacing.lg, marginBottom: spacing.xs},
   inputRow: {flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm},
   input: {

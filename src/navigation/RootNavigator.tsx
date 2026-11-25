@@ -43,6 +43,7 @@ import {TripsScreen} from '../screens/trips/TripsScreen';
 import {useThemeColors} from '../theme';
 import {AuthNavigator} from './AuthNavigator';
 import {MainTabNavigator} from './MainTabNavigator';
+import {modalScreenOptions, rootStackScreenOptions} from './stackOptions';
 import {RootStackParamList} from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -53,9 +54,8 @@ function AppStack() {
   return (
     <Stack.Navigator
       screenOptions={{
-        headerShown: false,
+        ...rootStackScreenOptions,
         contentStyle: {backgroundColor: theme.bg},
-        animation: 'fade_from_bottom',
       }}>
       <Stack.Screen name="Main" component={MainTabNavigator} />
       <Stack.Screen name="Trips" component={TripsScreen} />
@@ -73,7 +73,7 @@ function AppStack() {
       <Stack.Screen
         name="GalleryViewer"
         component={GalleryViewerScreen}
-        options={{animation: 'fade', presentation: 'fullScreenModal'}}
+        options={modalScreenOptions}
       />
       <Stack.Screen name="Legal" component={LegalScreen} />
       <Stack.Screen
@@ -84,21 +84,9 @@ function AppStack() {
       <Stack.Screen name="MemberProfile" component={MemberProfileScreen} />
       <Stack.Screen name="About" component={AboutScreen} />
       <Stack.Screen name="DisplayMode" component={DisplayModeScreen} />
-      <Stack.Screen
-        name="ClubProtocols"
-        component={ClubProtocolsScreen}
-        options={{animation: 'slide_from_right'}}
-      />
-      <Stack.Screen
-        name="SafetyBriefing"
-        component={SafetyBriefingScreen}
-        options={{animation: 'slide_from_right'}}
-      />
-      <Stack.Screen
-        name="ClubBrochure"
-        component={ClubBrochureScreen}
-        options={{animation: 'slide_from_right'}}
-      />
+      <Stack.Screen name="ClubProtocols" component={ClubProtocolsScreen} />
+      <Stack.Screen name="SafetyBriefing" component={SafetyBriefingScreen} />
+      <Stack.Screen name="ClubBrochure" component={ClubBrochureScreen} />
       <Stack.Screen name="MarshallHub" component={MarshallHubScreen} />
       <Stack.Screen name="CreateDrive" component={CreateDriveScreen} />
       <Stack.Screen

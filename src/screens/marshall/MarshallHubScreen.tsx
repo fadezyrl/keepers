@@ -6,7 +6,7 @@ import {
   Button,
   EmptyState,
   ErrorState,
-  LoadingState,
+  MarshallHubSkeleton,
   Screen,
   StatusPill,
 } from '../../components';
@@ -74,7 +74,7 @@ export function MarshallHubScreen({navigation}: Props) {
 
   return (
     <Screen scroll onRefresh={load}>
-      <BackHeader onBack={() => navigation.goBack()} />
+      <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Operations</Text>
       <Text style={[styles.title, {color: theme.text}]}>Marshall</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
@@ -102,7 +102,7 @@ export function MarshallHubScreen({navigation}: Props) {
 
       <Text style={[styles.section, {color: theme.text}]}>My drives</Text>
 
-      {loading ? <LoadingState /> : null}
+      {loading ? <MarshallHubSkeleton /> : null}
       {!loading && error ? (
         <ErrorState
           title="Unable to load drives"

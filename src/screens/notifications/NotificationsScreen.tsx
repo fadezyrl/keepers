@@ -1,14 +1,10 @@
 import React, {useCallback, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
-import {NativeStackScreenProps} from '@react-navigation/native-stack';
-import {Button, EmptyState, Icon, Screen} from '../../components';
+import {BackHeader, Button, EmptyState, Icon, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
 import {navigateFromDeepLink} from '../../notifications/navigationFromPush';
-import {RootStackParamList} from '../../navigation/types';
 import {radii, spacing, typography, useThemeColors} from '../../theme';
 import {NotificationType} from '../../types';
-
-type Props = NativeStackScreenProps<RootStackParamList, 'Notifications'>;
 
 const typeIcon: Record<
   NotificationType,
@@ -35,7 +31,7 @@ function formatTimestamp(value: string) {
   });
 }
 
-export function NotificationsScreen({navigation}: Props) {
+export function NotificationsScreen() {
   const theme = useThemeColors();
   const {
     notifications,
@@ -72,13 +68,8 @@ export function NotificationsScreen({navigation}: Props) {
 
   return (
     <Screen scroll onRefresh={onRefresh}>
-      <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={8}>
-          <Icon name="chevron-left" color={theme.text} />
-        </Pressable>
-        <Text style={[styles.title, {color: theme.text}]}>Notifications</Text>
-        <View style={{width: 24}} />
-      </View>
+      <BackHeader />
+      <Text style={[styles.title, {color: theme.text}]}>Notifications</Text>
 
       {error ? (
         <Text style={[styles.error, {color: theme.textMuted}]}>{error}</Text>
@@ -137,15 +128,9 @@ export function NotificationsScreen({navigation}: Props) {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-    marginTop: spacing.sm,
-  },
   title: {
     ...typography.title,
+    marginBottom: spacing.md,
   },
   markAll: {
     alignSelf: 'flex-end',
