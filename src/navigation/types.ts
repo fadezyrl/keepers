@@ -43,6 +43,7 @@ export type RootStackParamList = {
   ManageTripMedia: {tripId: string};
   ChatInbox: undefined;
   ChatThread: {conversationId: string; title?: string};
+  BlockedMembers: undefined;
   RateMember: {tripId: string; memberId: string; memberName: string};
   MarshallUpgrades: undefined;
   MyProgress: undefined;

@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
+  AppState,
   KeyboardAvoidingView,
   PermissionsAndroid,
   Platform,
@@ -18,7 +19,7 @@ import Sound, {
   PlayBackType,
   RecordBackType,
 } from 'react-native-nitro-sound';
-import {showAlert, showToast} from '../../alerts';
+import {showAlert, showConfirm, showToast} from '../../alerts';
 import {
   Avatar,
   BackHeader,
@@ -28,10 +29,32 @@ import {
   RemoteImage,
   VideoPlayer,
 } from '../../components';
-import {uploadChatAttachment} from '../../chat/chatApi';
-import {drainChatOutbox, queueOutgoingMessage} from '../../chat/chatOutbox';
-import {mergeMessages} from '../../chat/chatMerge';
 import {
+  ChatMessageActionsSheet,
+  ChatMessageAction,
+} from '../../components/chat/ChatMessageActionsSheet';
+import {ReportContentSheet} from '../../components/chat/ReportContentSheet';
+import {fetchMember} from '../../api/keepersApi';
+import {
+  blockChatUser,
+  deleteChatMessage,
+  fetchBlockedUsers,
+  fetchChatMemberModeration,
+  reportChatMember,
+  reportChatMessage,
+  uploadChatAttachment,
+} from '../../chat/chatApi';
+import {filterBlockedMessages} from '../../chat/blockFilter';
+import {drainChatOutbox, queueOutgoingMessage} from '../../chat/chatOutbox';
+import {
+  canDeleteOwnMessage,
+  isProtectedChatSender,
+  markMessagesDeleted,
+  mergeMessages,
+} from '../../chat/chatMerge';
+import {memberHasAdminRole} from '../../chat/moderationConstants';
+import {
+  markCachedMessageDeleted,
   upsertMessages,
   updateLocalMessageStatus,
 } from '../../chat/chatRepository';
@@ -49,6 +72,7 @@ import {
   hydrateThread,
   persistIncomingMessage,
   syncConversationMeta,
+  syncInbox,
   syncNewerMessages,
   syncOlderMessages,
 } from '../../chat/chatSync';
@@ -57,6 +81,7 @@ import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {spacing, typography, useThemeColors} from '../../theme';
+import type {ApiError} from '../../api/client';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatThread'>;
 
@@ -95,15 +120,114 @@ export function ChatThreadScreen({navigation, route}: Props) {
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
   const [socketOk, setSocketOk] = useState(isChatSocketConnected());
   const [joinError, setJoinError] = useState<string | null>(null);
+  const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const [reportTarget, setReportTarget] = useState<
+    | {kind: 'message'; message: ChatMessage}
+    | {kind: 'member'; userId: string; name?: string | null}
+    | null
+  >(null);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [actionSheet, setActionSheet] = useState<{
+    title: string;
+    subtitle?: string;
+    actions: ChatMessageAction[];
+  } | null>(null);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stickToBottom = useRef(true);
   const initialScrollDone = useRef(false);
+  const blockedIdsRef = useRef<string[]>([]);
+  const adminIdsRef = useRef<Set<string>>(new Set());
+  const adminCheckedIdsRef = useRef<Set<string>>(new Set());
 
   const title =
     conversation?.trip?.title || route.params.title || 'Trip chat';
 
-  const applyMessages = useCallback((next: ChatMessage[]) => {
-    setMessages(prev => mergeMessages(prev, next));
+  const visibleMessages = useMemo(
+    () => filterBlockedMessages(messages, blockedUserIds, user.id),
+    [messages, blockedUserIds, user.id],
+  );
+
+  useEffect(() => {
+    for (const p of conversation?.participants || []) {
+      if (p.isAdmin) adminIdsRef.current.add(String(p.id));
+    }
+  }, [conversation?.participants]);
+
+  useEffect(() => {
+    for (const m of messages) {
+      if (m.sender?.isAdmin && m.sender.id) {
+        adminIdsRef.current.add(String(m.sender.id));
+      }
+    }
+  }, [messages]);
+
+  // Warm admin protection for senders missing isAdmin (stale SQLite cache).
+  useEffect(() => {
+    const pending = new Set<string>();
+    for (const m of messages) {
+      const id = String(m.sender?.id || '');
+      if (!id || id === String(user.id || '')) continue;
+      if (m.sender?.isAdmin) {
+        adminIdsRef.current.add(id);
+        adminCheckedIdsRef.current.add(id);
+        continue;
+      }
+      if (adminIdsRef.current.has(id) || adminCheckedIdsRef.current.has(id)) {
+        continue;
+      }
+      pending.add(id);
+    }
+    if (!pending.size) return;
+
+    let cancelled = false;
+    void (async () => {
+      for (const senderId of pending) {
+        if (cancelled || adminCheckedIdsRef.current.has(senderId)) continue;
+        adminCheckedIdsRef.current.add(senderId);
+        try {
+          const member = await fetchMember(senderId);
+          if (memberHasAdminRole(member.roles)) {
+            adminIdsRef.current.add(senderId);
+          }
+        } catch {
+          try {
+            const flags = await fetchChatMemberModeration(senderId);
+            if (flags.isAdmin) adminIdsRef.current.add(senderId);
+          } catch {
+            // allow long-press resolve to retry this id
+            adminCheckedIdsRef.current.delete(senderId);
+          }
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [messages, user.id]);
+
+  const applyMessages = useCallback(
+    (next: ChatMessage[]) => {
+      setMessages(prev =>
+        filterBlockedMessages(
+          mergeMessages(prev, next),
+          blockedIdsRef.current,
+          user.id,
+        ),
+      );
+    },
+    [user.id],
+  );
+
+  const refreshBlockedUsers = useCallback(async () => {
+    try {
+      const data = await fetchBlockedUsers();
+      const ids = (data.items || []).map(item => item.blockedUserId);
+      blockedIdsRef.current = ids;
+      setBlockedUserIds(ids);
+    } catch {
+      // keep last known blocks when offline
+    }
   }, []);
 
   const scrollToBottom = useCallback((animated = false) => {
@@ -143,12 +267,20 @@ export function ChatThreadScreen({navigation, route}: Props) {
     stickToBottom.current = true;
 
     (async () => {
+      await refreshBlockedUsers();
+
       // 1) Paint from SQLite immediately
       try {
         const local = await hydrateThread(conversationId);
         if (!mounted) return;
         if (local.conversation) setConversation(local.conversation);
-        setMessages(local.messages);
+        setMessages(
+          filterBlockedMessages(
+            local.messages,
+            blockedIdsRef.current,
+            user.id,
+          ),
+        );
         setNextBefore(local.nextBefore);
         setHydrated(true);
         if (local.messages.length) {
@@ -171,7 +303,13 @@ export function ChatThreadScreen({navigation, route}: Props) {
       try {
         const synced = await syncNewerMessages(conversationId, user.id);
         if (!mounted) return;
-        setMessages(synced.messages);
+        setMessages(
+          filterBlockedMessages(
+            synced.messages,
+            blockedIdsRef.current,
+            user.id,
+          ),
+        );
         if (synced.nextBefore) setNextBefore(synced.nextBefore);
         if (synced.messages.length && stickToBottom.current) {
           scrollToBottom(false);
@@ -193,26 +331,55 @@ export function ChatThreadScreen({navigation, route}: Props) {
           onReconnect: () => {
             if (!mounted) return;
             setSocketOk(true);
+            void refreshBlockedUsers();
             ensureJoined().then(() =>
               syncNewerMessages(conversationId, user.id)
                 .then(synced => {
                   if (!mounted) return;
-                  setMessages(synced.messages);
+                  setMessages(
+                    filterBlockedMessages(
+                      synced.messages,
+                      blockedIdsRef.current,
+                      user.id,
+                    ),
+                  );
                 })
                 .catch(() => undefined),
             );
             drainChatOutbox()
               .then(async () => {
                 const local = await hydrateThread(conversationId);
-                if (mounted) setMessages(local.messages);
+                if (mounted) {
+                  setMessages(
+                    filterBlockedMessages(
+                      local.messages,
+                      blockedIdsRef.current,
+                      user.id,
+                    ),
+                  );
+                }
               })
               .catch(() => undefined);
           },
           onMessageNew: message => {
             if (message.conversationId !== conversationId) return;
+            const senderId = message.sender?.id;
+            if (
+              senderId &&
+              senderId !== user.id &&
+              blockedIdsRef.current.includes(senderId)
+            ) {
+              return;
+            }
             persistIncomingMessage(message).then(merged => {
               if (!mounted) return;
-              setMessages(merged);
+              setMessages(
+                filterBlockedMessages(
+                  merged,
+                  blockedIdsRef.current,
+                  user.id,
+                ),
+              );
               if (stickToBottom.current || message.sender?.id === user.id) {
                 scrollToBottom(true);
               }
@@ -273,6 +440,13 @@ export function ChatThreadScreen({navigation, route}: Props) {
               }),
             );
           },
+          onMessageDeleted: ({messageId, conversationId: deletedConversationId}) => {
+            if (deletedConversationId !== conversationId) return;
+            const deletedAt = new Date().toISOString();
+            void markCachedMessageDeleted(messageId, deletedAt);
+            setMessages(prev => markMessagesDeleted(prev, messageId, deletedAt));
+            void syncInbox().catch(() => undefined);
+          },
           onAccessRevoked: payload => {
             if (payload.conversationId !== conversationId) return;
             showAlert({
@@ -287,15 +461,33 @@ export function ChatThreadScreen({navigation, route}: Props) {
         await drainChatOutbox();
         if (mounted) {
           const afterOutbox = await hydrateThread(conversationId);
-          setMessages(afterOutbox.messages);
+          setMessages(
+            filterBlockedMessages(
+              afterOutbox.messages,
+              blockedIdsRef.current,
+              user.id,
+            ),
+          );
         }
       } catch {
         if (mounted) setSocketOk(false);
       }
     })();
 
+    // Background/lock must clear viewing or FCM stays suppressed while the
+    // socket is still connected (Android keeps the thread mounted).
+    const appStateSub = AppState.addEventListener('change', state => {
+      if (!mounted) return;
+      if (state === 'active') {
+        setViewing(conversationId, true);
+      } else {
+        setViewing(conversationId, false);
+      }
+    });
+
     return () => {
       mounted = false;
+      appStateSub.remove();
       setViewing(conversationId, false);
       leaveConversation(conversationId);
       emitTyping(conversationId, false);
@@ -304,6 +496,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
     conversationId,
     ensureJoined,
     navigation,
+    refreshBlockedUsers,
     scrollToBottom,
     user.id,
   ]);
@@ -314,10 +507,262 @@ export function ChatThreadScreen({navigation, route}: Props) {
     stickToBottom.current = false;
     try {
       const data = await syncOlderMessages(conversationId, nextBefore);
-      setMessages(data.messages);
+      setMessages(
+        filterBlockedMessages(
+          data.messages,
+          blockedIdsRef.current,
+          user.id,
+        ),
+      );
       setNextBefore(data.nextBefore);
     } finally {
       setLoadingMore(false);
+    }
+  };
+
+  const moderationErrorMessage = (err: unknown, fallback: string) => {
+    const apiErr = err as ApiError | undefined;
+    if (apiErr?.code === 'DUPLICATE_REPORT') {
+      return apiErr.message || 'You already submitted this report';
+    }
+    return apiErr?.message || fallback;
+  };
+
+  const applyDeletedMessage = useCallback(
+    async (messageId: string) => {
+      const deletedAt = new Date().toISOString();
+      await markCachedMessageDeleted(messageId, deletedAt);
+      setMessages(prev => markMessagesDeleted(prev, messageId, deletedAt));
+      if (replyTo?.id === messageId) setReplyTo(null);
+      void syncInbox().catch(() => undefined);
+    },
+    [replyTo?.id],
+  );
+
+  const deleteOwnMessage = useCallback(
+    async (item: ChatMessage) => {
+      if (!canDeleteOwnMessage(item, user.id)) {
+        showToast({
+          type: 'error',
+          message: 'You can only delete your own messages',
+        });
+        return;
+      }
+      const confirmed = await showConfirm({
+        type: 'warning',
+        title: 'Delete message?',
+        message:
+          'This removes the message for everyone in the chat. Attachments will no longer be visible.',
+        confirmText: 'Delete',
+        destructive: true,
+      });
+      if (!confirmed) return;
+      try {
+        await deleteChatMessage(item.id, 'user_delete');
+        await applyDeletedMessage(item.id);
+        showToast({type: 'success', message: 'Message deleted'});
+      } catch (err) {
+        showToast({
+          type: 'error',
+          message: moderationErrorMessage(err, 'Unable to delete message'),
+        });
+      }
+    },
+    [applyDeletedMessage, user.id],
+  );
+
+  const resolveSenderIsAdmin = useCallback(
+    async (item: ChatMessage): Promise<boolean> => {
+      const senderId = String(item.sender?.id || '');
+      if (!senderId) return false;
+      if (item.sender?.isAdmin || adminIdsRef.current.has(senderId)) {
+        adminIdsRef.current.add(senderId);
+        return true;
+      }
+      if (isProtectedChatSender(item, conversation?.participants)) {
+        adminIdsRef.current.add(senderId);
+        return true;
+      }
+
+      try {
+        const meta = await syncConversationMeta(conversationId);
+        setConversation(meta);
+        for (const p of meta.participants || []) {
+          if (p.isAdmin) adminIdsRef.current.add(String(p.id));
+        }
+        if (adminIdsRef.current.has(senderId)) return true;
+      } catch {
+        // fall through to member roles / moderation flags
+      }
+
+      // Works against current production (member detail includes roles).
+      try {
+        const member = await fetchMember(senderId);
+        adminCheckedIdsRef.current.add(senderId);
+        if (memberHasAdminRole(member.roles)) {
+          adminIdsRef.current.add(senderId);
+          return true;
+        }
+      } catch {
+        // fall through
+      }
+
+      try {
+        const flags = await fetchChatMemberModeration(senderId);
+        adminCheckedIdsRef.current.add(senderId);
+        if (flags.isAdmin) {
+          adminIdsRef.current.add(senderId);
+          return true;
+        }
+      } catch {
+        // keep last-known protection state
+      }
+      return false;
+    },
+    [conversation?.participants, conversationId],
+  );
+
+  const openMessageActions = (item: ChatMessage) => {
+    void (async () => {
+      const mine = String(item.sender?.id || '') === String(user.id || '');
+      const deleted = Boolean(item.deletedAt);
+      const senderIsAdmin = mine
+        ? false
+        : await resolveSenderIsAdmin(item);
+      const actions: ChatMessageAction[] = [];
+
+      if (!deleted) {
+        actions.push({
+          label: 'Reply',
+          variant: 'secondary',
+          onPress: () => setReplyTo(item),
+        });
+      }
+
+      if (canDeleteOwnMessage(item, user.id)) {
+        actions.push({
+          label: 'Delete message',
+          variant: 'danger',
+          onPress: () => {
+            void deleteOwnMessage(item);
+          },
+        });
+      }
+
+      if (!mine && !deleted && item.sender?.id && !senderIsAdmin) {
+        actions.push(
+          {
+            label: 'Report message',
+            variant: 'secondary',
+            onPress: () =>
+              setReportTarget({kind: 'message', message: item}),
+          },
+          {
+            label: 'Report member',
+            variant: 'secondary',
+            onPress: () =>
+              setReportTarget({
+                kind: 'member',
+                userId: item.sender!.id,
+                name: item.sender?.name,
+              }),
+          },
+          {
+            label: 'Block member',
+            variant: 'danger',
+            onPress: () => {
+              void (async () => {
+                const confirmed = await showConfirm({
+                  type: 'warning',
+                  title: `Block ${item.sender?.name || 'member'}?`,
+                  message:
+                    'Their messages will be hidden from you in trip chats. They stay in the trip and can still chat with others.',
+                  confirmText: 'Block',
+                  destructive: true,
+                });
+                if (!confirmed) return;
+                try {
+                  await blockChatUser(item.sender!.id);
+                  await refreshBlockedUsers();
+                  setMessages(prev =>
+                    filterBlockedMessages(
+                      prev,
+                      blockedIdsRef.current,
+                      user.id,
+                    ),
+                  );
+                  showToast({
+                    type: 'success',
+                    message: 'Member blocked',
+                  });
+                } catch (err) {
+                  showToast({
+                    type: 'error',
+                    message: moderationErrorMessage(
+                      err,
+                      'Unable to block member',
+                    ),
+                  });
+                }
+              })();
+            },
+          },
+        );
+      }
+
+      if (!mine && item.sender?.id) {
+        actions.push({
+          label: 'View profile',
+          variant: 'secondary',
+          onPress: () =>
+            navigation.navigate('MemberProfile', {
+              memberId: item.sender!.id,
+            }),
+        });
+      }
+
+      actions.push({
+        label: 'Cancel',
+        variant: 'ghost',
+        onPress: () => undefined,
+      });
+
+      setActionSheet({
+        title: mine ? 'Your message' : item.sender?.name || 'Message',
+        subtitle: deleted
+          ? 'This message was deleted'
+          : senderIsAdmin
+            ? 'Admin accounts cannot be reported or blocked'
+            : 'Choose an action',
+        actions,
+      });
+    })();
+  };
+
+  const submitReport = async (payload: {
+    reason: string;
+    details: string | null;
+  }) => {
+    if (!reportTarget) return;
+    setReportBusy(true);
+    try {
+      if (reportTarget.kind === 'message') {
+        await reportChatMessage(reportTarget.message.id, payload);
+      } else {
+        await reportChatMember(reportTarget.userId, {
+          ...payload,
+          conversationId,
+        });
+      }
+      setReportTarget(null);
+      showToast({type: 'success', message: 'Report submitted'});
+    } catch (err) {
+      showToast({
+        type: 'error',
+        message: moderationErrorMessage(err, 'Unable to submit report'),
+      });
+    } finally {
+      setReportBusy(false);
     }
   };
 
@@ -567,7 +1012,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
   );
 
   const showEmpty =
-    hydrated && !syncing && messages.length === 0 && !joinError;
+    hydrated && !syncing && visibleMessages.length === 0 && !joinError;
 
   const renderAttachment = (att: ChatAttachment, mine: boolean) => {
     if (att.kind === 'image' && att.url) {
@@ -601,12 +1046,24 @@ export function ChatThreadScreen({navigation, route}: Props) {
     const deleted = Boolean(item.deletedAt);
     return (
       <Pressable
-        onLongPress={() => setReplyTo(item)}
+        onLongPress={() => openMessageActions(item)}
         onPress={() => {
           if (mine && item.localStatus === 'failed') retryFailed(item);
         }}
         style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
-        {!mine ? <Avatar uri={item.sender?.avatar || ''} size={28} /> : null}
+        {!mine ? (
+          <Pressable
+            onPress={() => {
+              if (item.sender?.id) {
+                navigation.navigate('MemberProfile', {
+                  memberId: item.sender.id,
+                });
+              }
+            }}
+            onLongPress={() => openMessageActions(item)}>
+            <Avatar uri={item.sender?.avatar || ''} size={28} />
+          </Pressable>
+        ) : null}
         <View
           style={[
             styles.bubble,
@@ -652,7 +1109,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
                 : item.localStatus === 'failed'
                   ? ' · Failed · Tap to retry'
                   : item.receipt && item.receipt.read > 0
-                    ? ' · Read'
+                    ? ' · Seen'
                     : item.receipt && item.receipt.delivered > 0
                       ? ' · Delivered'
                       : ' · Sent'
@@ -712,7 +1169,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
 
       <FlashList
         ref={listRef}
-        data={messages}
+        data={visibleMessages}
         keyExtractor={item => item.clientMessageId || item.id}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
@@ -846,6 +1303,27 @@ export function ChatThreadScreen({navigation, route}: Props) {
         uploading={uploading}
         onSelect={onPickMedia}
         onClose={() => setPicker(null)}
+      />
+      <ChatMessageActionsSheet
+        visible={Boolean(actionSheet)}
+        title={actionSheet?.title || 'Message'}
+        subtitle={actionSheet?.subtitle}
+        actions={actionSheet?.actions || []}
+        onClose={() => setActionSheet(null)}
+      />
+      <ReportContentSheet
+        visible={Boolean(reportTarget)}
+        title={
+          reportTarget?.kind === 'member'
+            ? `Report ${reportTarget.name || 'member'}`
+            : 'Report message'
+        }
+        subtitle="Reports are reviewed by Keepers admins. False reports may affect your account."
+        busy={reportBusy}
+        onClose={() => {
+          if (!reportBusy) setReportTarget(null);
+        }}
+        onSubmit={submitReport}
       />
     </KeyboardAvoidingView>
   );

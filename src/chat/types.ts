@@ -22,7 +22,12 @@ export type ChatMessage = {
   type: ChatMessageType;
   content?: string | null;
   replyToMessageId?: string | null;
-  sender?: {id: string; name: string; avatar?: string | null} | null;
+  sender?: {
+    id: string;
+    name: string;
+    avatar?: string | null;
+    isAdmin?: boolean;
+  } | null;
   attachments: ChatAttachment[];
   createdAt: string;
   editedAt?: string | null;
@@ -69,5 +74,6 @@ export type ChatConversation = {
     name: string;
     avatar?: string | null;
     roleInChat: string;
+    isAdmin?: boolean;
   }>;
 };

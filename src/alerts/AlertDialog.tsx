@@ -54,6 +54,8 @@ export function AlertDialog({
 }: Props) {
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
+  // Confirm/cancel stays horizontal; action sheets with 3+ options stack full-width.
+  const stacked = buttons.length > 2;
 
   React.useEffect(() => {
     if (!visible) return undefined;
@@ -122,23 +124,34 @@ export function AlertDialog({
               </Text>
             ) : null}
             {children}
-            <View style={styles.actions}>
-              {buttons.map((btn, index) => (
-                <Button
-                  key={`${btn.label}-${index}`}
-                  label={btn.label}
-                  variant={
-                    btn.variant ||
-                    (index === buttons.length - 1 ? 'primary' : 'ghost')
-                  }
-                  loading={loading && index === buttons.length - 1}
-                  disabled={loading}
-                  onPress={() => {
-                    void btn.onPress?.();
-                  }}
-                  style={styles.btn}
-                />
-              ))}
+            <View
+              style={[
+                styles.actions,
+                stacked ? styles.actionsStacked : styles.actionsRow,
+              ]}>
+              {buttons.map((btn, index) => {
+                const isLast = index === buttons.length - 1;
+                const defaultVariant = stacked
+                  ? isLast
+                    ? 'ghost'
+                    : 'secondary'
+                  : isLast
+                    ? 'primary'
+                    : 'ghost';
+                return (
+                  <Button
+                    key={`${btn.label}-${index}`}
+                    label={btn.label}
+                    variant={btn.variant || defaultVariant}
+                    loading={loading && isLast}
+                    disabled={loading}
+                    onPress={() => {
+                      void btn.onPress?.();
+                    }}
+                    style={stacked ? styles.btnStacked : styles.btnRow}
+                  />
+                );
+              })}
             </View>
           </View>
         </View>
@@ -189,12 +202,22 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   actions: {
-    flexDirection: 'row',
     gap: spacing.sm,
     marginTop: spacing.sm,
   },
-  btn: {
+  actionsRow: {
+    flexDirection: 'row',
+  },
+  actionsStacked: {
+    flexDirection: 'column',
+  },
+  btnRow: {
     flex: 1,
+    minHeight: 48,
+  },
+  btnStacked: {
+    alignSelf: 'stretch',
+    width: '100%',
     minHeight: 48,
   },
 });

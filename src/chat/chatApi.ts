@@ -97,6 +97,78 @@ export async function markMessagesDelivered(
   });
 }
 
+export async function deleteChatMessage(messageId: string, reason?: string) {
+  return apiRequest<{
+    id: string;
+    deleted: boolean;
+    conversationId?: string;
+    alreadyDeleted?: boolean;
+  }>(`/chat/messages/${messageId}`, {
+    method: 'DELETE',
+    body: JSON.stringify({reason: reason || 'user_delete'}),
+  });
+}
+
+export async function reportChatMessage(
+  messageId: string,
+  payload: {reason: string; details?: string | null},
+) {
+  return apiRequest(`/chat/messages/${messageId}/report`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function reportChatMember(
+  userId: string,
+  payload: {
+    reason: string;
+    details?: string | null;
+    conversationId?: string | null;
+  },
+) {
+  return apiRequest(`/chat/members/${userId}/report`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchChatMemberModeration(userId: string) {
+  return apiRequest<{
+    userId: string;
+    isAdmin: boolean;
+    canReportOrBlock: boolean;
+  }>(`/chat/members/${userId}/moderation`);
+}
+
+export async function fetchBlockedUsers() {
+  return apiRequest<{
+    items: Array<{
+      id: string;
+      blockedUserId: string;
+      reason?: string | null;
+      createdAt: string;
+      user: {id: string; name: string; avatar?: string | null};
+    }>;
+  }>('/chat/blocks');
+}
+
+export async function blockChatUser(
+  userId: string,
+  reason?: string | null,
+) {
+  return apiRequest('/chat/blocks', {
+    method: 'POST',
+    body: JSON.stringify({userId, reason: reason || null}),
+  });
+}
+
+export async function unblockChatUser(userId: string) {
+  return apiRequest(`/chat/blocks/${userId}`, {
+    method: 'DELETE',
+  });
+}
+
 export function chatSocketUrl() {
   // API_BASE_URL ends with /api — Socket.IO mounts on the HTTP origin root.
   return API_BASE_URL.replace(/\/api\/?$/, '');

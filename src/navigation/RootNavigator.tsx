@@ -22,6 +22,7 @@ import {LegalScreen} from '../screens/legal/LegalScreen';
 import {CreateDriveScreen} from '../screens/marshall/CreateDriveScreen';
 import {DriveParticipantsScreen} from '../screens/marshall/DriveParticipantsScreen';
 import {ManageTripMediaScreen} from '../screens/marshall/ManageTripMediaScreen';
+import {BlockedMembersScreen} from '../screens/chat/BlockedMembersScreen';
 import {ChatInboxScreen} from '../screens/chat/ChatInboxScreen';
 import {ChatThreadScreen} from '../screens/chat/ChatThreadScreen';
 import {MarshallHubScreen} from '../screens/marshall/MarshallHubScreen';
@@ -99,6 +100,7 @@ function AppStack() {
       />
       <Stack.Screen name="ChatInbox" component={ChatInboxScreen} />
       <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
+      <Stack.Screen name="BlockedMembers" component={BlockedMembersScreen} />
       <Stack.Screen name="RateMember" component={RateMemberScreen} />
       <Stack.Screen name="MarshallUpgrades" component={MarshallUpgradesScreen} />
       <Stack.Screen name="MyProgress" component={MyProgressScreen} />

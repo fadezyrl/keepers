@@ -94,6 +94,7 @@ export const linkingConfig: LinkingOptions<RootStackParamList> = {
       MemberProfile: 'members/:memberId',
       ChatInbox: 'chat',
       ChatThread: 'chat/:conversationId',
+      BlockedMembers: 'settings/blocked',
     },
   },
 };

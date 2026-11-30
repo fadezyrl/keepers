@@ -48,18 +48,30 @@ export function PushBootstrap() {
           appVersion: DeviceInfo.getAppVersion(),
         });
         registeredTokenRef.current = token;
-      } catch {
-        // Non-fatal: backend may be offline.
+        console.log('[push] FCM token registered with API');
+      } catch (err) {
+        // Non-fatal: backend may be offline — log so missing tokens are diagnosable.
+        console.warn(
+          '[push] token register failed',
+          err instanceof Error ? err.message : err,
+        );
       }
     };
 
     const boot = async () => {
       try {
         const allowed = await requestPushPermission();
-        if (!allowed || cancelled) return;
+        if (!allowed || cancelled) {
+          console.warn('[push] notification permission not granted');
+          return;
+        }
 
         const token = await getFcmToken();
-        if (token) await register(token);
+        if (!token) {
+          console.warn('[push] getFcmToken returned null');
+          return;
+        }
+        await register(token);
 
         unsubscribers.push(
           await onTokenRefresh(next => {
@@ -106,6 +118,19 @@ export function PushBootstrap() {
     const appStateSub = AppState.addEventListener('change', state => {
       if (state === 'active') {
         void refreshNotificationsQuiet?.();
+        // Re-register if we never succeeded (cold API / denied then allowed).
+        if (!registeredTokenRef.current) {
+          void (async () => {
+            try {
+              const allowed = await requestPushPermission();
+              if (!allowed || cancelled) return;
+              const token = await getFcmToken();
+              if (token) await register(token);
+            } catch {
+              // ignore
+            }
+          })();
+        }
       }
     });
 

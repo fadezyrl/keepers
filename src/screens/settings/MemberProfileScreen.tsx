@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   Image,
   Linking,
@@ -8,21 +8,33 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import {useFocusEffect} from '@react-navigation/native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
+import {showConfirm, showToast} from '../../alerts';
 import {
   Avatar,
   BackHeader,
+  Button,
   ErrorState,
   Icon,
   LoadingState,
   Screen,
 } from '../../components';
+import {ReportContentSheet} from '../../components/chat/ReportContentSheet';
+import {
+  blockChatUser,
+  fetchBlockedUsers,
+  reportChatMember,
+  unblockChatUser,
+} from '../../chat/chatApi';
+import {memberHasAdminRole} from '../../chat/moderationConstants';
 import {useApp} from '../../context/AppContext';
 import {useCachedMember} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
 import {ClubMember} from '../../types';
 import {colors, spacing, typography, useThemeColors} from '../../theme';
 import {socialUrl} from '../../utils/social';
+import type {ApiError} from '../../api/client';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MemberProfile'>;
 
@@ -49,7 +61,7 @@ function formatGender(value?: string) {
 export function MemberProfileScreen({route}: Props) {
   const theme = useThemeColors();
   const {width} = useWindowDimensions();
-  const {members} = useApp();
+  const {members, user} = useApp();
   const fromDirectory = useMemo(
     () => members.find(m => m.id === route.params.memberId),
     [members, route.params.memberId],
@@ -59,6 +71,33 @@ export function MemberProfileScreen({route}: Props) {
   const member = memberQuery.data;
   const loading = !member && memberQuery.isLoading;
   const contentWidth = Math.max(0, width - spacing.lg * 2);
+  const isSelf = Boolean(user?.id && user.id === route.params.memberId);
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [moderationBusy, setModerationBusy] = useState(false);
+
+  const refreshBlockState = useCallback(async () => {
+    if (isSelf) {
+      setIsBlocked(false);
+      return;
+    }
+    try {
+      const data = await fetchBlockedUsers();
+      setIsBlocked(
+        (data.items || []).some(
+          item => item.blockedUserId === route.params.memberId,
+        ),
+      );
+    } catch {
+      // keep last known state offline
+    }
+  }, [isSelf, route.params.memberId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refreshBlockState();
+    }, [refreshBlockState]),
+  );
 
   if (loading) {
     return (
@@ -93,10 +132,82 @@ export function MemberProfileScreen({route}: Props) {
     <Screen
       scroll
       onRefresh={async () => {
-        await memberQuery.refetch();
+        await Promise.all([memberQuery.refetch(), refreshBlockState()]);
       }}>
       <BackHeader title="Members" />
       <ProfileHero member={member} theme={theme} />
+      {!isSelf && !memberHasAdminRole(member.roles) ? (
+        <View style={styles.moderationActions}>
+          <Button
+            label="Report member"
+            variant="secondary"
+            disabled={moderationBusy}
+            onPress={() => setReportOpen(true)}
+          />
+          <Button
+            label={isBlocked ? 'Unblock member' : 'Block member'}
+            variant={isBlocked ? 'ghost' : 'danger'}
+            disabled={moderationBusy}
+            onPress={() => {
+              void (async () => {
+                if (isBlocked) {
+                  const confirmed = await showConfirm({
+                    title: `Unblock ${member.name}?`,
+                    message:
+                      'Their messages will appear again in your trip chats.',
+                    confirmText: 'Unblock',
+                  });
+                  if (!confirmed) return;
+                  setModerationBusy(true);
+                  try {
+                    await unblockChatUser(member.id);
+                    setIsBlocked(false);
+                    showToast({type: 'success', message: 'Member unblocked'});
+                  } catch (err) {
+                    const apiErr = err as ApiError;
+                    showToast({
+                      type: 'error',
+                      message: apiErr?.message || 'Unable to unblock member',
+                    });
+                  } finally {
+                    setModerationBusy(false);
+                  }
+                  return;
+                }
+
+                const confirmed = await showConfirm({
+                  type: 'warning',
+                  title: `Block ${member.name}?`,
+                  message:
+                    'Their messages will be hidden from you in trip chats. Trip membership is unchanged.',
+                  confirmText: 'Block',
+                  destructive: true,
+                });
+                if (!confirmed) return;
+                setModerationBusy(true);
+                try {
+                  await blockChatUser(member.id);
+                  setIsBlocked(true);
+                  showToast({type: 'success', message: 'Member blocked'});
+                } catch (err) {
+                  const apiErr = err as ApiError;
+                  showToast({
+                    type: 'error',
+                    message: apiErr?.message || 'Unable to block member',
+                  });
+                } finally {
+                  setModerationBusy(false);
+                }
+              })();
+            }}
+          />
+        </View>
+      ) : null}
+      {!isSelf && memberHasAdminRole(member.roles) ? (
+        <Text style={[styles.adminProtectNote, {color: theme.textMuted}]}>
+          Admin accounts cannot be reported or blocked.
+        </Text>
+      ) : null}
       <AboutSection member={member} theme={theme} />
       <RatingSection member={member} theme={theme} />
       <AttendanceSection member={member} theme={theme} />
@@ -107,6 +218,34 @@ export function MemberProfileScreen({route}: Props) {
       />
       <SocialSection member={member} theme={theme} />
       <View style={styles.bottomPad} />
+      <ReportContentSheet
+        visible={reportOpen}
+        title={`Report ${member.name}`}
+        subtitle="Reports are reviewed by Keepers admins."
+        busy={moderationBusy}
+        onClose={() => {
+          if (!moderationBusy) setReportOpen(false);
+        }}
+        onSubmit={async payload => {
+          setModerationBusy(true);
+          try {
+            await reportChatMember(member.id, payload);
+            setReportOpen(false);
+            showToast({type: 'success', message: 'Report submitted'});
+          } catch (err) {
+            const apiErr = err as ApiError;
+            showToast({
+              type: 'error',
+              message:
+                apiErr?.code === 'DUPLICATE_REPORT'
+                  ? apiErr.message
+                  : apiErr?.message || 'Unable to submit report',
+            });
+          } finally {
+            setModerationBusy(false);
+          }
+        }}
+      />
     </Screen>
   );
 }
@@ -731,6 +870,16 @@ const styles = StyleSheet.create({
   socialHandle: {
     ...typography.body,
     fontSize: 15,
+  },
+  moderationActions: {
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.lg,
+    gap: spacing.sm,
+  },
+  adminProtectNote: {
+    ...typography.body,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.lg,
   },
   bottomPad: {
     height: spacing.xxl,

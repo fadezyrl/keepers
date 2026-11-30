@@ -47,6 +47,23 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
       return true;
     }
 
+    const chatMatch = link.match(/chat\/([0-9a-fA-F-]{36})/);
+    if (chatMatch?.[1]) {
+      navigationRef.navigate('ChatThread', {
+        conversationId: chatMatch[1],
+      });
+      return true;
+    }
+
+    if (
+      link.includes('/chat') ||
+      link.endsWith('chat') ||
+      /keepers:\/\/chat\/?$/i.test(link)
+    ) {
+      navigationRef.navigate('ChatInbox');
+      return true;
+    }
+
     const tripMatch = link.match(/trips\/([0-9a-fA-F-]{36})/);
     if (tripMatch?.[1]) {
       return openTrip(tripMatch[1]);
@@ -95,6 +112,9 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
 
 export function navigateFromRemoteMessage(remoteMessage: any): boolean {
   const data = remoteMessage?.data || {};
+  if (data.conversationId) {
+    return navigateFromDeepLink(`keepers://chat/${data.conversationId}`);
+  }
   const deepLink =
     data.deepLink ||
     data.screen ||

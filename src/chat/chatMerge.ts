@@ -33,9 +33,18 @@ export function mergeMessages(
       byId.delete(prev.id);
     }
 
+    const mergedSender = msg.sender || prev?.sender || undefined;
     const merged: ChatMessage = {
       ...(prev || {}),
       ...msg,
+      sender: mergedSender
+        ? {
+            ...mergedSender,
+            isAdmin: Boolean(
+              msg.sender?.isAdmin || prev?.sender?.isAdmin,
+            ),
+          }
+        : undefined,
       attachments: msg.attachments?.length
         ? msg.attachments
         : prev?.attachments || [],
@@ -77,4 +86,55 @@ export function oldestCreatedAt(messages: ChatMessage[]): string | null {
     if (m.createdAt < oldest) oldest = m.createdAt;
   }
   return oldest;
+}
+
+/** Apply soft-delete placeholder consistently across UI + local cache payloads. */
+export function applyMessageDeleted(
+  message: ChatMessage,
+  deletedAt: string = new Date().toISOString(),
+): ChatMessage {
+  return {
+    ...message,
+    content: null,
+    attachments: [],
+    deletedAt,
+    localStatus:
+      message.localStatus === 'sending' ? 'sent' : message.localStatus,
+  };
+}
+
+export function markMessagesDeleted(
+  messages: ChatMessage[],
+  messageId: string,
+  deletedAt?: string,
+): ChatMessage[] {
+  return messages.map(message =>
+    message.id === messageId
+      ? applyMessageDeleted(message, deletedAt)
+      : message,
+  );
+}
+
+export function canDeleteOwnMessage(
+  message: ChatMessage,
+  viewerId: string | null | undefined,
+): boolean {
+  if (!viewerId || !message?.id) return false;
+  if (message.deletedAt) return false;
+  // Optimistic drafts are not on the server yet.
+  if (String(message.id).startsWith('local-')) return false;
+  if (message.localStatus === 'sending') return false;
+  return String(message.sender?.id || '') === String(viewerId);
+}
+
+export function isProtectedChatSender(
+  message: ChatMessage,
+  participants?: Array<{id: string; isAdmin?: boolean}> | null,
+): boolean {
+  if (message.sender?.isAdmin) return true;
+  const senderId = String(message.sender?.id || '');
+  if (!senderId || !participants?.length) return false;
+  return participants.some(
+    p => String(p.id) === senderId && Boolean(p.isAdmin),
+  );
 }

@@ -1,5 +1,5 @@
 import {getChatDb} from './chatDb';
-import {mergeMessages} from './chatMerge';
+import {applyMessageDeleted, mergeMessages} from './chatMerge';
 import {
   ChatConversation,
   ChatInboxItem,
@@ -195,6 +195,26 @@ export async function updateLocalMessageStatus(
     `UPDATE chat_messages SET payload_json = ?, local_status = ? WHERE id = ?`,
     [JSON.stringify(next), localStatus || null, String(row.id)],
   );
+}
+
+export async function markCachedMessageDeleted(
+  messageId: string,
+  deletedAt: string = new Date().toISOString(),
+): Promise<ChatMessage | null> {
+  const db = await getChatDb();
+  const res = await db.execute(
+    `SELECT id, payload_json FROM chat_messages WHERE id = ? LIMIT 1`,
+    [messageId],
+  );
+  const row = res.rows?.[0];
+  if (!row) return null;
+  const current = rowPayload<ChatMessage>(String(row.payload_json));
+  const next = applyMessageDeleted(current, deletedAt);
+  await db.execute(
+    `UPDATE chat_messages SET payload_json = ?, local_status = ? WHERE id = ?`,
+    [JSON.stringify(next), next.localStatus || null, String(row.id)],
+  );
+  return next;
 }
 
 export async function getNewestMessageCursor(

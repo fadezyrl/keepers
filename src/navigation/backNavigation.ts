@@ -67,6 +67,7 @@ const PARENTS: Record<string, BackTarget[]> = {
   ManageTripMedia: [mainTab('Profile'), {name: 'MarshallHub'}],
   ChatInbox: [mainTab('Discover')],
   ChatThread: [mainTab('Discover'), {name: 'ChatInbox'}],
+  BlockedMembers: [mainTab('Profile')],
   RateMember: [mainTab('Profile')],
   MarshallUpgrades: [mainTab('Profile'), {name: 'MarshallHub'}],
   MyProgress: [mainTab('Profile')],
@@ -168,9 +169,9 @@ export function goBackSafely(
 }
 
 /**
- * Android hardware back / predictive back. Returning false lets the native
- * stack pop (and play the platform transition). Returning true consumes the
- * event when this screen is the root, so the activity is not finished.
+ * Android hardware back. Always consume when we can pop or reset so the
+ * activity is not finished (predictive back is off in the manifest until
+ * React Navigation supports it).
  */
 export function useNestedHardwareBack(
   navigation: BackNavigation,
@@ -182,10 +183,14 @@ export function useNestedHardwareBack(
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       const target = fallbackRef.current;
-      if (!target?.length) return false;
-      if (typeof navigation.canGoBack === 'function' && navigation.canGoBack()) {
-        return false;
+      if (
+        typeof navigation.canGoBack === 'function' &&
+        navigation.canGoBack()
+      ) {
+        navigation.goBack();
+        return true;
       }
+      if (!target?.length) return false;
       goBackSafely(navigation, target);
       return true;
     });

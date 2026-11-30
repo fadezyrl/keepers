@@ -139,6 +139,11 @@ export function SettingsScreen() {
           value: displayMode === 'dark' ? 'Dark' : 'Light',
           onPress: () => navigation.navigate('DisplayMode'),
         },
+        {
+          icon: 'eye-off',
+          label: 'Blocked Members',
+          onPress: () => navigation.navigate('BlockedMembers'),
+        },
       ],
     },
     {
