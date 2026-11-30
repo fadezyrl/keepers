@@ -33,13 +33,14 @@ export function Input({
   const [secure, setSecure] = useState(!!isPassword || !!rest.secureTextEntry);
   const [focused, setFocused] = useState(false);
   const {fieldRef, ensureVisible, onBlurEnsure} = useEnsureInputVisible();
+  const errorColor = theme.dark ? '#F97066' : '#B42318';
 
   return (
     <View ref={fieldRef} style={styles.wrap} collapsable={false}>
       <Text style={[styles.label, {color: theme.textMuted}]}>
         {label}
         {required ? (
-          <Text style={{color: theme.text}}> *</Text>
+          <Text style={{color: errorColor}}> *</Text>
         ) : null}
       </Text>
       <View
@@ -47,14 +48,20 @@ export function Input({
           styles.field,
           {
             borderColor: error
-              ? theme.text
+              ? errorColor
               : focused
                 ? theme.text
                 : theme.border,
             backgroundColor: theme.surface,
           },
         ]}>
-        {icon ? <Icon name={icon} size={16} color={theme.textMuted} /> : null}
+        {icon ? (
+          <Icon
+            name={icon}
+            size={16}
+            color={error ? errorColor : theme.textMuted}
+          />
+        ) : null}
         <TextInput
           {...rest}
           secureTextEntry={isPassword ? secure : rest.secureTextEntry}
@@ -70,6 +77,7 @@ export function Input({
             rest.onBlur?.(e);
           }}
           style={[styles.input, {color: theme.text}, style]}
+          accessibilityState={{invalid: Boolean(error)}}
         />
         {isPassword ? (
           <Pressable
@@ -86,7 +94,11 @@ export function Input({
         ) : null}
       </View>
       {error ? (
-        <Text style={[styles.error, {color: theme.text}]}>{error}</Text>
+        <Text
+          style={[styles.error, {color: errorColor}]}
+          accessibilityLiveRegion="polite">
+          {error}
+        </Text>
       ) : null}
     </View>
   );
@@ -121,5 +133,6 @@ const styles = StyleSheet.create({
   error: {
     ...typography.caption,
     marginTop: spacing.xxs,
+    fontWeight: '600',
   },
 });

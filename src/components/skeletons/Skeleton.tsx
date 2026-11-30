@@ -1,6 +1,14 @@
 import React, {useEffect, useRef} from 'react';
-import {Animated, StyleSheet, View, ViewStyle} from 'react-native';
+import {
+  Animated,
+  Dimensions,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
 import {radii, spacing, useThemeColors} from '../../theme';
+
+const HERO_HEIGHT = Math.min(Dimensions.get('window').height * 0.36, 300);
 
 export function SkeletonBlock({
   width,
@@ -70,6 +78,29 @@ export function TripListSkeleton({count = 3}: {count?: number}) {
       {Array.from({length: count}).map((_, i) => (
         <TripCardSkeleton key={i} />
       ))}
+    </View>
+  );
+}
+
+/** Matches HeroCarousel slide dimensions to avoid layout shift. */
+export function HeroCarouselSkeleton() {
+  return (
+    <View style={styles.heroWrap}>
+      <SkeletonBlock height={HERO_HEIGHT} radius={0} />
+      <View style={styles.heroProgress}>
+        <SkeletonBlock height={3} width={48} radius={0} />
+        <SkeletonBlock height={3} width={48} radius={0} />
+        <SkeletonBlock height={3} width={48} radius={0} />
+      </View>
+    </View>
+  );
+}
+
+/** Matches Home featured drive banner (280px). */
+export function HomeFeaturedSkeleton() {
+  return (
+    <View style={styles.featuredWrap}>
+      <SkeletonBlock height={280} radius={0} />
     </View>
   );
 }
@@ -218,6 +249,19 @@ const styles = StyleSheet.create({
   },
   cardBody: {
     paddingTop: spacing.sm,
+  },
+  heroWrap: {
+    marginBottom: spacing.sm,
+  },
+  heroProgress: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: spacing.lg,
+    marginTop: spacing.sm,
+  },
+  featuredWrap: {
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.lg,
   },
   gapSm: {marginTop: spacing.sm},
   gapMd: {marginTop: spacing.md},

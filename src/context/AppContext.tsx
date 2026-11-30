@@ -107,6 +107,13 @@ interface AppContextValue {
   setDisplayMode: (mode: DisplayMode) => Promise<void>;
   user: UserProfile;
   trips: Trip[];
+  /** True once trips list has been hydrated from cache or network for this session. */
+  tripsReady: boolean;
+  /** True once home/hero payload has been hydrated from cache or network. */
+  heroReady: boolean;
+  /** Set when initial home/trips hydration fails with nothing usable cached. */
+  homeError: string | null;
+  retryHomeData: () => Promise<void>;
   notifications: AppNotification[];
   unreadCount: number;
   isOffline: boolean;
@@ -234,6 +241,9 @@ export function AppProvider({children}: {children: React.ReactNode}) {
   const [displayMode, setDisplayModeState] = useState<DisplayMode>('light');
   const [user, setUser] = useState<UserProfile>(EMPTY_USER);
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [tripsReady, setTripsReady] = useState(false);
+  const [heroReady, setHeroReady] = useState(false);
+  const [homeError, setHomeError] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [sponsors, setSponsors] = useState<Sponsor[]>([]);
@@ -288,27 +298,43 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       const nextNotes = queryClient.getQueryData<AppNotification[]>(
         queryKeys.notifications(userId),
       );
-      const home = queryClient.getQueryData<Awaited<ReturnType<typeof fetchHome>>>(
-        queryKeys.home(userId),
-      );
+      const home = queryClient.getQueryData<
+        Awaited<ReturnType<typeof fetchHome>>
+      >(queryKeys.home(userId));
       const directory = queryClient.getQueryData<ClubMember[]>(
         queryKeys.members.directory(userId),
       );
 
-      if (!me || !home) {
+      if (!me) {
         return false;
       }
 
-      applySessionToState(setters, {
-        me,
-        trips: nextTrips || [],
-        notifications: nextNotes || [],
-        home,
-        directory: directory || [],
-      });
-      return true;
+      setUser(mapMeToProfile(me));
+
+      if (home) {
+        setHeroSlides(home.heroSlides || []);
+        setSponsors(home.sponsors || []);
+        setGallery(home.gallery || []);
+        setHeroReady(true);
+      }
+
+      if (nextTrips) {
+        setTrips(nextTrips);
+        setTripsReady(true);
+      }
+
+      if (nextNotes) {
+        setNotifications(nextNotes);
+      }
+
+      if (directory) {
+        setMembers(directory);
+      }
+
+      // Enough cached shell data to enter the app without a blank Discover.
+      return Boolean(me && home && nextTrips);
     },
-    [queryClient, setters],
+    [queryClient],
   );
 
   const loadSessionData = useCallback(
@@ -386,6 +412,9 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         home,
         directory,
       });
+      setHeroReady(true);
+      setTripsReady(true);
+      setHomeError(null);
       setOffline(false);
       return userId;
     },
@@ -467,6 +496,27 @@ export function AppProvider({children}: {children: React.ReactNode}) {
     user.id,
   ]);
 
+  const retryHomeData = useCallback(async () => {
+    const userId = user.id || activeUserId;
+    if (!userId) {
+      return;
+    }
+    setHomeError(null);
+    try {
+      await loadSessionData(userId);
+    } catch (err) {
+      if (isNetworkError(err)) {
+        setOffline(true);
+      }
+      setHomeError(
+        err instanceof Error
+          ? err.message
+          : (err as ApiError)?.message || 'Unable to load home data.',
+      );
+      throw asError(err, 'Unable to load home data.');
+    }
+  }, [activeUserId, loadSessionData, user.id]);
+
   const bootstrap = useCallback(async () => {
     if (!hydrated) {
       return;
@@ -492,6 +542,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
 
       if (hadCache) {
         // Instant UI from persistent cache; versions sync, reload only if changed
+        setHomeError(null);
         setAuthMode('app');
         setBootstrapped(true);
         revalidateInBackground(cachedUserId)
@@ -603,6 +654,20 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         queryClient.setQueryData(queryKeys.me(profile.id), data.user);
         setUser(profile);
         setOffline(false);
+        setHomeError(null);
+
+        const hadTripsCache = Boolean(
+          queryClient.getQueryData(queryKeys.trips.list(profile.id, 'all')),
+        );
+        const hadHomeCache = Boolean(
+          queryClient.getQueryData(queryKeys.home(profile.id)),
+        );
+        hydrateFromQueryCache(profile.id);
+        // Login profile always wins over stale cache identity.
+        setUser(profile);
+        setTripsReady(hadTripsCache);
+        setHeroReady(hadHomeCache);
+
         setAuthMode('app');
         setBootstrapped(true);
 
@@ -611,6 +676,14 @@ export function AppProvider({children}: {children: React.ReactNode}) {
           .catch(err => {
             if (isNetworkError(err)) {
               setOffline(true);
+            }
+            if (!hadTripsCache || !hadHomeCache) {
+              setHomeError(
+                err instanceof Error
+                  ? err.message
+                  : (err as ApiError)?.message ||
+                      'Unable to load home data.',
+              );
             }
           });
       } catch (err) {
@@ -629,7 +702,13 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         throw asError(err, 'Sign in failed. Please try again.');
       }
     },
-    [loadSessionData, queryClient, revalidateInBackground, setActiveUser],
+    [
+      hydrateFromQueryCache,
+      loadSessionData,
+      queryClient,
+      revalidateInBackground,
+      setActiveUser,
+    ],
   );
 
   const signup = useCallback(
@@ -674,6 +753,9 @@ export function AppProvider({children}: {children: React.ReactNode}) {
   const resetLocalSession = useCallback(() => {
     setUser(EMPTY_USER);
     setTrips([]);
+    setTripsReady(false);
+    setHeroReady(false);
+    setHomeError(null);
     setNotifications([]);
     setHeroSlides([]);
     setSponsors([]);
@@ -728,16 +810,39 @@ export function AppProvider({children}: {children: React.ReactNode}) {
 
   const deleteAccount = useCallback(
     async (password: string) => {
-      try {
-        const uid = user.id || activeUserId;
-        await deleteAccountRequest(password);
+      const uid = user.id || activeUserId;
+      const finishLocalDelete = async () => {
         await clearTokens();
         await clearAccountCache(uid);
         resetLocalSession();
+      };
+
+      try {
+        await deleteAccountRequest(password);
+        await finishLocalDelete();
       } catch (err) {
         if (isNetworkError(err)) {
           setOffline(true);
         }
+
+        // Auth may already be gone after a partial server delete (token revoked /
+        // user removed). Clear local session so the user lands on login.
+        const apiErr = err as ApiError | undefined;
+        const code = String(apiErr?.code || '');
+        const msg = String(apiErr?.message || '').toLowerCase();
+        const accountLikelyGone =
+          code === 'FOREIGN_KEY' ||
+          code === 'UNAUTHORIZED' ||
+          code === 'INVALID_TOKEN' ||
+          msg.includes('invalid or expired token') ||
+          msg.includes('user not found') ||
+          msg.includes('related record not found');
+
+        if (accountLikelyGone) {
+          await finishLocalDelete();
+          return;
+        }
+
         throw asError(err, 'Unable to delete account.');
       }
     },
@@ -1047,6 +1152,10 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       setDisplayMode,
       user,
       trips,
+      tripsReady,
+      heroReady,
+      homeError,
+      retryHomeData,
       notifications,
       unreadCount,
       isOffline,
@@ -1087,6 +1196,10 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       setDisplayMode,
       user,
       trips,
+      tripsReady,
+      heroReady,
+      homeError,
+      retryHomeData,
       notifications,
       unreadCount,
       isOffline,

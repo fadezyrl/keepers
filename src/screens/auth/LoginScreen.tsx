@@ -52,7 +52,14 @@ export function LoginScreen({navigation}: Props) {
   const onSubmit = async () => {
     const nextErrors = validateLogin({email, password});
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) {
+    const messages = Object.values(nextErrors).filter(Boolean) as string[];
+    if (messages.length) {
+      showAlert({
+        type: 'warning',
+        title: 'Check your details',
+        message: messages.join('\n'),
+        buttonText: 'OK',
+      });
       return;
     }
     setLoading(true);
@@ -85,10 +92,20 @@ export function LoginScreen({navigation}: Props) {
         <Input
           label="Email"
           icon="mail"
+          required
           autoCapitalize="none"
           keyboardType="email-address"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={value => {
+            setEmail(value);
+            if (errors.email) {
+              setErrors(prev => {
+                const next = {...prev};
+                delete next.email;
+                return next;
+              });
+            }
+          }}
           error={errors.email}
           placeholder="you@domain.com"
           returnKeyType="next"
@@ -96,9 +113,19 @@ export function LoginScreen({navigation}: Props) {
         <Input
           label="Password"
           icon="lock"
+          required
           isPassword
           value={password}
-          onChangeText={setPassword}
+          onChangeText={value => {
+            setPassword(value);
+            if (errors.password) {
+              setErrors(prev => {
+                const next = {...prev};
+                delete next.password;
+                return next;
+              });
+            }
+          }}
           error={errors.password}
           placeholder="Password"
           returnKeyType="done"

@@ -287,7 +287,7 @@ export function TripsScreen() {
 
   const upcomingTrips = useMemo(() => {
     return trips
-      .filter(isUpcomingDiscoverable)
+      .filter(trip => isUpcomingDiscoverable(trip))
       .filter(trip => {
         if (!q) return true;
         return (
@@ -296,7 +296,11 @@ export function TripsScreen() {
           trip.organizer.name.toLowerCase().includes(q)
         );
       })
-      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      .sort((a, b) => {
+        const aKey = `${String(a.date).slice(0, 10)} ${String(a.time || '00:00').slice(0, 5)}`;
+        const bKey = `${String(b.date).slice(0, 10)} ${String(b.time || '00:00').slice(0, 5)}`;
+        return aKey.localeCompare(bKey);
+      });
   }, [trips, q]);
 
   const tripsByDate = useMemo(() => {

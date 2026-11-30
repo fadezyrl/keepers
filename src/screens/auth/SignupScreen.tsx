@@ -33,6 +33,15 @@ export function SignupScreen({navigation}: Props) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
 
+  const clearError = (key: keyof FieldErrors) => {
+    setErrors(prev => {
+      if (!prev[key]) return prev;
+      const next = {...prev};
+      delete next[key];
+      return next;
+    });
+  };
+
   const onSubmit = async () => {
     const nextErrors = validateSignup({
       firstName,
@@ -43,7 +52,14 @@ export function SignupScreen({navigation}: Props) {
       confirmPassword,
     });
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length) {
+    const messages = Object.values(nextErrors).filter(Boolean) as string[];
+    if (messages.length) {
+      showAlert({
+        type: 'warning',
+        title: 'Check your details',
+        message: messages.join('\n'),
+        buttonText: 'OK',
+      });
       return;
     }
     setLoading(true);
@@ -116,53 +132,77 @@ export function SignupScreen({navigation}: Props) {
       <Input
         label="First name"
         icon="user"
+        required
         value={firstName}
-        onChangeText={setFirstName}
+        onChangeText={value => {
+          setFirstName(value);
+          clearError('firstName');
+        }}
         error={errors.firstName}
         placeholder="First name"
       />
       <Input
         label="Last name"
         icon="user"
+        required
         value={lastName}
-        onChangeText={setLastName}
+        onChangeText={value => {
+          setLastName(value);
+          clearError('lastName');
+        }}
         error={errors.lastName}
         placeholder="Last name"
       />
       <Input
         label="Email"
         icon="mail"
+        required
         autoCapitalize="none"
         keyboardType="email-address"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={value => {
+          setEmail(value);
+          clearError('email');
+        }}
         error={errors.email}
         placeholder="you@domain.com"
       />
       <Input
         label="Phone"
         icon="phone"
+        required
         keyboardType="phone-pad"
         value={phone}
-        onChangeText={setPhone}
+        onChangeText={value => {
+          setPhone(value);
+          clearError('phone');
+        }}
         error={errors.phone}
         placeholder="+971 50 000 0000"
       />
       <Input
         label="Password"
         icon="lock"
+        required
         isPassword
         value={password}
-        onChangeText={setPassword}
+        onChangeText={value => {
+          setPassword(value);
+          clearError('password');
+        }}
         error={errors.password}
         placeholder="Min. 8 characters"
       />
       <Input
         label="Confirm password"
         icon="lock"
+        required
         isPassword
         value={confirmPassword}
-        onChangeText={setConfirmPassword}
+        onChangeText={value => {
+          setConfirmPassword(value);
+          clearError('confirmPassword');
+        }}
         error={errors.confirmPassword}
         placeholder="Repeat password"
       />

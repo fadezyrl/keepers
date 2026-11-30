@@ -14,7 +14,10 @@ import {
   AdventureCarousel,
   AppHeader,
   EmptyState,
+  ErrorState,
   HeroCarousel,
+  HeroCarouselSkeleton,
+  HomeFeaturedSkeleton,
   TripListSkeleton,
   RemoteImage,
   Screen,
@@ -53,7 +56,14 @@ export function HomeScreen() {
   const route = useRoute<DiscoverRoute>();
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
-  const {trips, heroSlides} = useApp();
+  const {
+    trips,
+    heroSlides,
+    tripsReady,
+    heroReady,
+    homeError,
+    retryHomeData,
+  } = useApp();
 
   const initialCategory = (route.params?.category as TripCategory | undefined) || null;
   const [activeCategory, setActiveCategory] = useState<TripCategory | null>(
@@ -84,7 +94,7 @@ export function HomeScreen() {
       setFilterError(
         err instanceof Error ? err.message : 'Unable to filter drives.',
       );
-      setFilteredTrips([]);
+      setFilteredTrips(null);
     } finally {
       setFilterLoading(false);
     }
@@ -96,7 +106,7 @@ export function HomeScreen() {
 
   const upcoming = useMemo(() => {
     const source = activeCategory ? filteredTrips || [] : trips;
-    return source.filter(isUpcomingDiscoverable);
+    return source.filter(trip => isUpcomingDiscoverable(trip));
   }, [activeCategory, filteredTrips, trips]);
 
   const featured = upcoming[0] || null;
@@ -108,8 +118,18 @@ export function HomeScreen() {
     }
   };
 
+  const onRetryHome = useCallback(() => {
+    void retryHomeData().catch(() => undefined);
+  }, [retryHomeData]);
+
   const tabClearance =
     TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.md;
+
+  const showHeroSkeleton = !activeCategory && !heroReady && !homeError;
+  const showHero = !activeCategory && heroReady && heroSlides.length > 0;
+
+  const showDefaultTripsLoading = !activeCategory && !tripsReady && !homeError;
+  const showDefaultTripsError = !activeCategory && !tripsReady && Boolean(homeError);
 
   return (
     <Screen scroll padded={false} edges={['top']}>
@@ -126,7 +146,8 @@ export function HomeScreen() {
         </Text>
       </View>
 
-      {!activeCategory ? (
+      {showHeroSkeleton ? <HeroCarouselSkeleton /> : null}
+      {showHero ? (
         <HeroCarousel slides={heroSlides} onPressSlide={onSlidePress} />
       ) : null}
 
@@ -185,17 +206,33 @@ export function HomeScreen() {
         />
       </View>
 
-      {filterLoading ? (
+      {activeCategory && filterLoading ? (
         <View style={styles.sectionPad}>
           <TripListSkeleton count={2} />
         </View>
-      ) : filterError ? (
+      ) : activeCategory && filterError ? (
         <View style={styles.sectionPad}>
-          <EmptyState
+          <ErrorState
             title="Could not load category"
             message={filterError}
             actionLabel="Retry"
             onAction={() => void loadCategory(activeCategory)}
+          />
+        </View>
+      ) : showDefaultTripsLoading ? (
+        <>
+          <HomeFeaturedSkeleton />
+          <View style={styles.sectionPad}>
+            <TripListSkeleton count={2} />
+          </View>
+        </>
+      ) : showDefaultTripsError ? (
+        <View style={styles.sectionPad}>
+          <ErrorState
+            title="Could not load drives"
+            message={homeError || 'Please try again.'}
+            actionLabel="Retry"
+            onAction={onRetryHome}
           />
         </View>
       ) : featured ? (
@@ -238,7 +275,7 @@ export function HomeScreen() {
         </View>
       )}
 
-      {rest.length > 0 ? (
+      {!filterLoading && !filterError && !showDefaultTripsLoading && !showDefaultTripsError && rest.length > 0 ? (
         <AdventureCarousel
           trips={rest}
           onPressTrip={tripId =>

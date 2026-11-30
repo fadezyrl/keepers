@@ -27,11 +27,49 @@ export function isCompletedAdventure(trip: Trip): boolean {
   return pub === 'completed' || trip.status === 'completed';
 }
 
-/** Discoverable upcoming drives (exclude completed + cancelled). */
-export function isUpcomingDiscoverable(trip: Trip): boolean {
+/**
+ * Local start datetime for a trip.
+ * Uses date + time when present; date-only trips use end-of-day so they
+ * remain discoverable until that calendar day is over.
+ */
+export function tripStartsAt(trip: Pick<Trip, 'date' | 'time'>): Date | null {
+  const [y, m, d] = String(trip.date || '')
+    .slice(0, 10)
+    .split('-')
+    .map(Number);
+  if (!y || !m || !d) return null;
+
+  const rawTime = trip.time ? String(trip.time).trim() : '';
+  if (rawTime) {
+    const [hh, mm] = rawTime.slice(0, 5).split(':').map(Number);
+    const local = new Date(y, m - 1, d, hh || 0, mm || 0, 0, 0);
+    return Number.isNaN(local.getTime()) ? null : local;
+  }
+
+  const endOfDay = new Date(y, m - 1, d, 23, 59, 59, 999);
+  return Number.isNaN(endOfDay.getTime()) ? null : endOfDay;
+}
+
+/** True once the trip start time (or end of day if no time) has passed. */
+export function isTripStartPassed(
+  trip: Pick<Trip, 'date' | 'time'>,
+  now?: Date,
+): boolean {
+  const startsAt = tripStartsAt(trip);
+  if (!startsAt) return false;
+  // Guard: Array.filter passes (item, index) — never treat index as Date.
+  const clock = now instanceof Date ? now : new Date();
+  return startsAt.getTime() <= clock.getTime();
+}
+
+/** Discoverable upcoming drives (exclude completed, cancelled, and started). */
+export function isUpcomingDiscoverable(trip: Trip, now?: Date): boolean {
   if (isCompletedAdventure(trip) || isTripCancelled(trip)) return false;
   const pub = tripPublishStatus(trip);
   if (pub === 'draft') return false;
+  if (isTripStartPassed(trip, now instanceof Date ? now : undefined)) {
+    return false;
+  }
   return true;
 }
 
@@ -107,8 +145,11 @@ export function discoveryStatusLabel(status: DiscoveryStatus): string {
   }
 }
 
-export function canJoinTrip(trip: Trip): boolean {
+export function canJoinTrip(trip: Trip, now?: Date): boolean {
   if (isCompletedAdventure(trip) || isTripCancelled(trip)) return false;
+  if (isTripStartPassed(trip, now instanceof Date ? now : undefined)) {
+    return false;
+  }
   if (
     trip.status === 'registered' ||
     trip.status === 'pending' ||

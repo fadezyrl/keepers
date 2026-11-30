@@ -33,6 +33,8 @@ export {OfflineBanner} from './OfflineBanner';
 export {
   CalendarDaySkeleton,
   CalendarSkeleton,
+  HeroCarouselSkeleton,
+  HomeFeaturedSkeleton,
   MarshallHubSkeleton,
   MediaManageSkeleton,
   MembersSearchSkeleton,

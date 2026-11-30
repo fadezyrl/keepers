@@ -20,7 +20,7 @@ export function validateLogin(input: {email: string; password: string}): FieldEr
   if (!required(input.password)) {
     errors.password = 'Password is required';
   } else if (!isValidPassword(input.password)) {
-    errors.password = 'Minimum 8 characters';
+    errors.password = 'Password must be at least 8 characters';
   }
   return errors;
 }
@@ -53,9 +53,11 @@ export function validateSignup(input: {
   if (!required(input.password)) {
     errors.password = 'Password is required';
   } else if (!isValidPassword(input.password)) {
-    errors.password = 'Minimum 8 characters';
+    errors.password = 'Password must be at least 8 characters';
   }
-  if (input.confirmPassword !== input.password) {
+  if (!required(input.confirmPassword)) {
+    errors.confirmPassword = 'Confirm your password';
+  } else if (input.confirmPassword !== input.password) {
     errors.confirmPassword = 'Passwords do not match';
   }
   return errors;

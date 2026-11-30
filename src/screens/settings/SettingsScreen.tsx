@@ -84,6 +84,7 @@ export function SettingsScreen() {
       await deleteAccount(deletePassword);
       setDeleteOpen(false);
       setDeletePassword('');
+      // Session cleared → RootNavigator shows auth stack (login).
     } catch (error) {
       showAlert({
         type: 'error',
