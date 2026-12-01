@@ -88,7 +88,13 @@ export function MyTripPerformanceScreen({route}: Props) {
         value={trip.meetingPoint || '—'}
         theme={theme}
       />
-      {trip.difficulty ? (
+      {trip.requiredMembership ? (
+        <Info
+          label="Required level"
+          value={trip.requiredMembership}
+          theme={theme}
+        />
+      ) : trip.difficulty ? (
         <Info label="Difficulty" value={trip.difficulty} theme={theme} />
       ) : null}
 

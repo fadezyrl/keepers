@@ -573,6 +573,31 @@ export async function fetchDocument(slug: string) {
   return apiRequest<AppDocument>(`/content/documents/${slug}`);
 }
 
+export type ProgressionLevelOption = {
+  id: string;
+  code: string;
+  name: string;
+  displayName?: string;
+  rank: number;
+  rankGroup?: string | null;
+  rankGroupLabel?: string | null;
+  levelNumber?: number | null;
+};
+
+export type ProgressionHierarchy = {
+  levels: ProgressionLevelOption[];
+  groups: Array<{
+    code: string;
+    label: string;
+    levels: ProgressionLevelOption[];
+  }>;
+  totalLevels?: number;
+};
+
+export async function fetchProgressionLevels() {
+  return apiRequest<ProgressionHierarchy>('/progression/levels');
+}
+
 export async function createTripRequest(payload: Record<string, unknown>) {
   return apiRequest<any>('/trips', {
     method: 'POST',

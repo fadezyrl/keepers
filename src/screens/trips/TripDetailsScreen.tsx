@@ -441,14 +441,10 @@ export function TripDetailsScreen({navigation, route}: Props) {
               onAction={() => setMembersOpen(true)}
             />
             <InfoRow
-              icon="star"
-              label="Difficulty"
-              value={trip.difficulty}
-            />
-            <InfoRow
               icon="badge"
-              label="Required membership"
+              label="Required level"
               value={trip.requiredMembership}
+              detail="Members at this level or higher can join"
             />
             {trip.vehicleRequirements?.trim() ? (
               <InfoRow

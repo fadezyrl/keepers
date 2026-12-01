@@ -77,7 +77,7 @@ export function AdventureCarousel({
 
           <View style={styles.bottom}>
             <Text style={styles.difficulty}>
-              {item.category || item.difficulty}
+              {item.category || item.requiredMembership || item.difficulty}
             </Text>
             <Text style={styles.title} numberOfLines={2}>
               {item.title}

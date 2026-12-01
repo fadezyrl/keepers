@@ -1,7 +1,8 @@
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -21,7 +22,12 @@ import {
   RemoteImage,
   Screen,
 } from '../../components';
-import {createTripRequest, mapApiTrip} from '../../api/keepersApi';
+import {
+  createTripRequest,
+  fetchProgressionLevels,
+  mapApiTrip,
+  ProgressionLevelOption,
+} from '../../api/keepersApi';
 import {invalidateAfterMarshallMutation, useCacheSession} from '../../cache';
 import {
   TRIP_CATEGORIES,
@@ -31,17 +37,20 @@ import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {spacing, typography, useThemeColors} from '../../theme';
-import {Difficulty} from '../../types';
 import {parseMapsUrl} from '../../utils/mapsLinks';
 import {uploadTripMedia} from '../../utils/mediaUpload';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateDrive'>;
 
-const DIFFICULTIES: Difficulty[] = ['Easy', 'Moderate', 'Advanced', 'Expert'];
-
 type FieldErrors = Partial<
   Record<
-    'title' | 'destination' | 'date' | 'time' | 'capacity' | 'category',
+    | 'title'
+    | 'destination'
+    | 'date'
+    | 'time'
+    | 'capacity'
+    | 'category'
+    | 'requiredLevel',
     string
   >
 >;
@@ -91,7 +100,8 @@ export function CreateDriveScreen({navigation}: Props) {
   const [timeValue, setTimeValue] = useState<Date | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [difficulty, setDifficulty] = useState<Difficulty>('Moderate');
+  const [requiredLevelCode, setRequiredLevelCode] = useState('junior_1');
+  const [levelOptions, setLevelOptions] = useState<ProgressionLevelOption[]>([]);
   const [category, setCategory] = useState<TripCategory>('Trips & Events');
   const [capacity, setCapacity] = useState('20');
   const [coverUrl, setCoverUrl] = useState('');
@@ -111,6 +121,41 @@ export function CreateDriveScreen({navigation}: Props) {
     () => (timeValue ? formatTimeLabel(timeValue) : ''),
     [timeValue],
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await fetchProgressionLevels();
+        if (cancelled) return;
+        const levels = data.levels || [];
+        setLevelOptions(levels);
+        if (
+          levels.length > 0 &&
+          !levels.some(level => level.code === requiredLevelCode)
+        ) {
+          setRequiredLevelCode(levels[0].code);
+        }
+      } catch {
+        if (!cancelled) {
+          setLevelOptions([
+            {
+              id: 'junior_1',
+              code: 'junior_1',
+              name: 'Junior 1',
+              displayName: 'Junior 1',
+              rank: 1,
+              rankGroup: 'junior',
+            },
+          ]);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const clearFieldError = (key: keyof FieldErrors) => {
     setFieldErrors(prev => {
@@ -135,6 +180,9 @@ export function CreateDriveScreen({navigation}: Props) {
     const cap = Number(capacity);
     if (!capacity.trim() || Number.isNaN(cap) || cap < 1) {
       next.capacity = 'Capacity must be at least 1.';
+    }
+    if (!requiredLevelCode.trim()) {
+      next.requiredLevel = 'Required driving level is required.';
     }
     return next;
   };
@@ -225,7 +273,7 @@ export function CreateDriveScreen({navigation}: Props) {
         meetingPoint: meetingPoint.trim() || undefined,
         date: toDateApi(dateValue!),
         time: timeValue ? toTimeApi(timeValue) : undefined,
-        difficulty,
+        requiredMembershipCode: requiredLevelCode,
         category,
         maxParticipants,
         coverImage: coverUrl.trim() || undefined,
@@ -442,15 +490,25 @@ export function CreateDriveScreen({navigation}: Props) {
       </View>
 
       <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>
-        Difficulty *
+        Required driving level *
       </Text>
-      <View style={styles.chips}>
-        {DIFFICULTIES.map(item => {
-          const active = difficulty === item;
+      <Text style={[styles.levelHint, {color: theme.textMuted}]}>
+        Members at this level or higher can join.
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}>
+        {levelOptions.map(item => {
+          const active = requiredLevelCode === item.code;
+          const label = item.displayName || item.name;
           return (
             <Pressable
-              key={item}
-              onPress={() => setDifficulty(item)}
+              key={item.code}
+              onPress={() => {
+                setRequiredLevelCode(item.code);
+                clearFieldError('requiredLevel');
+              }}
               style={[
                 styles.chip,
                 {
@@ -463,12 +521,17 @@ export function CreateDriveScreen({navigation}: Props) {
                   styles.chipLabel,
                   {color: active ? theme.onInverse : theme.textMuted},
                 ]}>
-                {item}
+                {label}
               </Text>
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
+      {fieldErrors.requiredLevel ? (
+        <Text style={[styles.fieldError, {color: theme.text}]}>
+          {fieldErrors.requiredLevel}
+        </Text>
+      ) : null}
 
       <Input
         label="Capacity"
@@ -570,11 +633,16 @@ const styles = StyleSheet.create({
     ...typography.label,
     marginBottom: spacing.xs,
   },
+  levelHint: {
+    ...typography.caption,
+    marginBottom: spacing.xs,
+  },
   chips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.xs,
     marginBottom: spacing.md,
+    paddingRight: spacing.md,
   },
   chip: {
     borderWidth: StyleSheet.hairlineWidth,
@@ -582,6 +650,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   chipLabel: {...typography.label, letterSpacing: 1.2},
+  fieldError: {
+    ...typography.caption,
+    marginTop: -spacing.sm,
+    marginBottom: spacing.md,
+  },
   publishRow: {
     flexDirection: 'row',
     alignItems: 'center',
