@@ -65,9 +65,13 @@ async function refreshAccessToken(): Promise<string | null> {
 
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit & {auth?: boolean; retry?: boolean} = {},
+  options: RequestInit & {
+    auth?: boolean;
+    retry?: boolean;
+    timeoutMs?: number;
+  } = {},
 ): Promise<T> {
-  const {auth = true, retry = true, headers, ...rest} = options;
+  const {auth = true, retry = true, timeoutMs, headers, ...rest} = options;
   const finalHeaders: Record<string, string> = {
     Accept: 'application/json',
     ...(headers as Record<string, string>),
@@ -82,10 +86,31 @@ export async function apiRequest<T>(
     if (token) finalHeaders.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...rest,
-    headers: finalHeaders,
-  });
+  const controller =
+    timeoutMs && timeoutMs > 0 ? new AbortController() : null;
+  const timer =
+    controller && timeoutMs
+      ? setTimeout(() => controller.abort(), timeoutMs)
+      : null;
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      headers: finalHeaders,
+      signal: controller?.signal ?? rest.signal,
+    });
+  } catch (err) {
+    if (controller?.signal.aborted) {
+      throw {
+        code: 'TIMEOUT',
+        message: 'Request timed out. Please try again.',
+      } as ApiError;
+    }
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 
   if (res.status === 401 && auth && retry) {
     const next = await refreshAccessToken();
@@ -110,6 +135,23 @@ export async function apiRequest<T>(
   }
 
   return json.data;
+}
+
+/**
+ * Hit /health to wake a sleeping Render free-tier service before auth.
+ * Never throws — login/signup should still be attempted even if wake fails.
+ */
+export async function wakeApiIfNeeded(timeoutMs = 90000): Promise<boolean> {
+  try {
+    await apiRequest<{status?: string}>('/health', {
+      method: 'GET',
+      auth: false,
+      timeoutMs,
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export type UploadProgress = {

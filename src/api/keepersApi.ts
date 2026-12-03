@@ -279,6 +279,8 @@ export function mapMemberDetail(m: any): ClubMember {
     avatar: m.avatar || '',
     membership: asMembership(m.membership || m.membershipCode),
     membershipCode: m.membershipCode || undefined,
+    membershipRankGroup:
+      m.membershipRankGroup || m.rankGroup || m.membership_rank_group || null,
     gender: m.gender || undefined,
     vehicle: vehicle
       ? `${vehicle.manufacturer || ''} ${vehicle.model || ''}`.trim()
@@ -391,6 +393,14 @@ export function mapMemberDetail(m: any): ClubMember {
   };
 }
 
+export async function fetchAuthBranding() {
+  return apiRequest<{loginHeroUrl?: string | null}>('/content/auth-branding', {
+    method: 'GET',
+    auth: false,
+    timeoutMs: 15000,
+  });
+}
+
 export async function loginRequest(email: string, password: string) {
   return apiRequest<{
     session: {access_token: string; refresh_token: string};
@@ -399,6 +409,8 @@ export async function loginRequest(email: string, password: string) {
   }>('/auth/login', {
     method: 'POST',
     auth: false,
+    // Cold Render can still be waking if /health raced; allow long auth wait.
+    timeoutMs: 90000,
     body: JSON.stringify({email, password}),
   });
 }
@@ -407,6 +419,7 @@ export async function signupRequest(payload: Record<string, unknown>) {
   return apiRequest('/auth/signup', {
     method: 'POST',
     auth: false,
+    timeoutMs: 90000,
     body: JSON.stringify(payload),
   });
 }

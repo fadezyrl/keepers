@@ -60,7 +60,7 @@ function formatGender(value?: string) {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 }
 
-export function MemberProfileScreen({route}: Props) {
+export function MemberProfileScreen({navigation, route}: Props) {
   const theme = useThemeColors();
   const {width} = useWindowDimensions();
   const {members, user} = useApp();
@@ -68,10 +68,11 @@ export function MemberProfileScreen({route}: Props) {
     () => members.find(m => m.id === route.params.memberId),
     [members, route.params.memberId],
   );
-  const memberQuery = useCachedMember(route.params.memberId);
-  // Prefer API detail so ratings/history are real — directory list is identity-only.
-  const member = memberQuery.data;
+  const memberQuery = useCachedMember(route.params.memberId, fromDirectory);
+  // Directory identity paints immediately; detail fills ratings/history when ready.
+  const member = memberQuery.data || fromDirectory;
   const loading = !member && memberQuery.isLoading;
+  const detailLoading = Boolean(member && memberQuery.isFetching && !member.ratings);
   const contentWidth = Math.max(0, width - spacing.lg * 2);
   const isSelf = Boolean(user?.id && user.id === route.params.memberId);
   const [isBlocked, setIsBlocked] = useState(false);
@@ -137,7 +138,18 @@ export function MemberProfileScreen({route}: Props) {
         await Promise.all([memberQuery.refetch(), refreshBlockState()]);
       }}>
       <BackHeader title="Members" />
-      <ProfileHero member={member} theme={theme} />
+      <ProfileHero
+        member={member}
+        theme={theme}
+        detailLoading={detailLoading}
+        onPressAvatar={() => {
+          if (!member.avatar) return;
+          navigation.navigate('GalleryViewer', {
+            images: [member.avatar],
+            index: 0,
+          });
+        }}
+      />
       {!isSelf && !memberHasAdminRole(member.roles) ? (
         <View style={styles.moderationActions}>
           <Button
@@ -257,20 +269,35 @@ export function MemberProfileScreen({route}: Props) {
 function ProfileHero({
   member,
   theme,
+  detailLoading,
+  onPressAvatar,
 }: {
   member: ClubMember;
   theme: ReturnType<typeof useThemeColors>;
+  detailLoading?: boolean;
+  onPressAvatar?: () => void;
 }) {
   return (
     <View style={styles.hero}>
-      <View
-        style={[
-          styles.avatarRing,
-          {borderColor: theme.border, backgroundColor: theme.bgMuted},
-        ]}>
-        <Avatar uri={member.avatar} size={128} />
-      </View>
+      <Pressable
+        onPress={onPressAvatar}
+        disabled={!member.avatar || !onPressAvatar}
+        accessibilityRole="imagebutton"
+        accessibilityLabel="View profile photo">
+        <View
+          style={[
+            styles.avatarRing,
+            {borderColor: theme.border, backgroundColor: theme.bgMuted},
+          ]}>
+          <Avatar uri={member.avatar} size={128} />
+        </View>
+      </Pressable>
       <Text style={[styles.name, {color: theme.text}]}>{member.name}</Text>
+      {detailLoading ? (
+        <Text style={[styles.username, {color: theme.textMuted}]}>
+          Loading ratings…
+        </Text>
+      ) : null}
       {member.username ? (
         <Text style={[styles.username, {color: theme.textMuted}]}>
           @{member.username}

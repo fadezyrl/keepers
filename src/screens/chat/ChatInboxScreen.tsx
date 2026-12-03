@@ -20,6 +20,7 @@ export function ChatInboxScreen({navigation}: Props) {
   const [items, setItems] = useState<ChatInboxItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [initialSyncDone, setInitialSyncDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const syncGen = useRef(0);
 
@@ -40,7 +41,10 @@ export function ChatInboxScreen({navigation}: Props) {
           : 'Unable to refresh chats.',
       );
     } finally {
-      if (gen === syncGen.current) setSyncing(false);
+      if (gen === syncGen.current) {
+        setSyncing(false);
+        setInitialSyncDone(true);
+      }
     }
   }, []);
 
@@ -52,6 +56,9 @@ export function ChatInboxScreen({navigation}: Props) {
         if (!mounted) return;
         setItems(local.items);
         setHydrated(true);
+        if (local.fromCache && local.items.length > 0) {
+          setInitialSyncDone(true);
+        }
         // Always silent-sync in background after paint
         refresh({background: true});
       } catch {
@@ -72,11 +79,14 @@ export function ChatInboxScreen({navigation}: Props) {
         <BackHeader />
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Messages</Text>
         <Text style={[styles.title, {color: theme.text}]}>Trip chats</Text>
+        <Text style={[styles.syncHint, {color: theme.textMuted}]}>
+          Loading chats…
+        </Text>
       </Screen>
     );
   }
 
-  if (error && items.length === 0) {
+  if (error && items.length === 0 && initialSyncDone) {
     return (
       <Screen>
         <BackHeader />
@@ -90,6 +100,8 @@ export function ChatInboxScreen({navigation}: Props) {
     );
   }
 
+  const showInitialLoading = !initialSyncDone && items.length === 0;
+
   return (
     <Screen scroll onRefresh={() => refresh({background: false})}>
       <BackHeader />
@@ -101,12 +113,18 @@ export function ChatInboxScreen({navigation}: Props) {
         </Text>
       ) : null}
 
-      {items.length === 0 ? (
+      {showInitialLoading ? (
+        <Text style={[styles.syncHint, {color: theme.textMuted}]}>
+          Loading chats…
+        </Text>
+      ) : null}
+
+      {!showInitialLoading && items.length === 0 ? (
         <EmptyState
           title="No conversations yet"
           message="Join a trip and get confirmed to open group and private Marshall chats."
         />
-      ) : (
+      ) : items.length > 0 ? (
         items.map(item => (
           <Pressable
             key={item.id}
@@ -149,7 +167,7 @@ export function ChatInboxScreen({navigation}: Props) {
             </View>
           </Pressable>
         ))
-      )}
+      ) : null}
     </Screen>
   );
 }

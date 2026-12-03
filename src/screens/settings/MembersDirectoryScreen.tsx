@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,25 +19,22 @@ import {
   MembersSearchSkeleton,
   Screen,
 } from '../../components';
-import {fetchDirectory} from '../../api/keepersApi';
+import {
+  fetchDirectory,
+  fetchProgressionLevels,
+  ProgressionLevelOption,
+} from '../../api/keepersApi';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {radii, spacing, typography, useThemeColors} from '../../theme';
-import {ClubMember, MembershipLevel} from '../../types';
+import {ClubMember} from '../../types';
 
-const FILTERS: Array<'All' | MembershipLevel> = [
-  'All',
-  'Junior',
-  'Intermediate',
-  'Advanced',
-];
-
+/** Floating tab bar: height 64 + bottom offset + internal padding buffer. */
 const TAB_BAR_HEIGHT = 64;
+const TAB_BAR_INTERNAL_PAD = 16;
 const TAB_BAR_MIN_OFFSET = 10;
 
-function membershipCode(level: MembershipLevel): string {
-  return level.toLowerCase();
-}
+type LevelFilter = 'All' | string;
 
 function roleLabel(member: ClubMember): string {
   const roles = (member.roles || [])
@@ -51,6 +49,15 @@ function roleLabel(member: ClubMember): string {
   return member.membership || 'Member';
 }
 
+function memberMatchesFilter(member: ClubMember, filter: LevelFilter): boolean {
+  if (filter === 'All') return true;
+  if (member.membershipCode && member.membershipCode === filter) return true;
+  if (member.membershipRankGroup && member.membershipRankGroup === filter) {
+    return true;
+  }
+  return false;
+}
+
 export function MembersDirectoryScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -59,16 +66,46 @@ export function MembersDirectoryScreen() {
   const {members, ensureDirectory} = useApp();
   const [query, setQuery] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
-  const [level, setLevel] = useState<(typeof FILTERS)[number]>('All');
+  const [level, setLevel] = useState<LevelFilter>('All');
+  const [levelOptions, setLevelOptions] = useState<ProgressionLevelOption[]>([]);
   const [remoteItems, setRemoteItems] = useState<ClubMember[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const [directoryLoading, setDirectoryLoading] = useState(members.length === 0);
   const [error, setError] = useState<string | null>(null);
   const searchGenRef = useRef(0);
 
   useEffect(() => {
-    if (members.length === 0) {
-      void ensureDirectory();
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await fetchProgressionLevels();
+        if (!cancelled) {
+          setLevelOptions(data.levels || []);
+        }
+      } catch {
+        if (!cancelled) {
+          setLevelOptions([]);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (members.length > 0) {
+      setDirectoryLoading(false);
+      return;
     }
+    let cancelled = false;
+    setDirectoryLoading(true);
+    void ensureDirectory().finally(() => {
+      if (!cancelled) setDirectoryLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [ensureDirectory, members.length]);
 
   const parentState = navigation.getParent()?.getState?.();
@@ -87,7 +124,6 @@ export function MembersDirectoryScreen() {
 
   const onChangeQuery = useCallback((text: string) => {
     setQuery(text);
-    // Clearing should reset instantly — don't wait for debounce / in-flight search.
     if (!text.trim()) {
       searchGenRef.current += 1;
       setDebouncedQ('');
@@ -108,7 +144,6 @@ export function MembersDirectoryScreen() {
   }, [query]);
 
   const runSearch = useCallback(async () => {
-    // Server search only when querying — never mixes drives/gallery.
     if (!debouncedQ && level === 'All') {
       searchGenRef.current += 1;
       setRemoteItems(null);
@@ -122,7 +157,7 @@ export function MembersDirectoryScreen() {
     try {
       const items = await fetchDirectory({
         q: debouncedQ || undefined,
-        membership: level === 'All' ? undefined : membershipCode(level),
+        membership: level === 'All' ? undefined : level,
       });
       if (gen !== searchGenRef.current) return;
       setRemoteItems(items);
@@ -146,22 +181,47 @@ export function MembersDirectoryScreen() {
   const displayed = useMemo(() => {
     if (remoteItems) return remoteItems;
     if (level === 'All') return members;
-    return members.filter(m => m.membership === level);
+    return members.filter(m => memberMatchesFilter(m, level));
   }, [remoteItems, members, level]);
 
+  const filterChips = useMemo(() => {
+    const chips: Array<{key: string; label: string}> = [{key: 'All', label: 'All'}];
+    for (const levelOption of levelOptions) {
+      chips.push({
+        key: levelOption.code,
+        label: levelOption.displayName || levelOption.name,
+      });
+    }
+    return chips;
+  }, [levelOptions]);
+
   const tabClearance = isTab
-    ? TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.md
+    ? TAB_BAR_HEIGHT +
+      TAB_BAR_INTERNAL_PAD +
+      Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) +
+      spacing.lg
     : spacing.xl;
 
+  const showDirectorySkeleton = directoryLoading && members.length === 0 && !loading;
+  const showEmpty =
+    !directoryLoading &&
+    !loading &&
+    !error &&
+    displayed.length === 0;
+
   return (
-    <Screen scroll padded={false} edges={['top']}>
+    <Screen
+      scroll
+      padded={false}
+      edges={['top']}
+      contentStyle={{paddingBottom: tabClearance}}>
       {isTab ? <AppHeader /> : null}
-      <View style={[styles.pad, {paddingBottom: tabClearance}]}>
+      <View style={styles.pad}>
         {isTab ? null : <BackHeader />}
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Community</Text>
         <Text style={[styles.title, {color: theme.text}]}>Members</Text>
         <Text style={[styles.sub, {color: theme.textMuted}]}>
-          Search Keepers members only — name, Marshall rank and membership.
+          Search Keepers members only — name, Marshall rank and driving level.
         </Text>
 
         <View
@@ -191,13 +251,16 @@ export function MembersDirectoryScreen() {
           ) : null}
         </View>
 
-        <View style={styles.filters}>
-          {FILTERS.map(item => {
-            const active = level === item;
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filters}>
+          {filterChips.map(item => {
+            const active = level === item.key;
             return (
               <Pressable
-                key={item}
-                onPress={() => setLevel(item)}
+                key={item.key}
+                onPress={() => setLevel(item.key)}
                 style={[
                   styles.filterChip,
                   {
@@ -210,15 +273,15 @@ export function MembersDirectoryScreen() {
                     styles.filterLabel,
                     {color: active ? theme.onInverse : theme.textMuted},
                   ]}>
-                  {item}
+                  {item.label}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
-        {loading ? <MembersSearchSkeleton /> : null}
-        {!loading && error ? (
+        {showDirectorySkeleton || loading ? <MembersSearchSkeleton /> : null}
+        {!loading && !directoryLoading && error ? (
           <EmptyState
             title="Search failed"
             message={error}
@@ -226,7 +289,7 @@ export function MembersDirectoryScreen() {
             onAction={() => void runSearch()}
           />
         ) : null}
-        {!loading && !error && displayed.length === 0 ? (
+        {showEmpty ? (
           <EmptyState
             title="No members found"
             message="Try a different name or membership filter."
@@ -238,7 +301,7 @@ export function MembersDirectoryScreen() {
           />
         ) : null}
 
-        {!loading && !error
+        {!loading && !directoryLoading && !error
           ? displayed.map(member => (
               <Pressable
                 key={member.id}
@@ -301,9 +364,10 @@ const styles = StyleSheet.create({
   input: {flex: 1, paddingVertical: spacing.sm, fontSize: 14},
   filters: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: spacing.xs,
     marginBottom: spacing.md,
+    paddingRight: spacing.md,
   },
   filterChip: {
     borderWidth: StyleSheet.hairlineWidth,

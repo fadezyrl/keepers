@@ -32,6 +32,7 @@ import {
   clearTokens,
   loadStoredAccessToken,
   setTokens,
+  wakeApiIfNeeded,
 } from '../api/client';
 import {
   cachePolicy,
@@ -199,33 +200,6 @@ function upsertTrip(list: Trip[], trip: Trip): Trip[] {
   return next;
 }
 
-function applySessionToState(
-  setters: {
-    setUser: (u: UserProfile) => void;
-    setTrips: (t: Trip[]) => void;
-    setNotifications: (n: AppNotification[]) => void;
-    setHeroSlides: (h: HeroSlide[]) => void;
-    setSponsors: (s: Sponsor[]) => void;
-    setGallery: (g: GalleryItem[]) => void;
-    setMembers: (m: ClubMember[]) => void;
-  },
-  data: {
-    me: any;
-    trips: Trip[];
-    notifications: AppNotification[];
-    home: Awaited<ReturnType<typeof fetchHome>>;
-    directory: ClubMember[];
-  },
-) {
-  setters.setUser(mapMeToProfile(data.me));
-  setters.setTrips(data.trips);
-  setters.setNotifications(data.notifications);
-  setters.setHeroSlides(data.home.heroSlides || []);
-  setters.setSponsors(data.home.sponsors || []);
-  setters.setGallery(data.home.gallery || []);
-  setters.setMembers(data.directory);
-}
-
 export function AppProvider({children}: {children: React.ReactNode}) {
   const {
     queryClient,
@@ -360,60 +334,98 @@ export function AppProvider({children}: {children: React.ReactNode}) {
 
       // Re-key bootstrap me into user-scoped cache
       queryClient.setQueryData(queryKeys.me(userId), me);
+      setters.setUser(profile);
 
-      const [nextTrips, nextNotes, home] = await Promise.all([
-        queryClient.fetchQuery({
+      // Critical home modules resolve independently so hero/trips are not blocked
+      // by notifications (or each other) after a cold start.
+      const tripsPromise = queryClient
+        .fetchQuery({
           queryKey: queryKeys.trips.list(userId, 'all'),
           queryFn: () => fetchTrips(),
           ...cachePolicy.frequent,
-        }),
-        queryClient.fetchQuery({
-          queryKey: queryKeys.notifications(userId),
-          queryFn: fetchNotifications,
-          ...cachePolicy.frequent,
-        }),
-        queryClient.fetchQuery({
+        })
+        .then(nextTrips => {
+          nextTrips.forEach(trip => {
+            const existing = queryClient.getQueryData(
+              queryKeys.trips.detail(userId, trip.id),
+            );
+            if (!existing) {
+              queryClient.setQueryData(
+                queryKeys.trips.detail(userId, trip.id),
+                trip,
+              );
+            }
+          });
+          setters.setTrips(nextTrips);
+          setTripsReady(true);
+          return nextTrips;
+        });
+
+      const homePromise = queryClient
+        .fetchQuery({
           queryKey: queryKeys.home(userId),
           queryFn: fetchHome,
           ...cachePolicy.moderate,
-        }),
+        })
+        .then(home => {
+          setters.setHeroSlides(home.heroSlides || []);
+          setters.setSponsors(home.sponsors || []);
+          setters.setGallery(home.gallery || []);
+          setHeroReady(true);
+          return home;
+        });
+
+      const notesPromise = queryClient
+        .fetchQuery({
+          queryKey: queryKeys.notifications(userId),
+          queryFn: fetchNotifications,
+          ...cachePolicy.frequent,
+        })
+        .then(nextNotes => {
+          setters.setNotifications(nextNotes);
+          return nextNotes;
+        });
+
+      const directoryPromise = includeDirectory
+        ? queryClient
+            .fetchQuery({
+              queryKey: queryKeys.members.directory(userId),
+              queryFn: () => fetchDirectory(),
+              ...cachePolicy.moderate,
+            })
+            .then(directory => {
+              setters.setMembers(directory);
+              return directory;
+            })
+        : Promise.resolve(
+            queryClient.getQueryData<ClubMember[]>(
+              queryKeys.members.directory(userId),
+            ) || [],
+          ).then(directory => {
+            if (directory.length) {
+              setters.setMembers(directory);
+            }
+            return directory;
+          });
+
+      const settled = await Promise.allSettled([
+        tripsPromise,
+        homePromise,
+        notesPromise,
+        directoryPromise,
       ]);
 
-      // Seed per-trip detail cache from list for instant detail screens
-      nextTrips.forEach(trip => {
-        const existing = queryClient.getQueryData(
-          queryKeys.trips.detail(userId, trip.id),
+      const criticalFailed = settled
+        .slice(0, 2)
+        .every(result => result.status === 'rejected');
+      if (criticalFailed) {
+        const firstReject = settled.find(
+          (result): result is PromiseRejectedResult =>
+            result.status === 'rejected',
         );
-        if (!existing) {
-          queryClient.setQueryData(
-            queryKeys.trips.detail(userId, trip.id),
-            trip,
-          );
-        }
-      });
-
-      let directory =
-        queryClient.getQueryData<ClubMember[]>(
-          queryKeys.members.directory(userId),
-        ) || [];
-
-      if (includeDirectory) {
-        directory = await queryClient.fetchQuery({
-          queryKey: queryKeys.members.directory(userId),
-          queryFn: () => fetchDirectory(),
-          ...cachePolicy.moderate,
-        });
+        throw firstReject?.reason || new Error('Unable to load home data.');
       }
 
-      applySessionToState(setters, {
-        me,
-        trips: nextTrips,
-        notifications: nextNotes,
-        home,
-        directory,
-      });
-      setHeroReady(true);
-      setTripsReady(true);
       setHomeError(null);
       setOffline(false);
       return userId;
@@ -627,6 +639,8 @@ export function AppProvider({children}: {children: React.ReactNode}) {
   const login = useCallback(
     async (email: string, password: string) => {
       try {
+        // Wake sleeping Render before auth — does not gate post-login home work.
+        await wakeApiIfNeeded(90000);
         const data = await loginRequest(email.trim(), password);
         if (data.accessBlocked) {
           throw new Error(
@@ -671,21 +685,20 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         setAuthMode('app');
         setBootstrapped(true);
 
-        loadSessionData(profile.id)
-          .then(() => revalidateInBackground(profile.id))
-          .catch(err => {
-            if (isNetworkError(err)) {
-              setOffline(true);
-            }
-            if (!hadTripsCache || !hadHomeCache) {
-              setHomeError(
-                err instanceof Error
-                  ? err.message
-                  : (err as ApiError)?.message ||
-                      'Unable to load home data.',
-              );
-            }
-          });
+        // Fresh session fetch only — skip immediate version revalidate to avoid
+        // a duplicate full reload right after login.
+        loadSessionData(profile.id).catch(err => {
+          if (isNetworkError(err)) {
+            setOffline(true);
+          }
+          if (!hadTripsCache || !hadHomeCache) {
+            setHomeError(
+              err instanceof Error
+                ? err.message
+                : (err as ApiError)?.message || 'Unable to load home data.',
+            );
+          }
+        });
       } catch (err) {
         if (isNetworkError(err)) {
           setOffline(true);
@@ -706,7 +719,6 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       hydrateFromQueryCache,
       loadSessionData,
       queryClient,
-      revalidateInBackground,
       setActiveUser,
     ],
   );
@@ -716,6 +728,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       partial: Partial<UserProfile> & {email: string; password: string},
     ) => {
       try {
+        await wakeApiIfNeeded(90000);
         const username =
           partial.username ||
           `${partial.firstName || 'keeper'}.${partial.lastName || 'member'}`
@@ -743,6 +756,16 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       } catch (err) {
         if (isNetworkError(err)) {
           setOffline(true);
+        }
+        const apiErr = err as ApiError;
+        if (apiErr?.code === 'EMAIL_TAKEN') {
+          throw new Error(
+            apiErr.message ||
+              'An account with this email already exists. Sign in or reset your password.',
+          );
+        }
+        if (apiErr?.code === 'USERNAME_TAKEN') {
+          throw new Error(apiErr.message || 'Username is already taken.');
         }
         throw asError(err, 'Signup failed. Please try again.');
       }

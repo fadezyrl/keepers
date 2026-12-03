@@ -2,7 +2,7 @@ import React, {useCallback, useState} from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {BackHeader, Button, EmptyState, Icon, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
-import {navigateFromDeepLink} from '../../notifications/navigationFromPush';
+import {navigateFromNotification} from '../../notifications/navigationFromPush';
 import {radii, spacing, typography, useThemeColors} from '../../theme';
 import {NotificationType} from '../../types';
 
@@ -51,17 +51,9 @@ export function NotificationsScreen() {
   }, [refreshNotificationsQuiet]);
 
   const onOpen = useCallback(
-    (id: string, data?: Record<string, unknown>) => {
+    (id: string, data?: Record<string, unknown>, type?: string) => {
       markNotificationRead(id);
-      const deepLink =
-        (typeof data?.deepLink === 'string' && data.deepLink) ||
-        (typeof data?.screen === 'string' && data.screen) ||
-        (typeof data?.tripId === 'string'
-          ? `keepers://trips/${data.tripId}`
-          : null);
-      if (deepLink) {
-        navigateFromDeepLink(deepLink);
-      }
+      navigateFromNotification(data, type);
     },
     [markNotificationRead],
   );
@@ -98,7 +90,7 @@ export function NotificationsScreen() {
               {borderBottomColor: theme.border},
               !item.read && {backgroundColor: theme.bgMuted},
             ]}
-            onPress={() => onOpen(item.id, item.data)}>
+            onPress={() => onOpen(item.id, item.data, item.type)}>
             <View style={[styles.iconWrap, {borderColor: theme.border}]}>
               <Icon
                 name={typeIcon[item.type] || 'bell'}

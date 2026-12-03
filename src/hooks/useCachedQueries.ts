@@ -80,13 +80,32 @@ export function usePrefetchCalendarMonth() {
   };
 }
 
-export function useCachedMember(memberId: string) {
+export function useCachedMember(
+  memberId: string,
+  initial?: import('../types').ClubMember,
+) {
   const userId = useUserId();
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: queryKeys.members.detail(userId, memberId),
     queryFn: () => fetchMember(memberId),
     enabled: Boolean(userId && memberId),
+    initialData: initial,
     ...cachePolicy.sensitive,
+    placeholderData: () => {
+      if (initial) return initial;
+      const lists = queryClient.getQueriesData({
+        queryKey: queryKeys.members.all(userId),
+      });
+      for (const [, data] of lists) {
+        if (!Array.isArray(data)) continue;
+        const found = (data as import('../types').ClubMember[]).find(
+          m => m.id === memberId,
+        );
+        if (found) return found;
+      }
+      return undefined;
+    },
   });
 }
 

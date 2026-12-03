@@ -118,18 +118,51 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
   return true;
 }
 
+function deepLinkFromNotificationData(
+  data: Record<string, unknown> = {},
+  type?: string,
+): string {
+  if (typeof data.deepLink === 'string' && data.deepLink) {
+    return data.deepLink;
+  }
+  if (typeof data.screen === 'string' && data.screen) {
+    return data.screen;
+  }
+  if (typeof data.conversationId === 'string' && data.conversationId) {
+    return `keepers://chat/${data.conversationId}`;
+  }
+  if (typeof data.tripId === 'string' && data.tripId) {
+    return `keepers://trips/${data.tripId}`;
+  }
+  if (typeof data.celebrationId === 'string' && data.celebrationId) {
+    return `keepers://celebration/${data.celebrationId}`;
+  }
+  const kind = String(type || data.type || '').toLowerCase();
+  if (kind === 'upgrade') return 'keepers://progress';
+  if (kind === 'chat') return 'keepers://chat';
+  if (kind === 'announcement' || kind === 'club' || kind === 'event') {
+    return 'keepers://home';
+  }
+  if (kind === 'admin') return 'keepers://settings';
+  if (kind === 'trip' || kind === 'registration' || kind === 'reminder') {
+    return 'keepers://home';
+  }
+  return 'keepers://notifications';
+}
+
+/** In-app notification row tap — same routing rules as push. */
+export function navigateFromNotification(
+  data?: Record<string, unknown> | null,
+  type?: string,
+): boolean {
+  const payload = data || {};
+  if (typeof payload.celebrationId === 'string' && payload.celebrationId) {
+    queueCelebrationFromDeepLink(payload.celebrationId);
+  }
+  return navigateFromDeepLink(deepLinkFromNotificationData(payload, type));
+}
+
 export function navigateFromRemoteMessage(remoteMessage: any): boolean {
   const data = remoteMessage?.data || {};
-  if (data.celebrationId) {
-    queueCelebrationFromDeepLink(String(data.celebrationId));
-  }
-  if (data.conversationId) {
-    return navigateFromDeepLink(`keepers://chat/${data.conversationId}`);
-  }
-  const deepLink =
-    data.deepLink ||
-    data.screen ||
-    (data.tripId ? `keepers://trips/${data.tripId}` : null) ||
-    'keepers://notifications';
-  return navigateFromDeepLink(deepLink);
+  return navigateFromNotification(data, data.type);
 }

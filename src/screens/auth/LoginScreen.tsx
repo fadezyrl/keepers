@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {showAlert} from '../../alerts';
 import {BrandLogo, Button, Input, RemoteImage, Screen} from '../../components';
+import {fetchAuthBranding} from '../../api/keepersApi';
 import {STORAGE_KEYS} from '../../config/api';
 import {images} from '../../data/images';
 import {useApp} from '../../context/AppContext';
@@ -21,6 +22,7 @@ export function LoginScreen({navigation}: Props) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const [heroUri, setHeroUri] = useState(images.hero.auth);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,6 +31,20 @@ export function LoginScreen({navigation}: Props) {
         if (!cancelled && saved) {
           setEmail(saved);
         }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAuthBranding()
+      .then(data => {
+        if (cancelled) return;
+        const remote = (data.loginHeroUrl || '').trim();
+        if (remote) setHeroUri(remote);
       })
       .catch(() => undefined);
     return () => {
@@ -80,7 +96,7 @@ export function LoginScreen({navigation}: Props) {
   return (
     <Screen scroll refreshable={false} padded={false}>
       <View style={[styles.hero, keyboardOpen && styles.heroCompact]}>
-        <RemoteImage uri={images.hero.auth} style={StyleSheet.absoluteFill} />
+        <RemoteImage uri={heroUri} style={StyleSheet.absoluteFill} />
         <View style={styles.heroOverlay} />
         <BrandLogo size={keyboardOpen ? 'sm' : 'md'} tone="dark" />
       </View>

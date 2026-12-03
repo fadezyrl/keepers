@@ -101,11 +101,13 @@ export function SignupScreen({navigation}: Props) {
         onClose: () => goBackSafely(navigation, parentsFor('Signup')),
       });
     } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Please try again.';
+      const duplicate = /already exists|email already/i.test(message);
       showAlert({
         type: 'error',
-        title: 'Signup failed',
-        message:
-          error instanceof Error ? error.message : 'Please try again.',
+        title: duplicate ? 'Email already registered' : 'Signup failed',
+        message,
       });
     } finally {
       setLoading(false);

@@ -51,6 +51,7 @@ export interface ClubMember {
   avatar: string;
   membership: MembershipLevel;
   membershipCode?: string;
+  membershipRankGroup?: string | null;
   gender?: string;
   vehicle: string;
   vehicleYear?: string;

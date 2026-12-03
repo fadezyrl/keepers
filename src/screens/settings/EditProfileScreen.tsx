@@ -1,5 +1,5 @@
-import React, {useState} from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import React, {useMemo, useState} from 'react';
+import {Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {showAlert, showToast} from '../../alerts';
 import {
@@ -18,9 +18,32 @@ import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {spacing, typography, useThemeColors} from '../../theme';
 import {uploadProfileImage} from '../../utils/mediaUpload';
+import {
+  normalizeSocialInput,
+  validateSocialInput,
+} from '../../utils/social';
 import {FieldErrors, validateProfile} from '../../utils/validation';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'EditProfile'>;
+
+const GENDER_OPTIONS = ['Male', 'Female', 'Other', 'Prefer not to say'];
+const NATIONALITY_OPTIONS = [
+  'Emirati',
+  'Saudi',
+  'Kuwaiti',
+  'Bahraini',
+  'Omani',
+  'Qatari',
+  'Indian',
+  'Pakistani',
+  'Filipino',
+  'Egyptian',
+  'Jordanian',
+  'Lebanese',
+  'British',
+  'American',
+  'Other',
+];
 
 export function EditProfileScreen({navigation}: Props) {
   const theme = useThemeColors();
@@ -42,6 +65,16 @@ export function EditProfileScreen({navigation}: Props) {
     facebook: user.social.facebook,
     tiktok: user.social.tiktok,
   });
+  const customNationality = useMemo(() => {
+    const current = (user.nationality || '').trim();
+    if (!current) return false;
+    return !NATIONALITY_OPTIONS.some(
+      option => option.toLowerCase() === current.toLowerCase(),
+    );
+  }, [user.nationality]);
+  const [nationalityMode, setNationalityMode] = useState<
+    'preset' | 'other'
+  >(customNationality ? 'other' : 'preset');
   const [avatar, setAvatar] = useState(user.avatar);
   const [vehicleImage, setVehicleImage] = useState(user.vehicle.image);
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -147,6 +180,12 @@ export function EditProfileScreen({navigation}: Props) {
     if (!form.username.trim()) {
       nextErrors.username = 'Username is required';
     }
+    const facebookError = validateSocialInput('facebook', form.facebook);
+    const instagramError = validateSocialInput('instagram', form.instagram);
+    const tiktokError = validateSocialInput('tiktok', form.tiktok);
+    if (facebookError) nextErrors.facebook = facebookError;
+    if (instagramError) nextErrors.instagram = instagramError;
+    if (tiktokError) nextErrors.tiktok = tiktokError;
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       return;
@@ -173,9 +212,9 @@ export function EditProfileScreen({navigation}: Props) {
           image: vehicleImage,
         },
         social: {
-          instagram: form.instagram.trim(),
-          facebook: form.facebook.trim(),
-          tiktok: form.tiktok.trim(),
+          instagram: normalizeSocialInput('instagram', form.instagram),
+          facebook: normalizeSocialInput('facebook', form.facebook),
+          tiktok: normalizeSocialInput('tiktok', form.tiktok),
         },
       });
       showToast({
@@ -253,16 +292,97 @@ export function EditProfileScreen({navigation}: Props) {
         onChangeText={v => set('phone', v)}
         error={errors.phone}
       />
-      <Input
-        label="Nationality"
-        value={form.nationality}
-        onChangeText={v => set('nationality', v)}
-      />
-      <Input
-        label="Gender"
-        value={form.gender}
-        onChangeText={v => set('gender', v)}
-      />
+      <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>Gender</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}>
+        {GENDER_OPTIONS.map(option => {
+          const active =
+            form.gender.trim().toLowerCase() === option.toLowerCase();
+          return (
+            <Pressable
+              key={option}
+              onPress={() => set('gender', option)}
+              style={[
+                styles.chip,
+                {
+                  borderColor: theme.border,
+                  backgroundColor: active ? theme.inverse : theme.surface,
+                },
+              ]}>
+              <Text
+                style={[
+                  styles.chipLabel,
+                  {color: active ? theme.onInverse : theme.textMuted},
+                ]}>
+                {option}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>
+        Nationality
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}>
+        {NATIONALITY_OPTIONS.map(option => {
+          const active =
+            option === 'Other'
+              ? nationalityMode === 'other'
+              : nationalityMode === 'preset' &&
+                form.nationality.trim().toLowerCase() === option.toLowerCase();
+          return (
+            <Pressable
+              key={option}
+              onPress={() => {
+                if (option === 'Other') {
+                  setNationalityMode('other');
+                  if (
+                    NATIONALITY_OPTIONS.some(
+                      item =>
+                        item !== 'Other' &&
+                        item.toLowerCase() ===
+                          form.nationality.trim().toLowerCase(),
+                    )
+                  ) {
+                    set('nationality', '');
+                  }
+                  return;
+                }
+                setNationalityMode('preset');
+                set('nationality', option);
+              }}
+              style={[
+                styles.chip,
+                {
+                  borderColor: theme.border,
+                  backgroundColor: active ? theme.inverse : theme.surface,
+                },
+              ]}>
+              <Text
+                style={[
+                  styles.chipLabel,
+                  {color: active ? theme.onInverse : theme.textMuted},
+                ]}>
+                {option}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      {nationalityMode === 'other' ? (
+        <Input
+          label="Nationality (custom)"
+          value={form.nationality}
+          onChangeText={v => set('nationality', v)}
+          placeholder="Enter nationality"
+        />
+      ) : null}
       <Input
         label="Emergency contact"
         value={form.emergencyContact}
@@ -311,23 +431,62 @@ export function EditProfileScreen({navigation}: Props) {
       <Input label="VIN" value={form.vin} onChangeText={v => set('vin', v)} />
 
       <Text style={[styles.section, {color: theme.textMuted}]}>Social</Text>
+      <Text style={[styles.socialHint, {color: theme.textMuted}]}>
+        Use a profile URL or @handle. Empty fields are cleared on save.
+      </Text>
       <Input
         label="Facebook"
         value={form.facebook}
-        onChangeText={v => set('facebook', v)}
+        onChangeText={v => {
+          set('facebook', v);
+          if (errors.facebook) {
+            setErrors(prev => {
+              const next = {...prev};
+              delete next.facebook;
+              return next;
+            });
+          }
+        }}
         icon="facebook"
+        autoCapitalize="none"
+        placeholder="facebook.com/you or name"
+        error={errors.facebook}
       />
       <Input
         label="Instagram"
         value={form.instagram}
-        onChangeText={v => set('instagram', v)}
+        onChangeText={v => {
+          set('instagram', v);
+          if (errors.instagram) {
+            setErrors(prev => {
+              const next = {...prev};
+              delete next.instagram;
+              return next;
+            });
+          }
+        }}
         icon="instagram"
+        autoCapitalize="none"
+        placeholder="@handle or Instagram URL"
+        error={errors.instagram}
       />
       <Input
         label="TikTok"
         value={form.tiktok}
-        onChangeText={v => set('tiktok', v)}
+        onChangeText={v => {
+          set('tiktok', v);
+          if (errors.tiktok) {
+            setErrors(prev => {
+              const next = {...prev};
+              delete next.tiktok;
+              return next;
+            });
+          }
+        }}
         icon="tiktok"
+        autoCapitalize="none"
+        placeholder="@handle or TikTok URL"
+        error={errors.tiktok}
       />
 
       <View style={styles.actions}>
@@ -390,6 +549,26 @@ const styles = StyleSheet.create({
   section: {
     ...typography.section,
     marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  fieldLabel: {
+    ...typography.label,
+    marginBottom: spacing.xs,
+  },
+  chips: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+    paddingRight: spacing.md,
+  },
+  chip: {
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+  },
+  chipLabel: {...typography.label, letterSpacing: 1.1},
+  socialHint: {
+    ...typography.caption,
     marginBottom: spacing.sm,
   },
   linkRow: {
