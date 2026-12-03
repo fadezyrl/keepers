@@ -7,6 +7,8 @@ import {
   EmptyState,
   ErrorState,
   ProgressSkeleton,
+  AchievementsSection,
+  ReputationSection,
   Screen,
 } from '../../components';
 import {useCachedMyProgress} from '../../hooks/useCachedQueries';
@@ -103,6 +105,7 @@ export function MyProgressScreen({navigation}: Props) {
   }
 
   const {stats, performance, progression} = data;
+  const reputation = data.reputation || performance.reputation || null;
   const next = progression.nextLevel;
   const position = progression.position || progression.currentLevel?.rank;
   const totalLevels = progression.totalLevels || data.levels?.length || 21;
@@ -280,58 +283,34 @@ export function MyProgressScreen({navigation}: Props) {
         />
       </View>
 
-      <Text style={[styles.section, {color: theme.textMuted}]}>
-        Performance
-      </Text>
-      {performance.ratingsReceived === 0 ? (
-        <Text style={[styles.body, {color: theme.textMuted}]}>
-          No ratings yet. Once a Marshall rates you after a completed drive,
-          category averages appear here.
-        </Text>
-      ) : (
+      <ReputationSection reputation={reputation} />
+
+      <AchievementsSection items={data.achievements || []} />
+
+      {performance.ratingTrend.length > 0 ? (
         <>
-          {performance.categoryAverages.map(cat => (
+          <Text style={[styles.section, {color: theme.textMuted}]}>
+            Recent rating trend
+          </Text>
+          {performance.ratingTrend.map(point => (
             <View
-              key={cat.criterionId}
+              key={`${point.tripId}-${point.ratedAt}`}
               style={[styles.row, {borderBottomColor: theme.border}]}>
-              <Text style={[styles.rowLabel, {color: theme.text}]}>
-                {cat.name}
-              </Text>
-              <Text style={[styles.rowValue, {color: theme.textMuted}]}>
-                {cat.sampleSize > 0 ? formatAvg(cat.average) : '—'}
+              <View style={{flex: 1}}>
+                <Text style={[styles.rowLabel, {color: theme.text}]}>
+                  {point.title}
+                </Text>
+                <Text style={[styles.rowHint, {color: theme.textMuted}]}>
+                  {formatDate(point.date)}
+                </Text>
+              </View>
+              <Text style={[styles.rowValue, {color: theme.text}]}>
+                {formatAvg(point.overall)}
               </Text>
             </View>
           ))}
-          {performance.ratingTrend.length > 0 ? (
-            <>
-              <Text
-                style={[
-                  styles.section,
-                  {color: theme.textMuted, marginTop: spacing.lg},
-                ]}>
-                Recent trend
-              </Text>
-              {performance.ratingTrend.map(point => (
-                <View
-                  key={`${point.tripId}-${point.ratedAt}`}
-                  style={[styles.row, {borderBottomColor: theme.border}]}>
-                  <View style={{flex: 1}}>
-                    <Text style={[styles.rowLabel, {color: theme.text}]}>
-                      {point.title}
-                    </Text>
-                    <Text style={[styles.rowHint, {color: theme.textMuted}]}>
-                      {formatDate(point.date)}
-                    </Text>
-                  </View>
-                  <Text style={[styles.rowValue, {color: theme.text}]}>
-                    {formatAvg(point.overall)}
-                  </Text>
-                </View>
-              ))}
-            </>
-          ) : null}
         </>
-      )}
+      ) : null}
 
       <Text style={[styles.section, {color: theme.textMuted}]}>
         Path to next level

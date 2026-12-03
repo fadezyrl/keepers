@@ -8,6 +8,7 @@ import {ChatBootstrap} from './src/chat/ChatBootstrap';
 import {OfflineBanner} from './src/components';
 import {AppProvider, useApp} from './src/context/AppContext';
 import {RootNavigator} from './src/navigation/RootNavigator';
+import {CelebrationBootstrap} from './src/celebrations/CelebrationBootstrap';
 import {PushBootstrap} from './src/notifications/PushBootstrap';
 import {colors} from './src/theme';
 
@@ -28,6 +29,7 @@ function AppShell() {
       <PushBootstrap />
       <ChatBootstrap />
       <RootNavigator />
+      <CelebrationBootstrap />
     </>
   );
 }

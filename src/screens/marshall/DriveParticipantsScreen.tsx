@@ -3,20 +3,27 @@ import {StyleSheet, Text, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {showAlert, showConfirm, showToast} from '../../alerts';
 import {
+  AttendanceStatusPicker,
   Avatar,
   BackHeader,
   BusyOverlay,
   Button,
+  ConvoyManager,
   EmptyState,
   ErrorState,
   TripListSkeleton,
   Screen,
 } from '../../components';
 import {
+  markAttendanceBulkRequest,
   markAttendanceRequest,
   permanentlyDeleteTripRequest,
   reviewRegistrationRequest,
 } from '../../api/keepersApi';
+import {
+  AttendanceStatus,
+  labelForAttendanceStatus,
+} from '../../utils/attendanceStatus';
 import {openPrivateAsMarshall} from '../../chat/chatApi';
 import {invalidateAfterMarshallMutation, useCacheSession} from '../../cache';
 import {useApp} from '../../context/AppContext';
@@ -50,6 +57,8 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reviewBusyId, setReviewBusyId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkStatus, setBulkStatus] = useState<AttendanceStatus>('on_time');
 
   const canMarkAttendance =
     hasPermission('attendance.mark') &&
@@ -81,6 +90,11 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
     (hasPermission('trips.manage') ||
       (ownsTrip &&
         (hasPermission('trips.create') || hasPermission('trips.manage_own'))));
+  const canManageConvoy =
+    Boolean(trip) &&
+    (hasPermission('trips.manage') ||
+      (isOrganizer &&
+        (hasPermission('trips.manage_own') || hasPermission('trips.create'))));
 
   const load = async () => {
     await tripQuery.refetch();
@@ -129,33 +143,93 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
     };
   }, [trip?.participants]);
 
-  const onAttendance = async (userId: string, attended: boolean) => {
+  const onAttendance = async (userId: string, status: AttendanceStatus) => {
     if (!trip) return;
-    setBusyId(userId);
-    try {
-      await markAttendanceRequest(trip.id, {userId, attended});
-      const uid = user.id || activeUserId;
-      if (uid) {
-        await invalidateAfterMarshallMutation(queryClient, uid, trip.id);
+    const run = async () => {
+      setBusyId(userId);
+      try {
+        await markAttendanceRequest(trip.id, {
+          userId,
+          attendanceStatus: status,
+        });
+        const uid = user.id || activeUserId;
+        if (uid) {
+          await invalidateAfterMarshallMutation(queryClient, uid, trip.id);
+        }
+        await load();
+        showToast({
+          type: 'success',
+          message: `Marked ${labelForAttendanceStatus(status)}`,
+        });
+      } catch (err) {
+        const message =
+          err && typeof err === 'object' && 'message' in err
+            ? String((err as {message: string}).message)
+            : 'Unable to update attendance.';
+        showAlert({
+          type: 'error',
+          title: 'Attendance failed',
+          message,
+        });
+      } finally {
+        setBusyId(null);
       }
-      await load();
-      showToast({
-        type: 'success',
-        message: attended ? 'Marked present' : 'Marked absent',
-      });
-    } catch (err) {
-      const message =
-        err && typeof err === 'object' && 'message' in err
-          ? String((err as {message: string}).message)
-          : 'Unable to update attendance.';
-      showAlert({
-        type: 'error',
-        title: 'Attendance failed',
-        message,
-      });
-    } finally {
-      setBusyId(null);
+    };
+
+    void showConfirm({
+      title: 'Update attendance?',
+      message: `Mark this member as ${labelForAttendanceStatus(status)}.`,
+      cancelText: 'Cancel',
+      confirmText: 'Save',
+      onConfirm: run,
+    });
+  };
+
+  const onBulkAttendance = () => {
+    if (!trip || !canMarkAttendance) return;
+    const targets = confirmed.filter(
+      p => !p.registrationStatus || p.registrationStatus === 'registered',
+    );
+    if (targets.length === 0) {
+      showToast({type: 'error', message: 'No confirmed members to mark'});
+      return;
     }
+    void showConfirm({
+      title: 'Bulk mark attendance?',
+      message: `Set ${targets.length} confirmed members to ${labelForAttendanceStatus(bulkStatus)}. Existing statuses will be overwritten.`,
+      cancelText: 'Cancel',
+      confirmText: 'Apply to all',
+      onConfirm: async () => {
+        setBulkBusy(true);
+        try {
+          await markAttendanceBulkRequest(trip.id, {
+            userIds: targets.map(p => p.id),
+            attendanceStatus: bulkStatus,
+          });
+          const uid = user.id || activeUserId;
+          if (uid) {
+            await invalidateAfterMarshallMutation(queryClient, uid, trip.id);
+          }
+          await load();
+          showToast({
+            type: 'success',
+            message: `Marked ${targets.length} members ${labelForAttendanceStatus(bulkStatus)}`,
+          });
+        } catch (err) {
+          const message =
+            err && typeof err === 'object' && 'message' in err
+              ? String((err as {message: string}).message)
+              : 'Unable to bulk update attendance.';
+          showAlert({
+            type: 'error',
+            title: 'Bulk attendance failed',
+            message,
+          });
+        } finally {
+          setBulkBusy(false);
+        }
+      },
+    });
   };
 
   const onReview = async (
@@ -322,25 +396,27 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
         ) : null}
 
         {mode === 'confirmed' &&
-        (canMarkAttendance || canRate || canMessagePrivate) ? (
+        canMarkAttendance &&
+        (!p.registrationStatus || p.registrationStatus === 'registered') ? (
+          <View style={styles.attendanceBlock}>
+            <Text style={[styles.meta, {color: theme.textMuted}]}>
+              Attendance
+              {p.attendanceStatus
+                ? ` · ${labelForAttendanceStatus(p.attendanceStatus)}`
+                : ' · Not marked'}
+            </Text>
+            <AttendanceStatusPicker
+              value={(p.attendanceStatus as AttendanceStatus) || null}
+              disabled={busyId === p.id}
+              compact
+              onChange={status => onAttendance(p.id, status)}
+            />
+          </View>
+        ) : null}
+
+        {mode === 'confirmed' &&
+        (canRate || canMessagePrivate) ? (
           <View style={styles.actions}>
-            {canMarkAttendance ? (
-              <>
-                <Button
-                  label="Present"
-                  onPress={() => onAttendance(p.id, true)}
-                  loading={busyId === p.id}
-                  style={styles.btn}
-                />
-                <Button
-                  label="Absent"
-                  variant="secondary"
-                  onPress={() => onAttendance(p.id, false)}
-                  loading={busyId === p.id}
-                  style={styles.btn}
-                />
-              </>
-            ) : null}
             {canMessagePrivate && p.id !== user.id ? (
               <Button
                 label="Message"
@@ -406,6 +482,15 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
         />
       ) : null}
 
+      <View style={styles.block}>
+        <Text style={[styles.sectionTitle, {color: theme.text}]}>Convoy</Text>
+        <ConvoyManager
+          tripId={trip.id}
+          currentUserId={user.id}
+          canManage={canManageConvoy}
+        />
+      </View>
+
       {canReviewRegistrations ? (
         <View style={styles.block}>
           <Text style={[styles.sectionTitle, {color: theme.text}]}>
@@ -426,6 +511,30 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
         <Text style={[styles.sectionTitle, {color: theme.text}]}>
           Confirmed participants
         </Text>
+        {canMarkAttendance && confirmed.some(p => p.registrationStatus === 'registered' || !p.registrationStatus) ? (
+          <View
+            style={[
+              styles.bulkBox,
+              {borderColor: theme.border, backgroundColor: theme.surface},
+            ]}>
+            <Text style={[styles.meta, {color: theme.textMuted}]}>
+              Bulk mark confirmed members
+            </Text>
+            <AttendanceStatusPicker
+              value={bulkStatus}
+              onChange={setBulkStatus}
+              disabled={bulkBusy}
+              compact
+            />
+            <Button
+              label="Apply to all confirmed"
+              variant="secondary"
+              onPress={onBulkAttendance}
+              loading={bulkBusy}
+              style={{marginTop: spacing.sm}}
+            />
+          </View>
+        ) : null}
         {confirmed.length === 0 ? (
           <EmptyState
             title="No confirmed participants"
@@ -477,13 +586,17 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
       ) : null}
 
       <BusyOverlay
-        visible={Boolean(busyId) || Boolean(reviewBusyId) || deleting}
+        visible={
+          Boolean(busyId) || Boolean(reviewBusyId) || deleting || bulkBusy
+        }
         message={
           deleting
             ? 'Deleting drive…'
             : reviewBusyId
               ? 'Updating registration…'
-              : 'Updating attendance…'
+              : bulkBusy
+                ? 'Updating attendance…'
+                : 'Updating attendance…'
         }
       />
     </Screen>
@@ -518,6 +631,17 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.xs,
     marginTop: spacing.md,
+  },
+  attendanceBlock: {
+    marginTop: spacing.md,
+    gap: spacing.xs,
+  },
+  bulkBox: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 14,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.xs,
   },
   btn: {flexGrow: 1, minWidth: '30%'},
   deleteBox: {

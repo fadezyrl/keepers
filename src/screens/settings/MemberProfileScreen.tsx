@@ -18,6 +18,8 @@ import {
   ErrorState,
   Icon,
   LoadingState,
+  AchievementsSection,
+  ReputationSection,
   Screen,
 } from '../../components';
 import {ReportContentSheet} from '../../components/chat/ReportContentSheet';
@@ -209,8 +211,10 @@ export function MemberProfileScreen({route}: Props) {
         </Text>
       ) : null}
       <AboutSection member={member} theme={theme} />
-      <RatingSection member={member} theme={theme} />
-      <AttendanceSection member={member} theme={theme} />
+      <ReputationSection reputation={member.reputation} />
+      <AchievementsSection items={member.achievements || []} />
+      <MarshallReviewsSection member={member} theme={theme} />
+      <ProgressionHistorySection member={member} theme={theme} />
       <VehicleSection
         member={member}
         theme={theme}
@@ -325,6 +329,47 @@ function AboutSection({
   );
 }
 
+function MarshallReviewsSection({
+  member,
+  theme,
+}: {
+  member: ClubMember;
+  theme: ReturnType<typeof useThemeColors>;
+}) {
+  const reviews = member.marshallReviews;
+  if (!reviews || reviews.reviewCount <= 0) {
+    return null;
+  }
+  const dims = [
+    ['Leadership', reviews.dimensions.leadership],
+    ['Communication', reviews.dimensions.communication],
+    ['Safety', reviews.dimensions.safetyManagement],
+    ['Guidance', reviews.dimensions.drivingGuidance],
+    ['Overall', reviews.dimensions.overallPerformance],
+  ] as Array<[string, number | null]>;
+
+  return (
+    <Section title="Marshall reviews" theme={theme}>
+      <Text style={[styles.marshallAvg, {color: theme.text}]}>
+        {reviews.averageScore == null ? '—' : reviews.averageScore.toFixed(1)}
+        <Text style={[styles.emptyCopy, {color: theme.textMuted}]}>
+          {' '}
+          average · {reviews.reviewCount} review
+          {reviews.reviewCount === 1 ? '' : 's'}
+        </Text>
+      </Text>
+      {dims.map(([label, value]) => (
+        <DetailRow
+          key={label}
+          label={label}
+          value={value == null ? '—' : value.toFixed(1)}
+          theme={theme}
+        />
+      ))}
+    </Section>
+  );
+}
+
 function RatingSection({
   member,
   theme,
@@ -367,7 +412,7 @@ function RatingSection({
   );
 }
 
-function AttendanceSection({
+function ProgressionHistorySection({
   member,
   theme,
 }: {
@@ -375,14 +420,7 @@ function AttendanceSection({
   theme: ReturnType<typeof useThemeColors>;
 }) {
   const history = member.progressionHistory;
-  const totalAttendance = member.attendance?.total;
-
   const rows: Array<{label: string; value: string}> = [
-    {
-      label: 'Total attendance',
-      value:
-        totalAttendance == null ? '—' : String(Math.max(0, totalAttendance)),
-    },
     {
       label: 'Junior',
       value: String(history?.junior ?? 0),
@@ -406,10 +444,10 @@ function AttendanceSection({
   ];
 
   return (
-    <Section title="Attendance & Progression History" theme={theme}>
+    <Section title="Progression History" theme={theme}>
       <Text style={[styles.sectionHint, {color: theme.textMuted}]}>
-        Driving-rank history counts (Junior / Intermediate / Advanced) and past
-        club-role tenures. Separate from the current driving level and club role.
+        Driving-rank history counts and past club-role tenures. Separate from
+        current level and performance ratings.
       </Text>
       {rows.map(row => (
         <DetailRow
@@ -762,6 +800,11 @@ const styles = StyleSheet.create({
   },
   sectionHint: {
     ...typography.caption,
+    marginBottom: spacing.sm,
+  },
+  marshallAvg: {
+    ...typography.hero,
+    fontSize: 28,
     marginBottom: spacing.sm,
   },
   emptyCopy: {

@@ -34,7 +34,55 @@ describe('mapMemberDetail profile enrichment', () => {
           },
         ],
       },
-      attendance: {total: 7, completedTrips: 5},
+      attendance: {
+        total: 7,
+        completedTrips: 5,
+        punctuality: {
+          early: 1,
+          onTime: 3,
+          late: 1,
+          absent: 0,
+          excused: 1,
+          percentage: 80,
+          markedTotal: 6,
+        },
+      },
+      reputation: {
+        drivingSkills: {
+          code: 'driving_skills',
+          label: 'Driving Skills',
+          average: 4.5,
+          sampleSize: 3,
+          criteria: [
+            {
+              code: 'driving',
+              name: 'Driving',
+              average: 4.5,
+              sampleSize: 3,
+            },
+          ],
+        },
+        respectBehaviour: {
+          code: 'respect_behaviour',
+          label: 'Respect & Behaviour',
+          average: 4,
+          sampleSize: 2,
+          criteria: [],
+        },
+        attendancePunctuality: {
+          code: 'attendance_punctuality',
+          label: 'Attendance & Punctuality',
+          percentage: 80,
+          sampleSize: 6,
+          breakdown: {
+            early: 1,
+            onTime: 3,
+            late: 1,
+            absent: 0,
+            excused: 1,
+          },
+        },
+      },
       progressionHistory: {
         junior: 1,
         intermediate: 1,
@@ -52,6 +100,12 @@ describe('mapMemberDetail profile enrichment', () => {
     expect(member.ratings?.overallAverage).toBe(4.2);
     expect(member.ratings?.categoryAverages[0].name).toBe('Driving');
     expect(member.attendance?.total).toBe(7);
+    expect(member.reputation?.drivingSkills.average).toBe(4.5);
+    expect(member.reputation?.respectBehaviour.label).toBe(
+      'Respect & Behaviour',
+    );
+    expect(member.reputation?.attendancePunctuality.percentage).toBe(80);
+    expect(member.reputation?.attendancePunctuality.breakdown?.excused).toBe(1);
     expect(member.progressionHistory?.junior).toBe(1);
     expect(member.social?.instagram).toBe('@alex');
   });

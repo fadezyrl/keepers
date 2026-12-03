@@ -73,9 +73,72 @@ export interface ClubMember {
   attendance?: {
     total: number;
     completedTrips: number;
+    punctuality?: {
+      early: number;
+      onTime: number;
+      late: number;
+      absent: number;
+      excused: number;
+      percentage: number | null;
+      markedTotal: number;
+    };
   };
+  reputation?: MemberReputation | null;
+  marshallReviews?: {
+    reviewCount: number;
+    averageScore: number | null;
+    dimensions: {
+      leadership: number | null;
+      communication: number | null;
+      safetyManagement: number | null;
+      drivingGuidance: number | null;
+      overallPerformance: number | null;
+    };
+  };
+  achievements?: Array<{
+    id: string;
+    awardedAt?: string;
+    sourceType?: string;
+    sourceId?: string;
+    achievement: {
+      id?: string;
+      code: string;
+      title: string;
+      description?: string | null;
+      iconKey?: string;
+      achievementType?: string | null;
+    };
+  }>;
   progressionHistory?: ClubMemberProgressionHistory;
 }
+
+export type ReputationDimension = {
+  code: string;
+  label: string;
+  average?: number | null;
+  percentage?: number | null;
+  sampleSize?: number;
+  criteria?: Array<{
+    criterionId?: string;
+    code: string;
+    name: string;
+    average: number | null;
+    sampleSize: number;
+  }>;
+  breakdown?: {
+    early: number;
+    onTime: number;
+    late: number;
+    absent: number;
+    excused: number;
+  };
+};
+
+export type MemberReputation = {
+  drivingSkills: ReputationDimension;
+  respectBehaviour: ReputationDimension;
+  attendancePunctuality: ReputationDimension;
+};
 
 export interface Trip {
   id: string;
@@ -153,6 +216,11 @@ export interface Participant {
   registrationId?: string;
   registrationStatus?: string;
   registeredAt?: string;
+  attended?: boolean | null;
+  attendanceStatus?: string | null;
+  attendanceStatusLabel?: string | null;
+  attendanceMarkedAt?: string | null;
+  attendanceNotes?: string | null;
   /** Present for Marshall (own drives) / Admin viewers */
   readinessChecklist?: ReadinessChecklistItem[];
 }
@@ -289,11 +357,34 @@ export type ProgressRequirement = {
 export type MemberProgress = {
   member: {id: string; firstName: string; lastName: string; name: string};
   membership: MembershipLevelInfo | null;
+  achievements?: Array<{
+    id: string;
+    awardedAt?: string;
+    sourceType?: string;
+    sourceId?: string;
+    achievement: {
+      id?: string;
+      code: string;
+      title: string;
+      description?: string | null;
+      iconKey?: string;
+      achievementType?: string | null;
+    };
+  }>;
   stats: {
     completedTrips: number;
     attendedDrives: number;
     ratingsReceived: number;
     overallAverage: number | null;
+    punctuality?: {
+      early: number;
+      onTime: number;
+      late: number;
+      absent: number;
+      excused: number;
+      percentage: number | null;
+      markedTotal: number;
+    };
   };
   performance: {
     overallAverage: number | null;
@@ -321,7 +412,18 @@ export type MemberProgress = {
       maxScore: number;
       displayOrder: number;
     }>;
+    punctuality?: {
+      early: number;
+      onTime: number;
+      late: number;
+      absent: number;
+      excused: number;
+      percentage: number | null;
+      markedTotal: number;
+    };
+    reputation?: MemberReputation;
   };
+  reputation?: MemberReputation;
   progression: {
     currentLevel: MembershipLevelInfo | null;
     nextLevel: MembershipLevelInfo | null;
@@ -403,6 +505,7 @@ export type MemberTripHistoryItem = {
   organizerName?: string | null;
   registrationStatus?: string | null;
   attendanceStatus: string;
+  attendanceStatusLabel?: string | null;
   attended?: boolean | null;
   membershipAtTime?: string | null;
   rating: {
@@ -439,6 +542,8 @@ export type MemberTripPerformance = {
   };
   attendance: {
     status: string;
+    statusLabel?: string | null;
+    attendanceStatus?: string | null;
     attended?: boolean | null;
     markedAt?: string | null;
     notes?: string | null;

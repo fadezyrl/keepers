@@ -22,6 +22,7 @@ import {
   BusyOverlay,
   Button,
   ConfirmModal,
+  ConvoySection,
   ErrorState,
   Icon,
   TripDetailsSkeleton,
@@ -31,7 +32,14 @@ import {
   VehicleReadinessSheet,
   VideoPlayer,
 } from '../../components';
-import {fetchTripWeather} from '../../api/keepersApi';
+import {
+  fetchReviewEligibility,
+  fetchTripReviewSummary,
+  fetchTripReviews,
+  fetchTripConvoy,
+  fetchTripWeather,
+} from '../../api/keepersApi';
+import {TripConvoy} from '../../utils/convoyOrder';
 import {useApp} from '../../context/AppContext';
 import {useCachedTrip} from '../../hooks/useCachedQueries';
 import {usePullToRefresh} from '../../hooks/usePullToRefresh';
@@ -95,6 +103,27 @@ export function TripDetailsScreen({navigation, route}: Props) {
   const insets = useSafeAreaInsets();
   const theme = useThemeColors();
   useNestedHardwareBack(navigation, parentsFor('TripDetails', route.params));
+  const [convoy, setConvoy] = useState<TripConvoy | null>(null);
+  const [reviewInvite, setReviewInvite] = useState<{
+    canReviewTrip: boolean;
+    myTripReview: unknown;
+    pendingMarshalls: number;
+  } | null>(null);
+  const [reviewSummary, setReviewSummary] = useState<{
+    reviewCount: number;
+    averageRating: number | null;
+  } | null>(null);
+  const [publishedReviews, setPublishedReviews] = useState<
+    Array<{
+      id: string;
+      overallRating: number;
+      comment?: string | null;
+      createdAt: string;
+      reviewer: {name: string};
+    }>
+  >([]);
+  const [convoyLoading, setConvoyLoading] = useState(false);
+  const [convoyError, setConvoyError] = useState<string | null>(null);
   const {
     getTrip,
     joinTrip,
@@ -120,8 +149,69 @@ export function TripDetailsScreen({navigation, route}: Props) {
     }
   }, [tripQuery.data, upsertLocalTrip]);
 
+  const loadConvoy = async (tripId: string) => {
+    setConvoyLoading(true);
+    setConvoyError(null);
+    try {
+      const data = await fetchTripConvoy(tripId);
+      setConvoy(data);
+    } catch (err) {
+      setConvoyError(
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as {message: string}).message)
+          : 'Unable to load convoy.',
+      );
+    } finally {
+      setConvoyLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!trip?.id) {
+      setConvoy(null);
+      return;
+    }
+    void loadConvoy(trip.id);
+  }, [trip?.id]);
+
+  const loadReviews = async (tripId: string, isCompleted: boolean) => {
+    try {
+      const [summary, list] = await Promise.all([
+        fetchTripReviewSummary(tripId),
+        fetchTripReviews(tripId),
+      ]);
+      setReviewSummary({
+        reviewCount: summary.reviewCount,
+        averageRating: summary.averageRating,
+      });
+      setPublishedReviews(list.items || []);
+      if (isCompleted) {
+        const eligibility = await fetchReviewEligibility(tripId);
+        setReviewInvite({
+          canReviewTrip: eligibility.canReviewTrip,
+          myTripReview: eligibility.myTripReview,
+          pendingMarshalls: (eligibility.marshalls || []).filter(m => m.canReview)
+            .length,
+        });
+      } else {
+        setReviewInvite(null);
+      }
+    } catch {
+      // Reviews are additive — trip details still work if this fails.
+    }
+  };
+
+  useEffect(() => {
+    if (!trip?.id) return;
+    void loadReviews(trip.id, isCompletedAdventure(trip));
+  }, [trip?.id, trip?.status]);
+
   const {refreshing, onRefresh} = usePullToRefresh(async () => {
     await tripQuery.refetch();
+    if (trip?.id) {
+      await loadConvoy(trip.id);
+      await loadReviews(trip.id, isCompletedAdventure(trip));
+    }
   });
 
   const [membersOpen, setMembersOpen] = useState(false);
@@ -605,6 +695,82 @@ export function TripDetailsScreen({navigation, route}: Props) {
               ) : null}
             </View>
 
+            <ConvoySection
+              convoy={convoy}
+              loading={convoyLoading}
+              error={convoyError}
+              currentUserId={user.id}
+            />
+
+            {isPast && reviewInvite?.canReviewTrip ? (
+              <View
+                style={[
+                  styles.reviewInvite,
+                  {borderColor: theme.border, backgroundColor: theme.surface},
+                ]}>
+                <Text style={[styles.reviewInviteTitle, {color: theme.text}]}>
+                  {reviewInvite.myTripReview
+                    ? 'Finish your Marshall review'
+                    : 'How was this adventure?'}
+                </Text>
+                <Text style={[styles.reviewInviteBody, {color: theme.textMuted}]}>
+                  Share a trip rating and optional Marshall feedback. Only
+                  attending members can review.
+                </Text>
+                <Button
+                  label={
+                    reviewInvite.myTripReview
+                      ? 'Review Marshall'
+                      : 'Leave a review'
+                  }
+                  onPress={() =>
+                    navigation.navigate('ReviewAdventure', {
+                      tripId: trip.id,
+                      tripTitle: trip.title,
+                    })
+                  }
+                  style={{marginTop: spacing.sm}}
+                />
+              </View>
+            ) : null}
+
+            {isPast ? (
+              <View style={styles.reviewsBlock}>
+                <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
+                  Member reviews
+                </Text>
+                {reviewSummary && reviewSummary.reviewCount > 0 ? (
+                  <Text style={[styles.reviewMeta, {color: theme.text}]}>
+                    {reviewSummary.averageRating?.toFixed(1) ?? '—'} average ·{' '}
+                    {reviewSummary.reviewCount} review
+                    {reviewSummary.reviewCount === 1 ? '' : 's'}
+                  </Text>
+                ) : (
+                  <Text style={[styles.reviewInviteBody, {color: theme.textMuted}]}>
+                    No published reviews yet.
+                  </Text>
+                )}
+                {publishedReviews.slice(0, 5).map(item => (
+                  <View
+                    key={item.id}
+                    style={[styles.reviewRow, {borderBottomColor: theme.border}]}>
+                    <Text style={[styles.reviewAuthor, {color: theme.text}]}>
+                      {item.reviewer.name}
+                    </Text>
+                    <Text style={[styles.reviewStars, {color: theme.textMuted}]}>
+                      {'★'.repeat(item.overallRating)}
+                      {'☆'.repeat(5 - item.overallRating)}
+                    </Text>
+                    {item.comment ? (
+                      <Text style={[styles.reviewBody, {color: theme.text}]}>
+                        {item.comment}
+                      </Text>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
             <Text
               style={[
                 styles.sectionEyebrow,
@@ -702,7 +868,25 @@ export function TripDetailsScreen({navigation, route}: Props) {
               />
             </>
           ) : isPast || isCancelled ? (
-            <Button label={ctaLabel} onPress={() => undefined} disabled />
+            reviewInvite?.canReviewTrip ? (
+              <Button
+                label={
+                  reviewInvite.myTripReview
+                    ? reviewInvite.pendingMarshalls > 0
+                      ? 'Review Marshall'
+                      : 'Update review'
+                    : 'Leave a review'
+                }
+                onPress={() =>
+                  navigation.navigate('ReviewAdventure', {
+                    tripId: trip.id,
+                    tripTitle: trip.title,
+                  })
+                }
+              />
+            ) : (
+              <Button label={ctaLabel} onPress={() => undefined} disabled />
+            )
           ) : (
             <Button
               label={ctaLabel}
@@ -1190,6 +1374,45 @@ const styles = StyleSheet.create({
     ...typography.caption,
     marginTop: spacing.md,
     marginHorizontal: spacing.lg,
+  },
+  reviewInvite: {
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: spacing.md,
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  reviewInviteTitle: {
+    ...typography.title,
+    fontSize: 18,
+  },
+  reviewInviteBody: {
+    ...typography.body,
+    marginTop: spacing.xs,
+  },
+  reviewsBlock: {
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  reviewMeta: {
+    ...typography.title,
+    fontSize: 16,
+    marginBottom: spacing.sm,
+  },
+  reviewRow: {
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  reviewAuthor: {
+    ...typography.label,
+  },
+  reviewStars: {
+    ...typography.caption,
+    marginTop: 2,
+    letterSpacing: 1,
+  },
+  reviewBody: {
+    ...typography.body,
+    marginTop: spacing.xs,
   },
   ctaBar: {
     borderTopWidth: StyleSheet.hairlineWidth,

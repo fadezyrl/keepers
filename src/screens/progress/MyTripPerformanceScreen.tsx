@@ -3,6 +3,7 @@ import {StyleSheet, Text, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {
   BackHeader,
+  Button,
   ErrorState,
   LoadingState,
   RemoteImage,
@@ -13,6 +14,32 @@ import {RootStackParamList} from '../../navigation/types';
 import {spacing, typography, useThemeColors} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyTripPerformance'>;
+
+type ScoreRow = {
+  criterionId: string;
+  code?: string;
+  name: string;
+  dimension?: string | null;
+  score: number;
+  maxScore: number;
+};
+
+const DIMENSION_META: Array<{code: string; label: string}> = [
+  {code: 'driving_skills', label: 'Driving Skills'},
+  {code: 'respect_behaviour', label: 'Respect & Behaviour'},
+];
+
+const CODE_DIMENSION_FALLBACK: Record<string, string> = {
+  driving: 'driving_skills',
+  safety: 'driving_skills',
+  preparedness: 'driving_skills',
+  driving_consistency: 'driving_skills',
+  teamwork: 'respect_behaviour',
+  respect: 'respect_behaviour',
+  communication: 'respect_behaviour',
+  club_behaviour: 'respect_behaviour',
+  responsibility: 'respect_behaviour',
+};
 
 function formatDate(value?: string | null) {
   if (!value) return '—';
@@ -26,7 +53,36 @@ function formatDate(value?: string | null) {
   });
 }
 
-export function MyTripPerformanceScreen({route}: Props) {
+function resolveDimension(score: ScoreRow): string {
+  if (
+    score.dimension === 'driving_skills' ||
+    score.dimension === 'respect_behaviour'
+  ) {
+    return score.dimension;
+  }
+  return CODE_DIMENSION_FALLBACK[score.code || ''] || 'other';
+}
+
+function groupScores(scores: ScoreRow[]) {
+  const buckets = new Map<string, ScoreRow[]>();
+  scores.forEach(score => {
+    const key = resolveDimension(score);
+    const list = buckets.get(key) || [];
+    list.push(score);
+    buckets.set(key, list);
+  });
+  const ordered = DIMENSION_META.map(meta => ({
+    ...meta,
+    items: buckets.get(meta.code) || [],
+  })).filter(group => group.items.length > 0);
+  const leftover = buckets.get('other') || [];
+  if (leftover.length) {
+    ordered.push({code: 'other', label: 'Other', items: leftover});
+  }
+  return ordered;
+}
+
+export function MyTripPerformanceScreen({navigation, route}: Props) {
   const theme = useThemeColors();
   const query = useCachedMyTripPerformance(route.params.tripId);
   const data = query.data;
@@ -57,6 +113,9 @@ export function MyTripPerformanceScreen({route}: Props) {
   }
 
   const {trip, attendance, rating} = data;
+  const scoreGroups = rating?.scores
+    ? groupScores(rating.scores as ScoreRow[])
+    : [];
 
   return (
     <Screen
@@ -98,15 +157,30 @@ export function MyTripPerformanceScreen({route}: Props) {
         <Info label="Difficulty" value={trip.difficulty} theme={theme} />
       ) : null}
 
+      {trip.status === 'completed' && attendance.attended === true ? (
+        <Button
+          label="Leave a review"
+          onPress={() =>
+            navigation.navigate('ReviewAdventure', {
+              tripId: trip.id,
+              tripTitle: trip.title,
+            })
+          }
+          style={{marginBottom: spacing.md}}
+        />
+      ) : null}
+
       <Text style={[styles.section, {color: theme.textMuted}]}>Attendance</Text>
       <Info
         label="Your status"
         value={
-          attendance.attended === true
+          attendance.statusLabel ||
+          attendance.attendanceStatus ||
+          (attendance.attended === true
             ? 'Attended'
             : attendance.attended === false
               ? 'Absent'
-              : attendance.status
+              : attendance.status)
         }
         theme={theme}
       />
@@ -115,6 +189,9 @@ export function MyTripPerformanceScreen({route}: Props) {
         value={attendance.markedAt ? formatDate(attendance.markedAt) : '—'}
         theme={theme}
       />
+      {attendance.notes ? (
+        <Info label="Notes" value={attendance.notes} theme={theme} />
+      ) : null}
 
       <Text style={[styles.section, {color: theme.textMuted}]}>Rating</Text>
       {!rating ? (
@@ -143,23 +220,27 @@ export function MyTripPerformanceScreen({route}: Props) {
           <Info label="Marshall" value={rating.marshallName} theme={theme} />
           <Info label="Rated on" value={formatDate(rating.ratedAt)} theme={theme} />
 
-          <Text
-            style={[
-              styles.section,
-              {color: theme.textMuted, marginTop: spacing.md},
-            ]}>
-            Category scores
-          </Text>
-          {rating.scores.map(score => (
-            <View
-              key={score.criterionId}
-              style={[styles.scoreRow, {borderBottomColor: theme.border}]}>
-              <Text style={[styles.scoreName, {color: theme.text}]}>
-                {score.name}
+          {scoreGroups.map(group => (
+            <View key={group.code}>
+              <Text
+                style={[
+                  styles.section,
+                  {color: theme.textMuted, marginTop: spacing.md},
+                ]}>
+                {group.label}
               </Text>
-              <Text style={[styles.scoreValue, {color: theme.text}]}>
-                {score.score}/{score.maxScore}
-              </Text>
+              {group.items.map(score => (
+                <View
+                  key={score.criterionId}
+                  style={[styles.scoreRow, {borderBottomColor: theme.border}]}>
+                  <Text style={[styles.scoreName, {color: theme.text}]}>
+                    {score.name}
+                  </Text>
+                  <Text style={[styles.scoreValue, {color: theme.text}]}>
+                    {score.score}/{score.maxScore}
+                  </Text>
+                </View>
+              ))}
             </View>
           ))}
 

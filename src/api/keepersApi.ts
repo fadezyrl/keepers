@@ -185,6 +185,14 @@ export function mapApiTrip(t: any): Trip {
       registrationId: p.registrationId || p.registration_id,
       registrationStatus: p.registrationStatus || p.registration_status,
       registeredAt: p.registeredAt || p.registered_at,
+      attended:
+        p.attended == null ? null : Boolean(p.attended),
+      attendanceStatus: p.attendanceStatus || p.attendance_status || null,
+      attendanceStatusLabel:
+        p.attendanceStatusLabel || p.attendance_status_label || null,
+      attendanceMarkedAt:
+        p.attendanceMarkedAt || p.attendance_marked_at || null,
+      attendanceNotes: p.attendanceNotes || p.attendance_notes || null,
       readinessChecklist: Array.isArray(p.readinessChecklist)
         ? p.readinessChecklist.map((item: any) => ({
             id: String(item.id),
@@ -218,6 +226,44 @@ export async function permanentlyDeleteTripRequest(tripId: string) {
   }>(`/trips/${tripId}/permanent`, {
     method: 'DELETE',
   });
+}
+
+function mapReputationDimension(raw: any) {
+  if (!raw) return null;
+  return {
+    code: String(raw.code || ''),
+    label: String(raw.label || ''),
+    average: raw.average == null ? null : Number(raw.average),
+    percentage: raw.percentage == null ? null : Number(raw.percentage),
+    sampleSize: Number(raw.sampleSize || 0),
+    criteria: Array.isArray(raw.criteria)
+      ? raw.criteria.map((c: any) => ({
+          criterionId: c.criterionId || c.id,
+          code: String(c.code || ''),
+          name: String(c.name || ''),
+          average: c.average == null ? null : Number(c.average),
+          sampleSize: Number(c.sampleSize || 0),
+        }))
+      : undefined,
+    breakdown: raw.breakdown
+      ? {
+          early: Number(raw.breakdown.early || 0),
+          onTime: Number(raw.breakdown.onTime || 0),
+          late: Number(raw.breakdown.late || 0),
+          absent: Number(raw.breakdown.absent || 0),
+          excused: Number(raw.breakdown.excused || 0),
+        }
+      : undefined,
+  };
+}
+
+export function mapReputation(raw: any) {
+  if (!raw) return null;
+  return {
+    drivingSkills: mapReputationDimension(raw.drivingSkills)!,
+    respectBehaviour: mapReputationDimension(raw.respectBehaviour)!,
+    attendancePunctuality: mapReputationDimension(raw.attendancePunctuality)!,
+  };
 }
 
 export function mapMemberDetail(m: any): ClubMember {
@@ -269,7 +315,69 @@ export function mapMemberDetail(m: any): ClubMember {
           completedTrips: Number(
             attendance.completedTrips ?? m.completedTrips ?? 0,
           ),
+          punctuality: attendance.punctuality
+            ? {
+                early: Number(attendance.punctuality.early || 0),
+                onTime: Number(attendance.punctuality.onTime || 0),
+                late: Number(attendance.punctuality.late || 0),
+                absent: Number(attendance.punctuality.absent || 0),
+                excused: Number(attendance.punctuality.excused || 0),
+                percentage:
+                  attendance.punctuality.percentage == null
+                    ? null
+                    : Number(attendance.punctuality.percentage),
+                markedTotal: Number(attendance.punctuality.markedTotal || 0),
+              }
+            : undefined,
         }
+      : undefined,
+    reputation: mapReputation(m.reputation),
+    marshallReviews: m.marshallReviews
+      ? {
+          reviewCount: Number(m.marshallReviews.reviewCount || 0),
+          averageScore:
+            m.marshallReviews.averageScore == null
+              ? null
+              : Number(m.marshallReviews.averageScore),
+          dimensions: {
+            leadership:
+              m.marshallReviews.dimensions?.leadership == null
+                ? null
+                : Number(m.marshallReviews.dimensions.leadership),
+            communication:
+              m.marshallReviews.dimensions?.communication == null
+                ? null
+                : Number(m.marshallReviews.dimensions.communication),
+            safetyManagement:
+              m.marshallReviews.dimensions?.safetyManagement == null
+                ? null
+                : Number(m.marshallReviews.dimensions.safetyManagement),
+            drivingGuidance:
+              m.marshallReviews.dimensions?.drivingGuidance == null
+                ? null
+                : Number(m.marshallReviews.dimensions.drivingGuidance),
+            overallPerformance:
+              m.marshallReviews.dimensions?.overallPerformance == null
+                ? null
+                : Number(m.marshallReviews.dimensions.overallPerformance),
+          },
+        }
+      : undefined,
+    achievements: Array.isArray(m.achievements)
+      ? m.achievements.map((item: any) => ({
+          id: String(item.id),
+          awardedAt: item.awardedAt,
+          sourceType: item.sourceType,
+          sourceId: item.sourceId,
+          achievement: {
+            id: item.achievement?.id,
+            code: String(item.achievement?.code || ''),
+            title: String(item.achievement?.title || ''),
+            description: item.achievement?.description || null,
+            iconKey: item.achievement?.iconKey || 'badge_star',
+            achievementType: item.achievement?.achievementType || null,
+          },
+        }))
       : undefined,
     progressionHistory: progression
       ? {
@@ -419,6 +527,224 @@ export async function fetchTrip(id: string) {
   return mapApiTrip(data);
 }
 
+function mapConvoyMember(raw: any) {
+  return {
+    id: String(raw?.id || ''),
+    name: String(raw?.name || ''),
+    avatar: raw?.avatar || null,
+    membershipLevel: raw?.membershipLevel || null,
+    clubRoles: Array.isArray(raw?.clubRoles) ? raw.clubRoles.map(String) : [],
+  };
+}
+
+function mapConvoyEntry(raw: any) {
+  if (!raw) return null;
+  return {
+    position: Number(raw.position || 0),
+    role: raw.role as 'leader' | 'support' | 'driver',
+    member: mapConvoyMember(raw.member || {}),
+  };
+}
+
+export async function fetchReviewEligibility(tripId: string) {
+  return apiRequest<{
+    tripId: string;
+    tripStatus: string;
+    tripTitle: string;
+    completed: boolean;
+    attended: boolean;
+    canReviewTrip: boolean;
+    myTripReview: {
+      id: string;
+      overallRating: number;
+      comment?: string | null;
+      highlights?: string | null;
+      status: string;
+    } | null;
+    marshalls: Array<{
+      id: string;
+      name: string;
+      username?: string;
+      avatar?: string;
+      roleLabel?: string;
+      alreadyReviewed: boolean;
+      canReview: boolean;
+    }>;
+  }>(`/trips/${tripId}/reviews/eligibility`);
+}
+
+export async function fetchTripReviews(tripId: string) {
+  return apiRequest<{
+    items: Array<{
+      id: string;
+      overallRating: number;
+      comment?: string | null;
+      highlights?: string | null;
+      createdAt: string;
+      reviewer: {
+        id: string;
+        name: string;
+        username?: string | null;
+        avatar?: string | null;
+      };
+    }>;
+  }>(`/trips/${tripId}/reviews`);
+}
+
+export async function fetchTripReviewSummary(tripId: string) {
+  return apiRequest<{
+    tripId: string;
+    reviewCount: number;
+    averageRating: number | null;
+  }>(`/trips/${tripId}/reviews/summary`);
+}
+
+export async function submitTripReviewRequest(
+  tripId: string,
+  payload: {
+    overallRating: number;
+    comment?: string;
+    highlights?: string;
+    allowUpdate?: boolean;
+  },
+) {
+  return apiRequest(`/trips/${tripId}/reviews`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function submitMarshallReviewRequest(
+  tripId: string,
+  payload: {
+    marshallId: string;
+    scores: {
+      leadership: number;
+      communication: number;
+      safetyManagement: number;
+      drivingGuidance: number;
+      overallPerformance: number;
+    };
+    comment?: string;
+    allowUpdate?: boolean;
+  },
+) {
+  return apiRequest(`/trips/${tripId}/marshall-reviews`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchMarshallPublicReviews(memberId: string) {
+  return apiRequest<{
+    marshall: {id: string; name: string; username?: string; avatar?: string};
+    summary: {
+      reviewCount: number;
+      averageScore: number | null;
+      dimensions: Record<string, number | null>;
+    };
+    items: Array<{
+      id: string;
+      overallScore: number | null;
+      comment?: string | null;
+      createdAt: string;
+      tripTitle?: string;
+      reviewer: {id: string; name: string; avatar?: string | null};
+      scores: Record<string, number>;
+    }>;
+  }>(`/reviews/marshall/${memberId}`);
+}
+
+export async function fetchTripConvoy(tripId: string) {
+  const data = await apiRequest<any>(`/trips/${tripId}/convoy`);
+  return {
+    tripId: String(data.tripId || tripId),
+    trip: {
+      id: String(data.trip?.id || tripId),
+      title: String(data.trip?.title || ''),
+      status: String(data.trip?.status || ''),
+      organizerId: data.trip?.organizerId || null,
+    },
+    leader: mapConvoyEntry(data.leader),
+    support: mapConvoyEntry(data.support),
+    drivers: Array.isArray(data.drivers)
+      ? data.drivers.map((d: any) => mapConvoyEntry(d)!).filter(Boolean)
+      : [],
+    lineup: Array.isArray(data.lineup)
+      ? data.lineup.map((d: any) => mapConvoyEntry(d)!).filter(Boolean)
+      : [],
+    myPosition: data.myPosition
+      ? {
+          role: data.myPosition.role,
+          position:
+            data.myPosition.position == null
+              ? null
+              : Number(data.myPosition.position),
+          label: String(data.myPosition.label || ''),
+        }
+      : null,
+    totalMembers: Number(data.totalMembers || 0),
+    version: data.version || null,
+    updatedAt: data.updatedAt || data.version || null,
+    canManage: Boolean(data.canManage),
+    supportCandidates: Array.isArray(data.supportCandidates)
+      ? data.supportCandidates.map(mapConvoyMember)
+      : [],
+  };
+}
+
+export async function updateTripConvoyRequest(
+  tripId: string,
+  payload: {
+    supportUserId?: string | null;
+    driverUserIds: string[];
+    expectedVersion?: string | null;
+  },
+) {
+  const data = await apiRequest<any>(`/trips/${tripId}/convoy`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      supportUserId: payload.supportUserId ?? null,
+      driverUserIds: payload.driverUserIds,
+      expectedVersion: payload.expectedVersion ?? undefined,
+    }),
+  });
+  return {
+    tripId: String(data.tripId || tripId),
+    trip: {
+      id: String(data.trip?.id || tripId),
+      title: String(data.trip?.title || ''),
+      status: String(data.trip?.status || ''),
+      organizerId: data.trip?.organizerId || null,
+    },
+    leader: mapConvoyEntry(data.leader),
+    support: mapConvoyEntry(data.support),
+    drivers: Array.isArray(data.drivers)
+      ? data.drivers.map((d: any) => mapConvoyEntry(d)!).filter(Boolean)
+      : [],
+    lineup: Array.isArray(data.lineup)
+      ? data.lineup.map((d: any) => mapConvoyEntry(d)!).filter(Boolean)
+      : [],
+    myPosition: data.myPosition
+      ? {
+          role: data.myPosition.role,
+          position:
+            data.myPosition.position == null
+              ? null
+              : Number(data.myPosition.position),
+          label: String(data.myPosition.label || ''),
+        }
+      : null,
+    totalMembers: Number(data.totalMembers || 0),
+    version: data.version || null,
+    updatedAt: data.updatedAt || data.version || null,
+    canManage: Boolean(data.canManage),
+    supportCandidates: Array.isArray(data.supportCandidates)
+      ? data.supportCandidates.map(mapConvoyMember)
+      : [],
+  };
+}
+
 export async function fetchMyOrganizedTrips() {
   const data = await apiRequest<{items: any[]}>('/trips/mine/organized');
   return (data.items || []).map(row => ({
@@ -483,6 +809,28 @@ export async function fetchMember(id: string) {
 
 export async function fetchMyProgress() {
   return apiRequest<MemberProgress>('/members/me/progress');
+}
+
+export async function fetchPendingCelebrations() {
+  return apiRequest<{items: any[]}>('/members/me/celebrations/pending');
+}
+
+export async function fetchMyAchievements() {
+  return apiRequest<{items: any[]}>('/members/me/achievements');
+}
+
+export async function openCelebrationRequest(celebrationId: string) {
+  return apiRequest<any>(`/members/me/celebrations/${celebrationId}/open`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+export async function dismissCelebrationRequest(celebrationId: string) {
+  return apiRequest<any>(`/members/me/celebrations/${celebrationId}/dismiss`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
 }
 
 export async function fetchMyTripHistory(params: {
@@ -652,12 +1000,50 @@ export async function reviewRegistrationRequest(
 
 export async function markAttendanceRequest(
   tripId: string,
-  body: {userId: string; attended?: boolean; notes?: string},
+  body: {
+    userId: string;
+    attendanceStatus?: string;
+    attended?: boolean;
+    notes?: string;
+    reason?: string;
+  },
 ) {
   return apiRequest(`/trips/${tripId}/attendance`, {
     method: 'POST',
     body: JSON.stringify(body),
   });
+}
+
+export async function markAttendanceBulkRequest(
+  tripId: string,
+  body: {
+    userIds?: string[];
+    attendanceStatus?: string;
+    items?: Array<{
+      userId: string;
+      attendanceStatus?: string;
+      notes?: string;
+    }>;
+    notes?: string;
+  },
+) {
+  return apiRequest(`/trips/${tripId}/attendance/bulk`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export async function fetchAttendanceHistory(
+  tripId: string,
+  params: {userId?: string; limit?: number} = {},
+) {
+  const qs = new URLSearchParams();
+  if (params.userId) qs.set('userId', params.userId);
+  if (params.limit) qs.set('limit', String(params.limit));
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return apiRequest<{items: any[]}>(
+    `/trips/${tripId}/attendance/history${suffix}`,
+  );
 }
 
 export async function fetchRatingCriteria() {

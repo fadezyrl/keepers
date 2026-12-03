@@ -18,7 +18,36 @@ type Criterion = {
   code: string;
   name: string;
   description?: string;
+  dimension?: string | null;
+  displayOrder?: number;
 };
+
+const DIMENSION_META: Array<{code: string; label: string}> = [
+  {code: 'driving_skills', label: 'Driving Skills'},
+  {code: 'respect_behaviour', label: 'Respect & Behaviour'},
+];
+
+const CODE_DIMENSION_FALLBACK: Record<string, string> = {
+  driving: 'driving_skills',
+  safety: 'driving_skills',
+  preparedness: 'driving_skills',
+  driving_consistency: 'driving_skills',
+  teamwork: 'respect_behaviour',
+  respect: 'respect_behaviour',
+  communication: 'respect_behaviour',
+  club_behaviour: 'respect_behaviour',
+  responsibility: 'respect_behaviour',
+};
+
+function resolveDimension(item: Criterion): string {
+  if (
+    item.dimension === 'driving_skills' ||
+    item.dimension === 'respect_behaviour'
+  ) {
+    return item.dimension;
+  }
+  return CODE_DIMENSION_FALLBACK[item.code] || 'other';
+}
 
 export function RateMemberScreen({navigation, route}: Props) {
   const theme = useThemeColors();
@@ -33,9 +62,35 @@ export function RateMemberScreen({navigation, route}: Props) {
         code: c.code,
         name: c.name,
         description: c.description,
+        dimension: c.dimension || null,
+        displayOrder: Number(c.displayOrder ?? c.display_order ?? 0),
       })),
     [criteriaQuery.data],
   );
+  const groupedCriteria = useMemo(() => {
+    const buckets = new Map<string, Criterion[]>();
+    criteria.forEach(item => {
+      const key = resolveDimension(item);
+      const list = buckets.get(key) || [];
+      list.push(item);
+      buckets.set(key, list);
+    });
+    const ordered = DIMENSION_META.map(meta => ({
+      ...meta,
+      items: (buckets.get(meta.code) || []).sort(
+        (a, b) => (a.displayOrder || 0) - (b.displayOrder || 0),
+      ),
+    })).filter(group => group.items.length > 0);
+    const leftover = buckets.get('other') || [];
+    if (leftover.length) {
+      ordered.push({
+        code: 'other',
+        label: 'Other',
+        items: leftover,
+      });
+    }
+    return ordered;
+  }, [criteria]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [recommendUpgrade, setRecommendUpgrade] = useState(false);
   const loading = criteriaQuery.isLoading && !criteria.length;
@@ -110,49 +165,63 @@ export function RateMemberScreen({navigation, route}: Props) {
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
       <Text style={[styles.title, {color: theme.text}]}>Rate member</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
-        Score {memberName} after this drive. Optional upgrade recommendation below.
+        Score {memberName} across Driving Skills and Respect & Behaviour.
+        Attendance punctuality is recorded separately and is not rated here.
       </Text>
 
       {loading ? (
-        <Text style={[styles.sub, {color: theme.textMuted}]}>Loading criteria…</Text>
+        <Text style={[styles.sub, {color: theme.textMuted}]}>
+          Loading criteria…
+        </Text>
       ) : (
-        criteria.map(item => (
-          <View
-            key={item.id}
-            style={[styles.block, {borderColor: theme.border}]}>
-            <Text style={[styles.criterion, {color: theme.text}]}>{item.name}</Text>
-            {item.description ? (
-              <Text style={[styles.desc, {color: theme.textMuted}]}>
-                {item.description}
-              </Text>
-            ) : null}
-            <View style={styles.scoreRow}>
-              {[1, 2, 3, 4, 5].map(n => {
-                const active = (scores[item.id] || 0) === n;
-                return (
-                  <Pressable
-                    key={n}
-                    onPress={() =>
-                      setScores(prev => ({...prev, [item.id]: n}))
-                    }
-                    style={[
-                      styles.scoreBtn,
-                      {
-                        borderColor: theme.border,
-                        backgroundColor: active ? theme.inverse : theme.surface,
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.scoreLabel,
-                        {color: active ? theme.onInverse : theme.text},
-                      ]}>
-                      {n}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+        groupedCriteria.map(group => (
+          <View key={group.code} style={styles.group}>
+            <Text style={[styles.groupLabel, {color: theme.textMuted}]}>
+              {group.label}
+            </Text>
+            {group.items.map(item => (
+              <View
+                key={item.id}
+                style={[styles.block, {borderColor: theme.border}]}>
+                <Text style={[styles.criterion, {color: theme.text}]}>
+                  {item.name}
+                </Text>
+                {item.description ? (
+                  <Text style={[styles.desc, {color: theme.textMuted}]}>
+                    {item.description}
+                  </Text>
+                ) : null}
+                <View style={styles.scoreRow}>
+                  {[1, 2, 3, 4, 5].map(n => {
+                    const active = (scores[item.id] || 0) === n;
+                    return (
+                      <Pressable
+                        key={n}
+                        onPress={() =>
+                          setScores(prev => ({...prev, [item.id]: n}))
+                        }
+                        style={[
+                          styles.scoreBtn,
+                          {
+                            borderColor: theme.border,
+                            backgroundColor: active
+                              ? theme.inverse
+                              : theme.surface,
+                          },
+                        ]}>
+                        <Text
+                          style={[
+                            styles.scoreLabel,
+                            {color: active ? theme.onInverse : theme.text},
+                          ]}>
+                          {n}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ))}
           </View>
         ))
       )}
@@ -160,7 +229,8 @@ export function RateMemberScreen({navigation, route}: Props) {
       <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>
         Recommend next driving level (optional)
       </Text>
-      <Text style={[styles.desc, {color: theme.textMuted, marginBottom: spacing.sm}]}>
+      <Text
+        style={[styles.desc, {color: theme.textMuted, marginBottom: spacing.sm}]}>
         Only the next sequential level can be recommended. Admin approval is
         required. Club roles are never granted automatically.
       </Text>
@@ -216,6 +286,16 @@ const styles = StyleSheet.create({
     ...typography.subtitle,
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
+  },
+  group: {
+    marginBottom: spacing.md,
+  },
+  groupLabel: {
+    ...typography.label,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    fontSize: 11,
+    marginBottom: spacing.sm,
   },
   block: {
     borderBottomWidth: StyleSheet.hairlineWidth,

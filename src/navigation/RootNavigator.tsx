@@ -38,6 +38,7 @@ import {MembersDirectoryScreen} from '../screens/settings/MembersDirectoryScreen
 import {MyAdventureHistoryScreen} from '../screens/progress/MyAdventureHistoryScreen';
 import {MyProgressScreen} from '../screens/progress/MyProgressScreen';
 import {MyTripPerformanceScreen} from '../screens/progress/MyTripPerformanceScreen';
+import {ReviewAdventureScreen} from '../screens/trips/ReviewAdventureScreen';
 import {RegistrationConfirmScreen} from '../screens/trips/RegistrationConfirmScreen';
 import {TripDetailsScreen} from '../screens/trips/TripDetailsScreen';
 import {TripsScreen} from '../screens/trips/TripsScreen';

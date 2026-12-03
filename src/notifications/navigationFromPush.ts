@@ -1,5 +1,6 @@
 import {Linking} from 'react-native';
 import type {NavigationContainerRefWithCurrent} from '@react-navigation/native';
+import {queueCelebrationFromDeepLink} from '../celebrations/CelebrationBootstrap';
 import type {RootStackParamList} from '../navigation/types';
 
 type NavRef = NavigationContainerRefWithCurrent<RootStackParamList> | null;
@@ -77,6 +78,13 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
       }
     }
 
+    const celebrationMatch = link.match(/celebration\/([0-9a-fA-F-]{36})/);
+    if (celebrationMatch?.[1]) {
+      queueCelebrationFromDeepLink(celebrationMatch[1]);
+      navigationRef.navigate('MyProgress');
+      return true;
+    }
+
     if (link.includes('/progress')) {
       navigationRef.navigate('MyProgress');
       return true;
@@ -112,6 +120,9 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
 
 export function navigateFromRemoteMessage(remoteMessage: any): boolean {
   const data = remoteMessage?.data || {};
+  if (data.celebrationId) {
+    queueCelebrationFromDeepLink(String(data.celebrationId));
+  }
   if (data.conversationId) {
     return navigateFromDeepLink(`keepers://chat/${data.conversationId}`);
   }

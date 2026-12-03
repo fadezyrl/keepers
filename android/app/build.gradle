@@ -113,17 +113,11 @@ android {
         debug {
             signingConfig signingConfigs.debug
         }
-        release {
-            def keystorePropertiesFile = rootProject.file("keystore.properties")
-            if (!keystorePropertiesFile.exists()) {
-                throw new GradleException(
-                    "Missing android/keystore.properties. Copy keystore.properties.example and configure the upload keystore before assembleRelease."
-                )
-            }
-            signingConfig signingConfigs.release
-            minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
-        }
+     release {
+    signingConfig signingConfigs.release
+    minifyEnabled enableProguardInReleaseBuilds
+    proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+}
     }
 }
 

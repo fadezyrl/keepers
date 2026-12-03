@@ -166,10 +166,18 @@ export function canJoinTrip(trip: Trip, now?: Date): boolean {
 /** Member-facing status for personal history rows. */
 export function myTripStatusLabel(item: MemberTripHistoryItem): string {
   switch (item.attendanceStatus) {
+    case 'early':
+      return item.attendanceStatusLabel || 'Early';
+    case 'on_time':
+      return item.attendanceStatusLabel || 'On Time';
+    case 'late':
+      return item.attendanceStatusLabel || 'Late';
     case 'attended':
       return 'Completed';
     case 'absent':
       return 'Absent';
+    case 'excused':
+      return 'Excused';
     case 'cancelled':
       return 'Cancelled';
     case 'waitlist':
@@ -199,9 +207,15 @@ export function isMyTripUpcoming(item: MemberTripHistoryItem): boolean {
   );
 }
 
-/** Attended only — absent must never count as a completed adventure. */
+/** Present statuses only — absent/excused must never count as a completed adventure. */
 export function isMyTripCompletedAdventure(item: MemberTripHistoryItem): boolean {
-  return item.attendanceStatus === 'attended' || item.attended === true;
+  return (
+    item.attendanceStatus === 'attended' ||
+    item.attendanceStatus === 'early' ||
+    item.attendanceStatus === 'on_time' ||
+    item.attendanceStatus === 'late' ||
+    item.attended === true
+  );
 }
 
 export function isMyTripOtherHistory(item: MemberTripHistoryItem): boolean {
