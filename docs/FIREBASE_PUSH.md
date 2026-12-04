@@ -4,15 +4,15 @@
 
 | Platform | Identifier | Firebase config |
 |----------|------------|-----------------|
-| Android | Package `com.keepers` | `android/app/google-services.json` |
+| Android | Package `com.keepers.adventures` | `android/app/google-services.json` |
 | iOS | Bundle ID `com.keepers.adventures` | `ios/GoogleService-Info.plist` |
 
 Firebase project: `keepers-68d3e`
 
 ## Android — ready for device verification
 
-- Package: `com.keepers` (do not change)
-- `android/app/google-services.json` (project `keepers-68d3e`)
+- Package: `com.keepers.adventures`
+- `android/app/google-services.json` (project `keepers-68d3e`; includes legacy `com.keepers` client plus the active `com.keepers.adventures` client)
 - Google Services Gradle plugin
 - `@react-native-firebase/app` + `@react-native-firebase/messaging`
 - `POST_NOTIFICATIONS` permission + `keepers_default` channel

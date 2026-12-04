@@ -1,4 +1,4 @@
-package com.keepers
+package com.keepers.adventures
 
 import android.os.Bundle
 import com.facebook.react.ReactActivity
