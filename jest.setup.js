@@ -3,9 +3,41 @@
 jest.mock('react-native-gesture-handler', () => {
   const React = require('react');
   const {View} = require('react-native');
+  const makeGesture = () => {
+    const gesture = {};
+    const chain = () => gesture;
+    [
+      'onBegin',
+      'onStart',
+      'onUpdate',
+      'onEnd',
+      'onFinalize',
+      'onChange',
+      'numberOfTaps',
+      'maxDuration',
+      'minPointers',
+      'maxPointers',
+      'averageTouches',
+      'enabled',
+      'withRef',
+    ].forEach(key => {
+      gesture[key] = chain;
+    });
+    return gesture;
+  };
   return {
     GestureHandlerRootView: ({children, ...props}) =>
       React.createElement(View, props, children),
+    GestureDetector: ({children, ...props}) =>
+      React.createElement(View, props, children),
+    Gesture: {
+      Tap: () => makeGesture(),
+      Pinch: () => makeGesture(),
+      Pan: () => makeGesture(),
+      Simultaneous: (...gestures) => gestures[0] || makeGesture(),
+      Exclusive: (...gestures) => gestures[0] || makeGesture(),
+      Race: (...gestures) => gestures[0] || makeGesture(),
+    },
     Swipeable: View,
     DrawerLayout: View,
     State: {},
@@ -17,10 +49,80 @@ jest.mock('react-native-gesture-handler', () => {
   };
 });
 
+jest.mock('react-native-worklets', () => ({
+  __esModule: true,
+  createSerializable: v => v,
+  isWorkletFunction: () => false,
+  runOnJS: fn => fn,
+  runOnUI: fn => fn,
+  shareableMappingCache: new Map(),
+}));
+
 jest.mock('react-native-reanimated', () => {
-  const Reanimated = require('react-native-reanimated/mock');
-  Reanimated.default.call = () => {};
-  return Reanimated;
+  const React = require('react');
+  const RN = require('react-native');
+  const Animated = {
+    View: RN.View,
+    Text: RN.Text,
+    Image: RN.Image,
+    ScrollView: RN.ScrollView,
+    FlatList: RN.FlatList,
+    createAnimatedComponent: Component => Component,
+    call: () => {},
+  };
+  return {
+    __esModule: true,
+    default: Animated,
+    ...Animated,
+    useSharedValue: initial => ({value: initial}),
+    useAnimatedStyle: factory => {
+      try {
+        return factory();
+      } catch {
+        return {};
+      }
+    },
+    useAnimatedProps: factory => {
+      try {
+        return factory();
+      } catch {
+        return {};
+      }
+    },
+    useDerivedValue: factory => ({
+      value: typeof factory === 'function' ? factory() : factory,
+    }),
+    withTiming: value => value,
+    withSpring: value => value,
+    withDelay: (_d, value) => value,
+    withSequence: (...values) => values[values.length - 1],
+    withRepeat: value => value,
+    cancelAnimation: () => {},
+    runOnJS: fn => fn,
+    runOnUI: fn => fn,
+    Easing: {
+      linear: t => t,
+      ease: t => t,
+      quad: t => t,
+      cubic: t => t,
+      poly: () => t => t,
+      sin: t => t,
+      circle: t => t,
+      exp: t => t,
+      elastic: () => t => t,
+      back: () => t => t,
+      bounce: t => t,
+      bezier: () => t => t,
+      in: f => f,
+      out: f => f,
+      inOut: f => f,
+    },
+    FadeIn: {},
+    FadeOut: {},
+    Layout: {},
+    Extrapolation: {CLAMP: 'clamp', EXTEND: 'extend', IDENTITY: 'identity'},
+    interpolate: (v, _input, output) => output?.[0],
+  };
 });
 
 jest.mock('react-native-video', () => 'Video');

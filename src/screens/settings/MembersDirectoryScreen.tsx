@@ -16,11 +16,13 @@ import {
   BackHeader,
   EmptyState,
   Icon,
+  MarshallSpecializationBadges,
   MembersSearchSkeleton,
   Screen,
 } from '../../components';
 import {
   fetchDirectory,
+  fetchMarshallSpecializations,
   fetchProgressionLevels,
   ProgressionLevelOption,
 } from '../../api/keepersApi';
@@ -28,13 +30,14 @@ import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {radii, spacing, typography, useThemeColors} from '../../theme';
 import {ClubMember} from '../../types';
+import type {MarshallSpecialization} from '../../utils/marshallSpecializations';
 
-/** Floating tab bar: height 64 + bottom offset + internal padding buffer. */
+/** Floating tab bar — match MainTabNavigator + Home/Gallery clearance. */
 const TAB_BAR_HEIGHT = 64;
-const TAB_BAR_INTERNAL_PAD = 16;
 const TAB_BAR_MIN_OFFSET = 10;
 
 type LevelFilter = 'All' | string;
+type SpecFilter = 'All' | string;
 
 function roleLabel(member: ClubMember): string {
   const roles = (member.roles || [])
@@ -58,6 +61,14 @@ function memberMatchesFilter(member: ClubMember, filter: LevelFilter): boolean {
   return false;
 }
 
+function memberMatchesSpecialization(
+  member: ClubMember,
+  filter: SpecFilter,
+): boolean {
+  if (filter === 'All') return true;
+  return (member.marshallSpecializations || []).some(s => s.code === filter);
+}
+
 export function MembersDirectoryScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -67,7 +78,9 @@ export function MembersDirectoryScreen() {
   const [query, setQuery] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
   const [level, setLevel] = useState<LevelFilter>('All');
+  const [specFilter, setSpecFilter] = useState<SpecFilter>('All');
   const [levelOptions, setLevelOptions] = useState<ProgressionLevelOption[]>([]);
+  const [specOptions, setSpecOptions] = useState<MarshallSpecialization[]>([]);
   const [remoteItems, setRemoteItems] = useState<ClubMember[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [directoryLoading, setDirectoryLoading] = useState(members.length === 0);
@@ -78,13 +91,18 @@ export function MembersDirectoryScreen() {
     let cancelled = false;
     (async () => {
       try {
-        const data = await fetchProgressionLevels();
+        const [levels, specs] = await Promise.all([
+          fetchProgressionLevels(),
+          fetchMarshallSpecializations(),
+        ]);
         if (!cancelled) {
-          setLevelOptions(data.levels || []);
+          setLevelOptions(levels.levels || []);
+          setSpecOptions(specs || []);
         }
       } catch {
         if (!cancelled) {
           setLevelOptions([]);
+          setSpecOptions([]);
         }
       }
     })();
@@ -108,10 +126,15 @@ export function MembersDirectoryScreen() {
     };
   }, [ensureDirectory, members.length]);
 
+  // Tab roots live in MainTabNavigator (routeNames include Discover).
+  // Stack pushes of this screen (MembersDirectory) use the root stack instead.
+  const navState = navigation.getState?.();
   const parentState = navigation.getParent()?.getState?.();
   const isTab =
-    Array.isArray(parentState?.routeNames) &&
-    parentState.routeNames.includes('Discover');
+    (Array.isArray(navState?.routeNames) &&
+      navState.routeNames.includes('Discover')) ||
+    (Array.isArray(parentState?.routeNames) &&
+      parentState.routeNames.includes('Discover'));
 
   const clearSearch = useCallback(() => {
     searchGenRef.current += 1;
@@ -144,7 +167,7 @@ export function MembersDirectoryScreen() {
   }, [query]);
 
   const runSearch = useCallback(async () => {
-    if (!debouncedQ && level === 'All') {
+    if (!debouncedQ && level === 'All' && specFilter === 'All') {
       searchGenRef.current += 1;
       setRemoteItems(null);
       setError(null);
@@ -158,6 +181,7 @@ export function MembersDirectoryScreen() {
       const items = await fetchDirectory({
         q: debouncedQ || undefined,
         membership: level === 'All' ? undefined : level,
+        specialization: specFilter === 'All' ? undefined : specFilter,
       });
       if (gen !== searchGenRef.current) return;
       setRemoteItems(items);
@@ -172,17 +196,21 @@ export function MembersDirectoryScreen() {
         setLoading(false);
       }
     }
-  }, [debouncedQ, level]);
+  }, [debouncedQ, level, specFilter]);
 
   useEffect(() => {
     void runSearch();
   }, [runSearch]);
 
   const displayed = useMemo(() => {
-    if (remoteItems) return remoteItems;
-    if (level === 'All') return members;
-    return members.filter(m => memberMatchesFilter(m, level));
-  }, [remoteItems, members, level]);
+    const base = remoteItems
+      ? remoteItems
+      : level === 'All'
+        ? members
+        : members.filter(m => memberMatchesFilter(m, level));
+    if (specFilter === 'All') return base;
+    return base.filter(m => memberMatchesSpecialization(m, specFilter));
+  }, [remoteItems, members, level, specFilter]);
 
   const filterChips = useMemo(() => {
     const chips: Array<{key: string; label: string}> = [{key: 'All', label: 'All'}];
@@ -195,12 +223,21 @@ export function MembersDirectoryScreen() {
     return chips;
   }, [levelOptions]);
 
+  const specializationChips = useMemo(() => {
+    const chips: Array<{key: string; label: string}> = [
+      {key: 'All', label: 'All specialties'},
+    ];
+    for (const spec of specOptions) {
+      chips.push({key: spec.code, label: spec.name});
+    }
+    return chips;
+  }, [specOptions]);
+
   const tabClearance = isTab
     ? TAB_BAR_HEIGHT +
-      TAB_BAR_INTERNAL_PAD +
       Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) +
-      spacing.lg
-    : spacing.xl;
+      spacing.md
+    : Math.max(insets.bottom, spacing.xl);
 
   const showDirectorySkeleton = directoryLoading && members.length === 0 && !loading;
   const showEmpty =
@@ -210,18 +247,14 @@ export function MembersDirectoryScreen() {
     displayed.length === 0;
 
   return (
-    <Screen
-      scroll
-      padded={false}
-      edges={['top']}
-      contentStyle={{paddingBottom: tabClearance}}>
+    <Screen scroll padded={false} edges={['top']}>
       {isTab ? <AppHeader /> : null}
-      <View style={styles.pad}>
+      <View style={[styles.pad, {paddingBottom: tabClearance}]}>
         {isTab ? null : <BackHeader />}
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Community</Text>
         <Text style={[styles.title, {color: theme.text}]}>Members</Text>
         <Text style={[styles.sub, {color: theme.textMuted}]}>
-          Search Keepers members only — name, Marshall rank and driving level.
+          Search Keepers members — name, driving level, or Marshall specialty.
         </Text>
 
         <View
@@ -280,6 +313,37 @@ export function MembersDirectoryScreen() {
           })}
         </ScrollView>
 
+        {specializationChips.length > 1 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filters}>
+            {specializationChips.map(item => {
+              const active = specFilter === item.key;
+              return (
+                <Pressable
+                  key={`spec-${item.key}`}
+                  onPress={() => setSpecFilter(item.key)}
+                  style={[
+                    styles.filterChip,
+                    {
+                      borderColor: theme.border,
+                      backgroundColor: active ? theme.inverse : theme.surface,
+                    },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.filterLabel,
+                      {color: active ? theme.onInverse : theme.textMuted},
+                    ]}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
+
         {showDirectorySkeleton || loading ? <MembersSearchSkeleton /> : null}
         {!loading && !directoryLoading && error ? (
           <EmptyState
@@ -297,6 +361,7 @@ export function MembersDirectoryScreen() {
             onAction={() => {
               clearSearch();
               setLevel('All');
+              setSpecFilter('All');
             }}
           />
         ) : null}
@@ -325,6 +390,14 @@ export function MembersDirectoryScreen() {
                     {roleLabel(member)}
                     {member.username ? `  ·  @${member.username}` : ''}
                   </Text>
+                  {(member.marshallSpecializations || []).length > 0 ? (
+                    <View style={styles.specRow}>
+                      <MarshallSpecializationBadges
+                        items={member.marshallSpecializations}
+                        maxVisible={2}
+                      />
+                    </View>
+                  ) : null}
                   {member.vehicle ? (
                     <Text style={[styles.vehicle, {color: theme.textMuted}]}>
                       {member.vehicle}
@@ -386,5 +459,6 @@ const styles = StyleSheet.create({
   bannerCopy: {flex: 1},
   name: {...typography.title, fontSize: 17},
   meta: {...typography.caption, marginTop: 4, letterSpacing: 1.1},
+  specRow: {marginTop: 6},
   vehicle: {...typography.caption, marginTop: 4},
 });

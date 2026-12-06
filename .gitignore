@@ -39,6 +39,7 @@ keystore.properties
 # node.js
 #
 node_modules/
+.brand-tools/
 npm-debug.log
 yarn-error.log
 

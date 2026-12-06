@@ -14,6 +14,7 @@ import {
   AdventureCalendar,
   BackHeader,
   CapacityRing,
+  CategoryBadges,
   EmptyState,
   FilterChips,
   Icon,
@@ -22,6 +23,10 @@ import {
   Screen,
   TripListSkeleton,
 } from '../../components';
+import {
+  TRIP_CATEGORIES,
+  TripCategory,
+} from '../../constants/tripCategories';
 import type {ScreenScrollHandle} from '../../components';
 import {useApp} from '../../context/AppContext';
 import {
@@ -84,7 +89,6 @@ function TripCard({
     trip.meetingPoint?.trim() ||
     '';
   const createdBy = organizerLabel(trip);
-  const level = trip.category || trip.requiredMembership || trip.difficulty || '';
 
   return (
     <Pressable
@@ -109,14 +113,14 @@ function TripCard({
           <Text style={styles.tripTitle} numberOfLines={2}>
             {trip.title}
           </Text>
+          <CategoryBadges
+            categories={trip.categories}
+            category={trip.category}
+            maxVisible={2}
+          />
           {createdBy ? (
             <Text style={styles.meta} numberOfLines={1}>
               {createdBy}
-            </Text>
-          ) : null}
-          {level ? (
-            <Text style={styles.meta} numberOfLines={1}>
-              {trip.category ? level : `Level · ${level}`}
             </Text>
           ) : null}
           <Text style={styles.meta} numberOfLines={1}>
@@ -203,6 +207,9 @@ export function TripsScreen() {
     normalizeTripsTab(route.params?.tab),
   );
   const [query, setQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<TripCategory | null>(
+    null,
+  );
   const today = todayYmd();
   const initialCivil = civilFromDate(new Date());
   const [calYear, setCalYear] = useState(initialCivil.year);
@@ -289,19 +296,33 @@ export function TripsScreen() {
     return trips
       .filter(trip => isUpcomingDiscoverable(trip))
       .filter(trip => {
+        if (!categoryFilter) return true;
+        const cats = trip.categories?.length
+          ? trip.categories
+          : trip.category
+            ? [trip.category]
+            : [];
+        return cats.includes(categoryFilter);
+      })
+      .filter(trip => {
         if (!q) return true;
-        return (
-          trip.title.toLowerCase().includes(q) ||
-          trip.destination.toLowerCase().includes(q) ||
-          trip.organizer.name.toLowerCase().includes(q)
-        );
+        const hay = [
+          trip.title,
+          trip.destination,
+          trip.organizer?.name || '',
+          ...(trip.categories || []),
+          trip.category || '',
+        ]
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
       })
       .sort((a, b) => {
         const aKey = `${String(a.date).slice(0, 10)} ${String(a.time || '00:00').slice(0, 5)}`;
         const bKey = `${String(b.date).slice(0, 10)} ${String(b.time || '00:00').slice(0, 5)}`;
         return aKey.localeCompare(bKey);
       });
-  }, [trips, q]);
+  }, [trips, q, categoryFilter]);
 
   const tripsByDate = useMemo(() => {
     const map: Record<string, Trip[]> = {};
@@ -393,12 +414,28 @@ export function TripsScreen() {
       return <TripListSkeleton count={3} />;
     }
     if (items.length === 0) {
+      const hasFilters = Boolean(query || categoryFilter);
       return (
         <EmptyState
-          title="No upcoming adventures right now"
-          message="Check back soon for the next Keepers drive."
-          actionLabel={query ? 'Clear search' : undefined}
-          onAction={query ? () => setQuery('') : undefined}
+          title={
+            hasFilters
+              ? 'No matching adventures'
+              : 'No upcoming adventures right now'
+          }
+          message={
+            hasFilters
+              ? 'Try another category or clear your search.'
+              : 'Check back soon for the next Keepers drive.'
+          }
+          actionLabel={hasFilters ? 'Clear filters' : undefined}
+          onAction={
+            hasFilters
+              ? () => {
+                  setQuery('');
+                  setCategoryFilter(null);
+                }
+              : undefined
+          }
         />
       );
     }
@@ -600,6 +637,59 @@ export function TripsScreen() {
           </View>
         ) : null}
 
+        {tab === 'upcoming' ? (
+          <View style={styles.categoryRail}>
+            <Pressable
+              onPress={() => setCategoryFilter(null)}
+              style={[
+                styles.categoryChip,
+                {
+                  borderColor: theme.border,
+                  backgroundColor: !categoryFilter
+                    ? theme.inverse
+                    : theme.surface,
+                },
+              ]}>
+              <Text
+                style={[
+                  styles.categoryChipLabel,
+                  {
+                    color: !categoryFilter ? theme.onInverse : theme.textMuted,
+                  },
+                ]}>
+                All
+              </Text>
+            </Pressable>
+            {TRIP_CATEGORIES.map(name => {
+              const active = categoryFilter === name;
+              return (
+                <Pressable
+                  key={name}
+                  onPress={() =>
+                    setCategoryFilter(prev => (prev === name ? null : name))
+                  }
+                  style={[
+                    styles.categoryChip,
+                    {
+                      borderColor: theme.border,
+                      backgroundColor: active ? theme.inverse : theme.surface,
+                    },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.categoryChipLabel,
+                      {
+                        color: active ? theme.onInverse : theme.textMuted,
+                      },
+                    ]}>
+                    {name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
         {tab !== 'calendar' && (query || tab !== 'upcoming') ? (
           <Pressable onPress={clearFilters} hitSlop={8} style={styles.clearRow}>
             <Text style={[styles.clearText, {color: theme.textMuted}]}>
@@ -663,6 +753,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     letterSpacing: 0.2,
     paddingVertical: spacing.sm,
+  },
+  categoryRail: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: spacing.md,
+  },
+  categoryChip: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  categoryChipLabel: {
+    ...typography.caption,
+    fontSize: 11,
+    letterSpacing: 0.3,
   },
   clearRow: {
     alignSelf: 'flex-start',

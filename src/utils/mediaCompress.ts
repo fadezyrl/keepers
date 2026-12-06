@@ -28,6 +28,11 @@ function withExt(name: string, ext: string) {
 /**
  * Compresses images/videos before upload. Skips already-small images.
  * On video compression failure, returns the original if under the size limit.
+ *
+ * Android Photo Picker / image-picker normally copies selected media into
+ * app-specific storage (file://). If a read-only content:// URI still arrives,
+ * compression may fail — we fall back to uploading the original URI so FormData
+ * can stream it with the temporary read grant.
  */
 export async function prepareMediaForUpload(
   file: LocalMediaFile,
@@ -50,6 +55,7 @@ export async function prepareMediaForUpload(
         fileSize: file.fileSize,
       };
     } catch {
+      // Keep original (including content://) for upload.
       return file;
     }
   }
@@ -72,8 +78,8 @@ export async function prepareMediaForUpload(
           'Video is too large and could not be compressed. Try a shorter clip.',
         );
       }
+      // Fall back to original under size limit (works for content:// grants).
       if (err instanceof Error && err.message) {
-        // Fall back to original under size limit
         return file;
       }
       return file;

@@ -32,6 +32,8 @@ export function validateSignup(input: {
   phone: string;
   password: string;
   confirmPassword: string;
+  membershipLevelCode?: string;
+  isAllowedMembershipLevel?: (code: string) => boolean;
 }): FieldErrors {
   const errors: FieldErrors = {};
   if (!required(input.firstName)) {
@@ -59,6 +61,16 @@ export function validateSignup(input: {
     errors.confirmPassword = 'Confirm your password';
   } else if (input.confirmPassword !== input.password) {
     errors.confirmPassword = 'Passwords do not match';
+  }
+  const levelCode = (input.membershipLevelCode || '').trim();
+  if (!levelCode) {
+    errors.membershipLevelCode = 'Your Level is required';
+  } else if (
+    input.isAllowedMembershipLevel &&
+    !input.isAllowedMembershipLevel(levelCode)
+  ) {
+    errors.membershipLevelCode =
+      'Choose a driving level below Pre-Marshall';
   }
   return errors;
 }

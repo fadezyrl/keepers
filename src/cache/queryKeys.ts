@@ -16,6 +16,9 @@ export type ContentVersions = {
   ratingCriteria: string | null;
   ratings: string | null;
   tripMedia: string | null;
+  academyManuals?: string | null;
+  academyLessons?: string | null;
+  academyProgress?: string | null;
   checkedAt?: string;
 };
 
@@ -59,6 +62,13 @@ export const queryKeys = {
     all: (userId: string) => ['keepers', userId, 'documents'] as const,
     bySlug: (userId: string, slug: string) =>
       ['keepers', userId, 'documents', slug] as const,
+  },
+  academy: {
+    all: (userId: string) => ['keepers', userId, 'academy'] as const,
+    manual: (userId: string, slug: string) =>
+      ['keepers', userId, 'academy', 'manual', slug] as const,
+    lesson: (userId: string, manualSlug: string, lessonSlug: string) =>
+      ['keepers', userId, 'academy', 'lesson', manualSlug, lessonSlug] as const,
   },
   events: (userId: string) => ['keepers', userId, 'events'] as const,
   ratings: {

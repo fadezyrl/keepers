@@ -23,8 +23,8 @@ export function AppHeader({style}: AppHeaderProps) {
   return (
     <View style={[styles.header, {backgroundColor: theme.bg}, style]}>
       <BrandLogo
-        size="sm"
-        showTagline={false}
+        variant="wordmark"
+        size="md"
         tone={theme.dark ? 'dark' : 'light'}
         style={styles.logo}
       />

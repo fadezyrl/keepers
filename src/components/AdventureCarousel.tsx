@@ -77,7 +77,12 @@ export function AdventureCarousel({
 
           <View style={styles.bottom}>
             <Text style={styles.difficulty}>
-              {item.category || item.requiredMembership || item.difficulty}
+              {(item.categories?.length
+                ? item.categories.slice(0, 2).join(' · ')
+                : null) ||
+                item.category ||
+                item.requiredMembership ||
+                item.difficulty}
             </Text>
             <Text style={styles.title} numberOfLines={2}>
               {item.title}

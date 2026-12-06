@@ -1,5 +1,7 @@
 import {useInfiniteQuery, useQuery, useQueryClient} from '@tanstack/react-query';
 import {
+  fetchAcademyLesson,
+  fetchAcademyManual,
   fetchDocument,
   fetchEvents,
   fetchMember,
@@ -13,6 +15,7 @@ import {
   fetchTrip,
   fetchTrips,
   fetchCalendar,
+  DEFAULT_ACADEMY_SLUG,
 } from '../api/keepersApi';
 import {cachePolicy, queryKeys, useCacheSession} from '../cache';
 import {MemberHistoryFilter, Trip} from '../types';
@@ -201,6 +204,29 @@ export function useCachedMyTripPerformance(tripId: string) {
     queryFn: () => fetchMyTripPerformance(tripId),
     enabled: Boolean(userId && tripId),
     ...cachePolicy.sensitive,
+  });
+}
+
+export function useCachedAcademyManual(slug: string = DEFAULT_ACADEMY_SLUG) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: queryKeys.academy.manual(userId, slug),
+    queryFn: () => fetchAcademyManual(slug),
+    enabled: Boolean(userId && slug),
+    ...cachePolicy.moderate,
+  });
+}
+
+export function useCachedAcademyLesson(
+  manualSlug: string,
+  lessonSlug: string,
+) {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: queryKeys.academy.lesson(userId, manualSlug, lessonSlug),
+    queryFn: () => fetchAcademyLesson(manualSlug, lessonSlug),
+    enabled: Boolean(userId && manualSlug && lessonSlug),
+    ...cachePolicy.moderate,
   });
 }
 

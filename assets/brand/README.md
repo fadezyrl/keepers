@@ -1,36 +1,48 @@
 # Brand assets
 
-## App icon
+Official Keepers Adventures identity (client-supplied JPEG masters, Dec 2026).
 
-Generated launcher artwork lives here:
+## Source vs production
 
-- `app-icon.png` — 1024×1024 master (deep black field + ivory BrandLogo emblem)
-- `app-icon-foreground.png` — transparent adaptive-icon foreground master
+| Location | Contents |
+|----------|----------|
+| `source/*-official.jpeg` | **Untouched** copies of client deliveries |
+| `logo-{complete,emblem,wordmark}-{light,dark}.png` | Production masters (transparent) |
+| `derived/` | Lanczos-resized context sizes (headers, favicon, splash) |
+| `archive/` | Retired pre-2026 wordmark pack |
+| `app-icon*.png`, Play graphics | Generated from emblem / complete |
 
-Native installs are produced by:
+Portal mirrors production under `keepers-admin-portal/frontend/public/brand/` (plus `source/`).
+
+Originals also remain at:
+`keepers-admin-portal/frontend/public/assets/WhatsApp Image 2026-12-06 at 6.47.{33,36,39} PM.jpeg`
+
+## Variants
+
+| File | Use |
+|------|-----|
+| `logo-complete-*` | Full emblem + KEEPERS (splash, login) |
+| `logo-emblem-*` | Jeep + victory-hand (icons, compact UI) |
+| `logo-wordmark-*` | KEEPERS type (headers, public pages) |
+| `logo-light/dark.png`, `logo.png` | Aliases of **complete** |
+
+- **light** = pure white ink on transparent (dark / photo surfaces)  
+- **dark** = `#111110` ink on transparent (light surfaces)  
+
+Aspect ratios: see `brand-meta.json`. Do not stretch.
+
+## Processing quality
+
+Reprocessed with soft luminance matte, alpha despeckle / hole-fill, edge refine, and ink decontamination (0% non-pure RGB on mark pixels). Source JPEGs are WhatsApp-compressed (~900×1600 / 1600×800); residual mosquito noise / limited resolution cannot be invented away.
+
+Regenerate icons from emblem (Python + Pillow):
 
 ```sh
 python scripts/generate_app_icons.py
 ```
 
-That script refreshes:
+Node enhancer (local, not shipped): `.brand-tools/enhance-brand.mjs`
 
-- Android `mipmap-*` launcher / round / adaptive foreground + monochrome layers
-- Android `mipmap-anydpi-v26` adaptive icon XML
-- iOS `Images.xcassets/AppIcon.appiconset`
+## In-app usage
 
-## Wordmark logo (in-app)
-
-Client vector exports live as:
-
-- `logo-light.png` — ivory mark for dark / photo backgrounds
-- `logo-dark.png` — black mark for light backgrounds
-- `logo.png` — alias of the light mark
-
-`BrandLogo` already uses these (`USE_IMAGE_LOGO = true`).
-
-Refresh launcher icons after logo changes:
-
-```sh
-python scripts/generate_app_icons.py
-```
+`BrandLogo` (`complete` | `emblem` | `wordmark`) via `src/brand/assets.ts` (mobile) and `lib/brand.ts` (portal).

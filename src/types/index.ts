@@ -66,6 +66,16 @@ export interface ClubMember {
     tiktok?: string;
   };
   roles?: Array<{code: string; name: string} | string>;
+  marshallSpecializations?: Array<{
+    id?: string;
+    code: string;
+    name: string;
+    description?: string;
+    iconKey?: string;
+    accentToken?: string;
+    displayOrder?: number;
+    assignedAt?: string | null;
+  }>;
   ratings?: {
     ratingsReceived: number;
     overallAverage: number | null;
@@ -150,8 +160,10 @@ export interface Trip {
   date: string;
   time: string;
   difficulty: Difficulty;
-  /** Canonical drive category (Desert / Camping / Mountain / Trips & Events). */
+  /** Primary drive category (first of categories[]). */
   category: string;
+  /** Official Keepers trip categories (one or many). */
+  categories: string[];
   tripType: string;
   requiredMembership: MembershipLevel;
   requiredMembershipRank?: number | null;

@@ -50,4 +50,6 @@ export type RootStackParamList = {
   MyAdventureHistory: undefined;
   MyTripPerformance: {tripId: string};
   ReviewAdventure: {tripId: string; tripTitle?: string};
+  AcademyHub: undefined;
+  AcademyLesson: {manualSlug: string; lessonSlug: string};
 };

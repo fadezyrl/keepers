@@ -19,6 +19,7 @@ import {
   Icon,
   LoadingState,
   AchievementsSection,
+  MarshallSpecializationBadges,
   ReputationSection,
   Screen,
 } from '../../components';
@@ -308,6 +309,14 @@ function ProfileHero({
           {member.membership}
         </Text>
       </View>
+      {(member.marshallSpecializations || []).length > 0 ? (
+        <View style={styles.specWrap}>
+          <Text style={[styles.specKicker, {color: theme.textMuted}]}>
+            Marshall specializations
+          </Text>
+          <MarshallSpecializationBadges items={member.marshallSpecializations} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -813,6 +822,17 @@ const styles = StyleSheet.create({
   levelText: {
     ...typography.label,
     letterSpacing: 2.4,
+  },
+  specWrap: {
+    marginTop: spacing.md,
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
+  specKicker: {
+    ...typography.caption,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
   },
   section: {
     marginTop: spacing.lg,

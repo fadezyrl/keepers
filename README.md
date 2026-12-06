@@ -58,14 +58,12 @@ Luxury editorial identity (aligned with Keepers website):
 
 ## Assets
 
-Client logo + photography are local:
+Client brand + photography are local:
 
-- `assets/brand/logo-light.png` / `logo-dark.png` → `BrandLogo` + launcher icons
+- `assets/brand/logo-complete-*.png` — full emblem + KEEPERS wordmark
+- `assets/brand/logo-emblem-*.png` — Jeep / victory-hand mark (app icon)
+- `assets/brand/logo-wordmark-*.png` — KEEPERS typography
+- `BrandLogo` (`variant`: complete | emblem | wordmark) via `src/brand/assets.ts`
 - `assets/images/{heroes,trips,events,gallery,vehicles}/` → `src/data/images.ts`
 
-Re-import from `assets/client-data` with:
-
-```sh
-python scripts/_import_client_assets.py
-python scripts/generate_app_icons.py
-```
+See `assets/brand/README.md` for source files and regeneration notes.

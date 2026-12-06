@@ -16,8 +16,8 @@ TRANSPARENT = (0, 0, 0, 0)
 
 
 def load_client_mark() -> Image.Image:
-    """Official Keepers wordmark (light on transparent), tightly cropped."""
-    path = ROOT / "assets" / "brand" / "logo-light.png"
+    """Official Keepers emblem (white on transparent), tightly cropped."""
+    path = ROOT / "assets" / "brand" / "logo-emblem-light.png"
     mark = Image.open(path).convert("RGBA")
     bbox = mark.getbbox()
     if bbox:
@@ -29,18 +29,16 @@ def render_emblem(
     size: int,
     *,
     background: tuple[int, int, int, int] | None,
-    emblem_scale: float = 0.88,
+    emblem_scale: float = 0.72,
 ) -> Image.Image:
     """
-    Place the client Keepers wordmark on a square canvas.
-    emblem_scale = max width relative to canvas. Height is capped so the
-    wide wordmark stays sharp and as large as the square allows.
+    Place the official Keepers emblem on a square canvas.
+    emblem_scale = max edge relative to canvas (safe zone for adaptive icons).
     """
     img = Image.new("RGBA", (size, size), background or TRANSPARENT)
     mark = load_client_mark()
-    max_w = max(1, int(size * emblem_scale))
-    max_h = max(1, int(size * 0.42))  # wide mark — keep readable height band
-    scale = min(max_w / mark.width, max_h / mark.height)
+    max_edge = max(1, int(size * emblem_scale))
+    scale = min(max_edge / mark.width, max_edge / mark.height)
     target_w = max(1, int(mark.width * scale))
     target_h = max(1, int(mark.height * scale))
     mark = mark.resize((target_w, target_h), Image.Resampling.LANCZOS)

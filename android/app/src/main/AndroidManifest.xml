@@ -4,16 +4,34 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission
-      android:name="android.permission.READ_EXTERNAL_STORAGE"
-      android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!--
+      Photo/video selection uses the Android system Photo Picker
+      (react-native-image-picker PickVisualMedia). Broad media-library
+      access is not required. Strip any dependency-merged copies.
+    -->
+    <uses-permission
+      android:name="android.permission.READ_MEDIA_IMAGES"
+      tools:node="remove" />
+    <uses-permission
+      android:name="android.permission.READ_MEDIA_VIDEO"
+      tools:node="remove" />
+    <uses-permission
+      android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"
+      tools:node="remove" />
+    <uses-permission
+      android:name="android.permission.READ_EXTERNAL_STORAGE"
+      tools:node="remove" />
+    <!-- nitro-sound merges this for legacy devices; keep scoped maxSdk only -->
+    <uses-permission
+      android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+      android:maxSdkVersion="28"
+      tools:replace="android:maxSdkVersion" />
 
     <application
       android:name=".MainApplication"

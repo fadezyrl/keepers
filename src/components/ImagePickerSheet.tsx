@@ -19,7 +19,7 @@ interface ImagePickerSheetProps {
   visible: boolean;
   title: string;
   onSelect: (
-    file: {uri: string; name: string; type: string},
+    file: {uri: string; name: string; type: string; fileSize?: number},
   ) => void | Promise<void>;
   onClose: () => void;
   uploading?: boolean;
@@ -44,36 +44,6 @@ async function ensureCameraPermission(): Promise<boolean> {
     buttonPositive: 'Allow',
     buttonNegative: 'Deny',
   });
-
-  return result === PermissionsAndroid.RESULTS.GRANTED;
-}
-
-async function ensureVideoLibraryPermission(): Promise<boolean> {
-  if (Platform.OS !== 'android') {
-    return true;
-  }
-
-  const permission =
-    Platform.Version >= 33
-      ? 'android.permission.READ_MEDIA_VIDEO'
-      : PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE;
-
-  const alreadyGranted = await PermissionsAndroid.check(
-    permission as typeof PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
-  );
-  if (alreadyGranted) {
-    return true;
-  }
-
-  const result = await PermissionsAndroid.request(
-    permission as typeof PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
-    {
-      title: 'Video access',
-      message: 'Keepers needs access to your videos to upload trip highlights.',
-      buttonPositive: 'Allow',
-      buttonNegative: 'Deny',
-    },
-  );
 
   return result === PermissionsAndroid.RESULTS.GRANTED;
 }
@@ -144,6 +114,7 @@ export function ImagePickerSheet({
         uri: asset.uri,
         name,
         type: asset.type || fallbackMime,
+        fileSize: asset.fileSize,
       });
     } finally {
       setBusy(false);
@@ -153,27 +124,14 @@ export function ImagePickerSheet({
   const pickLibrary = async () => {
     setBusy(true);
     try {
-      if (isVideo || isMixed) {
-        const allowed = await ensureVideoLibraryPermission();
-        if (!allowed) {
-          setBusy(false);
-          void showConfirm({
-            type: 'warning',
-            title: 'Video access needed',
-            message: 'Enable video access in Settings to upload highlight clips.',
-            cancelText: 'Cancel',
-            confirmText: 'Open Settings',
-            onConfirm: () => {
-              Linking.openSettings();
-            },
-          });
-          return;
-        }
-      }
+      // Android 13+: react-native-image-picker uses the system Photo Picker
+      // (PickVisualMedia). No READ_MEDIA_* / READ_EXTERNAL_STORAGE needed.
+      // includeExtra must stay false — it would require broad library access.
       const response = await launchImageLibrary({
         mediaType,
         selectionLimit: 1,
         quality: 0.8,
+        includeExtra: false,
       });
       await handleAsset(response);
     } catch {
@@ -182,8 +140,8 @@ export function ImagePickerSheet({
         type: 'error',
         title: isVideo ? 'Videos' : 'Photos',
         message: isVideo
-          ? 'Could not open the video library.'
-          : 'Could not open the photo library.',
+          ? 'Could not open the video picker.'
+          : 'Could not open the photo picker.',
       });
     }
   };
@@ -220,6 +178,7 @@ export function ImagePickerSheet({
         cameraType: 'back',
         quality: 0.8,
         saveToPhotos: false,
+        includeExtra: false,
         ...(isVideo || isMixed
           ? {
               videoQuality: 'high' as const,
@@ -252,10 +211,10 @@ export function ImagePickerSheet({
       ? 'Record video'
       : 'Take photo';
   const helpText = isVideo
-    ? 'Pick a clip from your library or record a new highlight video. Files upload securely to Keepers storage.'
+    ? 'Pick a clip with the system picker or record a new highlight video. Files upload securely to Keepers storage.'
     : isMixed
-      ? 'Choose a photo or video from your library, or record a new clip.'
-      : 'Choose a photo from your library or take a new one. Images upload securely to Keepers storage.';
+      ? 'Choose a photo or video with the system picker, or record a new clip.'
+      : 'Choose a photo with the system picker or take a new one. Images upload securely to Keepers storage.';
   const uploadingTitle = isVideo ? 'Uploading video…' : 'Uploading photo…';
   const uploadingBody = isVideo
     ? 'Please wait while we save your video.'
@@ -283,8 +242,8 @@ export function ImagePickerSheet({
                 {uploading
                   ? uploadingBody
                   : isVideo
-                    ? 'Preparing your recorder or library.'
-                    : 'Preparing your camera or library.'}
+                    ? 'Preparing your recorder or picker.'
+                    : 'Preparing your camera or picker.'}
               </Text>
             </View>
           ) : (

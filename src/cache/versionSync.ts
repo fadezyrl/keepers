@@ -106,6 +106,17 @@ export async function syncContentVersions(
   }
 
   if (
+    changed(baseline, next, 'academyManuals') ||
+    changed(baseline, next, 'academyLessons') ||
+    changed(baseline, next, 'academyProgress')
+  ) {
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.academy.all(userId),
+    });
+    any = true;
+  }
+
+  if (
     changed(baseline, next, 'upgrades') ||
     changed(baseline, next, 'ratings') ||
     changed(baseline, next, 'ratingCriteria')

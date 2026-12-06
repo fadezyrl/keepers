@@ -83,8 +83,8 @@ android {
         applicationId "com.keepers.adventures"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 3
+        versionName "1.0.2"
         // Placeholder kept for RN tooling; cleartext also forced in AndroidManifest for local API.
         manifestPlaceholders = [usesCleartextTraffic: "true"]
     }

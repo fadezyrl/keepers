@@ -13,6 +13,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   AdventureCarousel,
   AppHeader,
+  CategoryBadges,
   EmptyState,
   ErrorState,
   HeroCarousel,
@@ -141,8 +142,8 @@ export function HomeScreen() {
         </Text>
         <Text style={[styles.headline, {color: theme.text}]}>Discover</Text>
         <Text style={[styles.lead, {color: theme.textMuted}]}>
-          Explore desert, camping, mountain drives and club trips — then join
-          the ones that fit your season.
+          Browse by category — desert, mountains, campings, classes,
+          cross-country routes and club events.
         </Text>
       </View>
 
@@ -152,17 +153,40 @@ export function HomeScreen() {
       ) : null}
 
       <View style={styles.sectionPad}>
-        <SectionHeader title="Drive categories" />
+        <SectionHeader title="Browse categories" />
         <View style={styles.categoryRail}>
+          <Pressable
+            onPress={() => setActiveCategory(null)}
+            style={({pressed}) => [
+              styles.categoryChip,
+              {
+                borderColor: !activeCategory ? colors.black : theme.border,
+                backgroundColor: !activeCategory ? colors.black : theme.surface,
+                opacity: pressed ? 0.88 : 1,
+              },
+            ]}>
+            <Text
+              style={[
+                styles.categoryEyebrow,
+                {color: !activeCategory ? colors.stone : theme.textMuted},
+              ]}>
+              Full catalogue
+            </Text>
+            <Text
+              style={[
+                styles.categoryLabel,
+                {color: !activeCategory ? colors.ivory : theme.text},
+              ]}>
+              All Trips
+            </Text>
+          </Pressable>
           {TRIP_CATEGORIES.map(category => {
             const visual = TRIP_CATEGORY_VISUAL[category];
             const active = activeCategory === category;
             return (
               <Pressable
                 key={category}
-                onPress={() =>
-                  setActiveCategory(prev => (prev === category ? null : category))
-                }
+                onPress={() => setActiveCategory(category)}
                 style={({pressed}) => [
                   styles.categoryChip,
                   {
@@ -189,18 +213,11 @@ export function HomeScreen() {
             );
           })}
         </View>
-        {activeCategory ? (
-          <Pressable onPress={() => setActiveCategory(null)}>
-            <Text style={[styles.clearFilter, {color: theme.textMuted}]}>
-              Clear category filter
-            </Text>
-          </Pressable>
-        ) : null}
       </View>
 
       <View style={styles.sectionPad}>
         <SectionHeader
-          title={activeCategory || 'Upcoming drives'}
+          title={activeCategory || 'All Trips'}
           actionLabel="Calendar & my drives"
           onAction={() => navigation.navigate('Trips')}
         />
@@ -247,9 +264,12 @@ export function HomeScreen() {
           <RemoteImage uri={featured.coverImage} style={StyleSheet.absoluteFill} />
           <View style={styles.featuredVeil} />
           <View style={styles.featuredCopy}>
-            <Text style={styles.featuredCategory}>
-              {featured.category || activeCategory || 'Drive'}
-            </Text>
+            <CategoryBadges
+              categories={featured.categories}
+              category={featured.category || activeCategory}
+              maxVisible={2}
+              style={styles.featuredBadges}
+            />
             <Text style={styles.featuredTitle}>{featured.title}</Text>
             <Text style={styles.featuredMeta}>
               {formatTripCardDate(featured.date, featured.time)}
@@ -359,10 +379,7 @@ const styles = StyleSheet.create({
     right: spacing.lg,
     bottom: spacing.lg,
   },
-  featuredCategory: {
-    color: colors.greige,
-    ...typography.label,
-    letterSpacing: 2,
+  featuredBadges: {
     marginBottom: spacing.xs,
   },
   featuredTitle: {

@@ -74,6 +74,8 @@ const PARENTS: Record<string, BackTarget[]> = {
   MyAdventureHistory: [mainTab('Profile')],
   MyTripPerformance: [mainTab('Profile'), {name: 'MyProgress'}],
   ReviewAdventure: [mainTab('Discover'), {name: 'Trips'}],
+  AcademyHub: [mainTab('Profile')],
+  AcademyLesson: [mainTab('Profile'), {name: 'AcademyHub'}],
 };
 
 export function parentsFor(

@@ -21,6 +21,7 @@ import {
   BackHeader,
   BusyOverlay,
   Button,
+  CategoryBadges,
   ConfirmModal,
   ConvoySection,
   ErrorState,
@@ -471,9 +472,12 @@ export function TripDetailsScreen({navigation, route}: Props) {
 
             <View style={styles.heroCopy}>
               <StatusPill status={trip.status} tone="dark" label={statusLabel} />
-              {trip.category ? (
-                <Text style={styles.heroCategory}>{trip.category}</Text>
-              ) : null}
+              <CategoryBadges
+                categories={trip.categories}
+                category={trip.category}
+                maxVisible={3}
+                style={styles.heroCategory}
+              />
               <Text style={styles.heroTitle}>{trip.title}</Text>
               <Text style={styles.heroDestination}>{trip.destination}</Text>
             </View>
@@ -514,8 +518,17 @@ export function TripDetailsScreen({navigation, route}: Props) {
             />
             <InfoRow
               icon="car"
-              label="Category"
-              value={trip.category || trip.tripType || '—'}
+              label="Categories"
+              value={
+                (trip.categories?.length
+                  ? trip.categories
+                  : trip.category
+                    ? [trip.category]
+                    : []
+                ).join(' · ') ||
+                trip.tripType ||
+                '—'
+              }
             />
             <InfoRow
               icon="badge"
@@ -1173,9 +1186,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   heroCategory: {
-    ...typography.label,
-    color: colors.greige,
-    letterSpacing: 2,
+    marginBottom: spacing.xs,
     marginTop: spacing.sm,
   },
   sectionEyebrow: {

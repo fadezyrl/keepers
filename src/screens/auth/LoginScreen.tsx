@@ -98,7 +98,11 @@ export function LoginScreen({navigation}: Props) {
       <View style={[styles.hero, keyboardOpen && styles.heroCompact]}>
         <RemoteImage uri={heroUri} style={StyleSheet.absoluteFill} />
         <View style={styles.heroOverlay} />
-        <BrandLogo size={keyboardOpen ? 'sm' : 'md'} tone="dark" />
+        <BrandLogo
+          variant="complete"
+          size={keyboardOpen ? 'sm' : 'md'}
+          tone="dark"
+        />
       </View>
 
       <View style={styles.form}>

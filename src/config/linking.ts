@@ -90,6 +90,8 @@ export const linkingConfig: LinkingOptions<RootStackParamList> = {
       Notifications: 'notifications',
       MyProgress: 'progress',
       MyTripPerformance: 'progress/trips/:tripId',
+      AcademyHub: 'academy',
+      AcademyLesson: 'academy/:manualSlug/:lessonSlug',
       MarshallUpgrades: 'marshall/upgrades',
       MemberProfile: 'members/:memberId',
       ChatInbox: 'chat',

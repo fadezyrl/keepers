@@ -41,7 +41,8 @@ export type IconName =
   | 'badge'
   | 'clock'
   | 'play'
-  | 'pause';
+  | 'pause'
+  | 'book';
 
 interface IconProps {
   name: IconName;
@@ -349,6 +350,18 @@ export function Icon({
           <Circle cx="12" cy="12" r="8.5" {...common} />
           <Line x1="10" y1="8.5" x2="10" y2="15.5" {...common} />
           <Line x1="14" y1="8.5" x2="14" y2="15.5" {...common} />
+        </Svg>
+      );
+    case 'book':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path
+            d="M5 4.5h9.5A2.5 2.5 0 0117 7v13.5H7.5A2.5 2.5 0 015 18V4.5z"
+            {...common}
+          />
+          <Path d="M17 7h2a2 2 0 012 2v11.5H17" {...common} />
+          <Line x1="8.5" y1="9" x2="13.5" y2="9" {...common} />
+          <Line x1="8.5" y1="12.5" x2="13.5" y2="12.5" {...common} />
         </Svg>
       );
     default:

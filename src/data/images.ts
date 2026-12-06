@@ -12,8 +12,22 @@ const localUri = (asset: number) => {
 
 export const images = {
   brand: {
-    logoLight: localUri(require('../../assets/brand/logo-light.png')),
-    logoDark: localUri(require('../../assets/brand/logo-dark.png')),
+    logoLight: localUri(require('../../assets/brand/logo-complete-light.png')),
+    logoDark: localUri(require('../../assets/brand/logo-complete-dark.png')),
+    completeLight: localUri(
+      require('../../assets/brand/logo-complete-light.png'),
+    ),
+    completeDark: localUri(
+      require('../../assets/brand/logo-complete-dark.png'),
+    ),
+    emblemLight: localUri(require('../../assets/brand/logo-emblem-light.png')),
+    emblemDark: localUri(require('../../assets/brand/logo-emblem-dark.png')),
+    wordmarkLight: localUri(
+      require('../../assets/brand/logo-wordmark-light.png'),
+    ),
+    wordmarkDark: localUri(
+      require('../../assets/brand/logo-wordmark-dark.png'),
+    ),
   },
   hero: {
     home: localUri(require('../../assets/images/heroes/home.jpg')),

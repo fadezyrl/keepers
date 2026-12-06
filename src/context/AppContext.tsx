@@ -126,7 +126,11 @@ interface AppContextValue {
   refreshNotificationsQuiet: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   signup: (
-    partial: Partial<UserProfile> & {email: string; password: string},
+    partial: Partial<UserProfile> & {
+      email: string;
+      password: string;
+      membershipLevelCode: string;
+    },
   ) => Promise<void>;
   logout: () => Promise<void>;
   deleteAccount: (password: string) => Promise<void>;
@@ -725,7 +729,11 @@ export function AppProvider({children}: {children: React.ReactNode}) {
 
   const signup = useCallback(
     async (
-      partial: Partial<UserProfile> & {email: string; password: string},
+      partial: Partial<UserProfile> & {
+        email: string;
+        password: string;
+        membershipLevelCode: string;
+      },
     ) => {
       try {
         await wakeApiIfNeeded(90000);
@@ -747,6 +755,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
           emergencyContact: partial.emergencyContact || '',
           vehicle: partial.vehicle,
           social: partial.social,
+          membershipLevelCode: partial.membershipLevelCode,
           agreementAccepted: true,
         });
 
@@ -766,6 +775,16 @@ export function AppProvider({children}: {children: React.ReactNode}) {
         }
         if (apiErr?.code === 'USERNAME_TAKEN') {
           throw new Error(apiErr.message || 'Username is already taken.');
+        }
+        if (
+          apiErr?.code === 'LEVEL_REQUIRED' ||
+          apiErr?.code === 'LEVEL_NOT_ALLOWED' ||
+          apiErr?.code === 'LEVEL_NOT_FOUND'
+        ) {
+          throw new Error(
+            apiErr.message ||
+              'Choose a valid driving level below Pre-Marshall.',
+          );
         }
         throw asError(err, 'Signup failed. Please try again.');
       }

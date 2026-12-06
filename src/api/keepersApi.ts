@@ -1,3 +1,4 @@
+import {API_BASE_URL} from '../config/api';
 import {apiRequest, apiUpload} from './client';
 import {
   AppNotification,
@@ -12,6 +13,7 @@ import {
   Trip,
   UserProfile,
 } from '../types';
+import {mapSpecialization} from '../utils/marshallSpecializations';
 
 /** Prefer API display name; fall back to readable legacy aliases. */
 function asMembership(value?: string | null): MembershipLevel {
@@ -113,7 +115,16 @@ export function mapApiTrip(t: any): Trip {
     date: mapTripDate(t.date),
     time: t.time ? String(t.time).slice(0, 5) : '',
     difficulty: t.difficulty || 'Moderate',
-    category: t.category || t.tripType || 'Trips & Events',
+    category:
+      (Array.isArray(t.categories) && t.categories[0]) ||
+      t.category ||
+      t.tripType ||
+      'Events',
+    categories: Array.isArray(t.categories)
+      ? t.categories.filter((c: unknown): c is string => typeof c === 'string')
+      : t.category
+        ? [String(t.category)]
+        : ['Events'],
     tripType: t.tripType || t.category || '',
     requiredMembership: asMembership(
       t.requiredMembership || t.requiredMembershipCode,
@@ -293,6 +304,11 @@ export function mapMemberDetail(m: any): ClubMember {
     bio: m.bio,
     social: m.social,
     roles: Array.isArray(m.roles) ? m.roles : [],
+    marshallSpecializations: Array.isArray(m.marshallSpecializations)
+      ? m.marshallSpecializations
+          .map((item: any) => mapSpecialization(item))
+          .filter(Boolean)
+      : [],
     ratings: ratings
       ? {
           ratingsReceived: Number(ratings.ratingsReceived || 0),
@@ -422,6 +438,28 @@ export async function signupRequest(payload: Record<string, unknown>) {
     timeoutMs: 90000,
     body: JSON.stringify(payload),
   });
+}
+
+export type SignupLevelOptionDto = {
+  id?: string;
+  code: string;
+  name?: string;
+  displayName?: string;
+  rank?: number;
+  rankGroup?: string | null;
+  rankGroupLabel?: string | null;
+  levelNumber?: number | null;
+};
+
+export async function fetchSignupLevels() {
+  return apiRequest<{levels: SignupLevelOptionDto[]; total?: number}>(
+    '/auth/signup-levels',
+    {
+      method: 'GET',
+      auth: false,
+      timeoutMs: 30000,
+    },
+  );
 }
 
 export async function fetchMe() {
@@ -804,15 +842,27 @@ export async function cancelTripRequest(id: string) {
 }
 
 export async function fetchDirectory(
-  params: {q?: string; membership?: string} = {},
+  params: {
+    q?: string;
+    membership?: string;
+    specialization?: string;
+    role?: string;
+  } = {},
 ) {
   const qs = new URLSearchParams();
   if (params.q) qs.set('q', params.q);
   if (params.membership) qs.set('membership', params.membership);
+  if (params.specialization) qs.set('specialization', params.specialization);
+  if (params.role) qs.set('role', params.role);
   const data = await apiRequest<{items: any[]}>(
     `/members/directory?${qs.toString()}`,
   );
   return (data.items || []).map(mapMemberDetail);
+}
+
+export async function fetchMarshallSpecializations() {
+  const data = await apiRequest<{items: any[]}>('/members/specializations');
+  return (data.items || []).map(mapSpecialization).filter(Boolean);
 }
 
 export async function fetchMember(id: string) {
@@ -933,6 +983,119 @@ export type AppDocument = {
 export async function fetchDocument(slug: string) {
   return apiRequest<AppDocument>(`/content/documents/${slug}`);
 }
+
+export type AcademyLessonProgressStatus =
+  | 'not_started'
+  | 'in_progress'
+  | 'completed';
+
+export type AcademyLessonSummary = {
+  id: string;
+  manualId?: string;
+  lessonNumber: number;
+  slug: string;
+  title: string;
+  subtitle?: string;
+  pageNumber?: number;
+  sections?: Array<{heading: string; body: string}>;
+  illustrationNotes?: string[];
+  discussionPrompt?: string;
+  isPublished?: boolean;
+  illustrationUrl?: string | null;
+  status: AcademyLessonProgressStatus;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  lastAccessedAt?: string | null;
+};
+
+export type AcademyManual = {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle?: string;
+  volumeLabel?: string;
+  tagline?: string;
+  brandName?: string;
+  publisher?: string;
+  editionNote?: string;
+  disclaimer?: string;
+  vehicleGuidance?: string;
+  furtherLearningNote?: string;
+  checklist?: {
+    title?: string;
+    items?: Array<{heading: string; body: string}>;
+    resources?: Array<{label: string; url: string}>;
+    closing?: string;
+  };
+  lessonCount: number;
+  isPublished?: boolean;
+  coverImageUrl?: string | null;
+  pdfUrl?: string | null;
+  welcomeImageUrl?: string | null;
+  checklistImageUrl?: string | null;
+};
+
+export type AcademyProgressSummary = {
+  totalLessons: number;
+  completedLessons: number;
+  inProgressLessons: number;
+  percentComplete: number;
+  overallStatus: AcademyLessonProgressStatus;
+  resumeLessonId: string | null;
+  resumeLessonNumber: number | null;
+  resumeLessonSlug?: string | null;
+};
+
+export type AcademyManualPack = {
+  manual: AcademyManual;
+  lessons: AcademyLessonSummary[];
+  progress: AcademyProgressSummary;
+};
+
+const DEFAULT_ACADEMY_SLUG = 'off-road-essentials-vol-01';
+
+export function academyAssetUrl(path?: string | null): string {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = API_BASE_URL.replace(/\/$/, '');
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+export async function fetchAcademyManual(
+  slug: string = DEFAULT_ACADEMY_SLUG,
+): Promise<AcademyManualPack> {
+  return apiRequest<AcademyManualPack>(`/academy/manuals/${slug}`);
+}
+
+export async function fetchAcademyLesson(
+  manualSlug: string,
+  lessonSlug: string,
+) {
+  return apiRequest<{
+    manual: AcademyManual;
+    lesson: AcademyLessonSummary;
+    progress: AcademyProgressSummary;
+    lessons: Array<{
+      id: string;
+      slug: string;
+      lessonNumber: number;
+      title: string;
+      status: AcademyLessonProgressStatus;
+    }>;
+  }>(`/academy/manuals/${manualSlug}/lessons/${lessonSlug}`);
+}
+
+export async function updateAcademyLessonProgress(
+  lessonId: string,
+  status: AcademyLessonProgressStatus,
+) {
+  return apiRequest<AcademyManualPack>(`/academy/lessons/${lessonId}/progress`, {
+    method: 'POST',
+    body: JSON.stringify({status}),
+  });
+}
+
+export {DEFAULT_ACADEMY_SLUG};
 
 export type ProgressionLevelOption = {
   id: string;

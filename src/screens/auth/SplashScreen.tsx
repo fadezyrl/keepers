@@ -29,7 +29,7 @@ export function SplashScreen() {
       <RemoteImage uri={images.hero.splash} style={StyleSheet.absoluteFill} />
       <View style={styles.overlay} />
       <Animated.View style={{opacity, transform: [{translateY}]}}>
-        <BrandLogo size="lg" tone="dark" />
+        <BrandLogo variant="complete" size="lg" tone="dark" />
         <Text style={styles.line}>THE ADVENTURE NEVER ENDS</Text>
       </Animated.View>
     </View>

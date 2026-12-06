@@ -104,6 +104,11 @@ export function SettingsScreen() {
       onPress: () => navigation.navigate('MyProgress'),
     },
     {
+      icon: 'book',
+      label: 'Adventure Academy',
+      onPress: () => navigation.navigate('AcademyHub'),
+    },
+    {
       icon: 'trips',
       label: 'My Trips',
       onPress: () => navigation.navigate('Trips', {tab: 'mine'}),

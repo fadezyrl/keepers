@@ -35,6 +35,8 @@ import {EditProfileScreen} from '../screens/settings/EditProfileScreen';
 import {NotificationPreferencesScreen} from '../screens/settings/NotificationPreferencesScreen';
 import {MemberProfileScreen} from '../screens/settings/MemberProfileScreen';
 import {MembersDirectoryScreen} from '../screens/settings/MembersDirectoryScreen';
+import {AcademyHubScreen} from '../screens/academy/AcademyHubScreen';
+import {AcademyLessonScreen} from '../screens/academy/AcademyLessonScreen';
 import {MyAdventureHistoryScreen} from '../screens/progress/MyAdventureHistoryScreen';
 import {MyProgressScreen} from '../screens/progress/MyProgressScreen';
 import {MyTripPerformanceScreen} from '../screens/progress/MyTripPerformanceScreen';
@@ -113,6 +115,8 @@ function AppStack() {
         name="MyTripPerformance"
         component={MyTripPerformanceScreen}
       />
+      <Stack.Screen name="AcademyHub" component={AcademyHubScreen} />
+      <Stack.Screen name="AcademyLesson" component={AcademyLessonScreen} />
     </Stack.Navigator>
   );
 }

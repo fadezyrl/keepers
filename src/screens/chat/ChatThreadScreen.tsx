@@ -25,6 +25,7 @@ import {
   BackHeader,
   Button,
   EmptyState,
+  FullScreenImageViewer,
   ImagePickerSheet,
   RemoteImage,
   VideoPlayer,
@@ -45,6 +46,10 @@ import {
   uploadChatAttachment,
 } from '../../chat/chatApi';
 import {filterBlockedMessages} from '../../chat/blockFilter';
+import {
+  resolveChatImagePreviewUri,
+  resolveChatImageViewerUri,
+} from '../../chat/chatImageUri';
 import {drainChatOutbox, queueOutgoingMessage} from '../../chat/chatOutbox';
 import {
   canDeleteOwnMessage,
@@ -118,6 +123,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
   const [recording, setRecording] = useState(false);
   const [recordMs, setRecordMs] = useState(0);
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
+  const [viewerUri, setViewerUri] = useState<string | null>(null);
   const [socketOk, setSocketOk] = useState(isChatSocketConnected());
   const [joinError, setJoinError] = useState<string | null>(null);
   const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
@@ -1015,8 +1021,28 @@ export function ChatThreadScreen({navigation, route}: Props) {
     hydrated && !syncing && visibleMessages.length === 0 && !joinError;
 
   const renderAttachment = (att: ChatAttachment, mine: boolean) => {
-    if (att.kind === 'image' && att.url) {
-      return <RemoteImage uri={att.url} style={styles.image} />;
+    if (att.kind === 'image') {
+      const previewUri = resolveChatImagePreviewUri(att);
+      const fullUri = resolveChatImageViewerUri(att);
+      if (!previewUri && !fullUri) {
+        return null;
+      }
+      return (
+        <Pressable
+          onPress={() => {
+            if (fullUri) {
+              setViewerUri(fullUri);
+            }
+          }}
+          accessibilityRole="imagebutton"
+          accessibilityLabel="View full image"
+          disabled={!fullUri}>
+          <RemoteImage
+            uri={previewUri || fullUri || ''}
+            style={styles.image}
+          />
+        </Pressable>
+      );
     }
     if (att.kind === 'video' && att.url) {
       return (
@@ -1303,6 +1329,11 @@ export function ChatThreadScreen({navigation, route}: Props) {
         uploading={uploading}
         onSelect={onPickMedia}
         onClose={() => setPicker(null)}
+      />
+      <FullScreenImageViewer
+        uri={viewerUri}
+        visible={Boolean(viewerUri)}
+        onClose={() => setViewerUri(null)}
       />
       <ChatMessageActionsSheet
         visible={Boolean(actionSheet)}

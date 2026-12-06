@@ -102,7 +102,7 @@ export function CreateDriveScreen({navigation}: Props) {
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [requiredLevelCode, setRequiredLevelCode] = useState('junior_1');
   const [levelOptions, setLevelOptions] = useState<ProgressionLevelOption[]>([]);
-  const [category, setCategory] = useState<TripCategory>('Trips & Events');
+  const [categories, setCategories] = useState<TripCategory[]>(['Events']);
   const [capacity, setCapacity] = useState('20');
   const [coverUrl, setCoverUrl] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -274,7 +274,8 @@ export function CreateDriveScreen({navigation}: Props) {
         date: toDateApi(dateValue!),
         time: timeValue ? toTimeApi(timeValue) : undefined,
         requiredMembershipCode: requiredLevelCode,
-        category,
+        categories,
+        category: categories[0],
         maxParticipants,
         coverImage: coverUrl.trim() || undefined,
         publish,
@@ -458,16 +459,27 @@ export function CreateDriveScreen({navigation}: Props) {
       ) : null}
 
       <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>
-        Category *
+        Categories *
+      </Text>
+      <Text style={[styles.levelHint, {color: theme.textMuted}]}>
+        Select one or more. At least one is required.
       </Text>
       <View style={styles.chips}>
         {TRIP_CATEGORIES.map(item => {
-          const active = category === item;
+          const active = categories.includes(item);
           return (
             <Pressable
               key={item}
               onPress={() => {
-                setCategory(item);
+                setCategories(prev => {
+                  if (prev.includes(item)) {
+                    if (prev.length <= 1) {
+                      return prev;
+                    }
+                    return prev.filter(name => name !== item);
+                  }
+                  return [...prev, item];
+                });
                 clearFieldError('category');
               }}
               style={[
