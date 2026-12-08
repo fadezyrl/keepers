@@ -28,12 +28,15 @@ export function FilterChips({value, onChange}: FilterChipsProps) {
             accessibilityRole="tab"
             accessibilityState={{selected: active}}
             accessibilityLabel={option.label}
-            style={[styles.chip, active && {borderBottomColor: theme.text}]}>
+            style={[
+              styles.chip,
+              active && {borderBottomColor: theme.accent},
+            ]}>
             <Text
               style={[
                 styles.label,
                 {
-                  color: active ? theme.text : theme.textMuted,
+                  color: active ? theme.accent : theme.textMuted,
                   fontWeight: active ? '500' : '400',
                 },
               ]}>

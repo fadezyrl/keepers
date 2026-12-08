@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {StyleSheet, Switch, Text, View} from 'react-native';
 import {BackHeader, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type PrefKey = 'trips' | 'events' | 'club' | 'registrations' | 'ratings';
 
@@ -72,7 +72,7 @@ export function NotificationPreferencesScreen() {
         In-app history remains available even when push is off.
       </Text>
 
-      <View style={[styles.card, {borderColor: theme.border, backgroundColor: theme.surface}]}>
+      <View style={[surfaces.glass, styles.card]}>
         {ROWS.map((row, index) => (
           <View
             key={row.key}
@@ -91,7 +91,7 @@ export function NotificationPreferencesScreen() {
               value={prefs[row.key]}
               disabled={saving}
               onValueChange={value => toggle(row.key, value)}
-              trackColor={{false: theme.border, true: theme.text}}
+              trackColor={{false: theme.border, true: colors.orange}}
               thumbColor={theme.bg}
             />
           </View>
@@ -104,6 +104,7 @@ export function NotificationPreferencesScreen() {
 const styles = StyleSheet.create({
   title: {
     ...typography.title,
+    fontSize: 24,
     marginBottom: spacing.sm,
   },
   lead: {
@@ -111,14 +112,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   card: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 4,
+    paddingHorizontal: spacing.md,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
   copy: {flex: 1},

@@ -36,7 +36,14 @@ import {
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {
+  colors,
+  radii,
+  spacing,
+  surfaces,
+  typography,
+  useThemeColors,
+} from '../../theme';
 import {parseMapsUrl} from '../../utils/mapsLinks';
 import {uploadTripMedia} from '../../utils/mediaUpload';
 
@@ -222,7 +229,7 @@ export function CreateDriveScreen({navigation}: Props) {
       <Screen>
         <BackHeader />
         <Text style={[styles.title, {color: theme.text}]}>Not authorized</Text>
-        <Text style={[styles.sub, {color: theme.textMuted}]}>
+        <Text style={[styles.levelHint, {color: theme.textMuted}]}>
           Only Rangers and Admins can create drives.
         </Text>
       </Screen>
@@ -330,9 +337,6 @@ export function CreateDriveScreen({navigation}: Props) {
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
       <Text style={[styles.title, {color: theme.text}]}>Create drive</Text>
-      <Text style={[styles.sub, {color: theme.textMuted}]}>
-        Publish an expedition for Keepers members.
-      </Text>
 
       <Input
         label="Title"
@@ -485,14 +489,16 @@ export function CreateDriveScreen({navigation}: Props) {
               style={[
                 styles.chip,
                 {
-                  borderColor: theme.border,
-                  backgroundColor: active ? theme.inverse : theme.surface,
+                  borderColor: active ? colors.orange : theme.border,
+                  backgroundColor: active
+                    ? 'rgba(255,107,0,0.18)'
+                    : 'rgba(255,255,255,0.04)',
                 },
               ]}>
               <Text
                 style={[
                   styles.chipLabel,
-                  {color: active ? theme.onInverse : theme.textMuted},
+                  {color: active ? colors.orange : theme.textMuted},
                 ]}>
                 {item}
               </Text>
@@ -524,14 +530,16 @@ export function CreateDriveScreen({navigation}: Props) {
               style={[
                 styles.chip,
                 {
-                  borderColor: theme.border,
-                  backgroundColor: active ? theme.inverse : theme.surface,
+                  borderColor: active ? colors.orange : theme.border,
+                  backgroundColor: active
+                    ? 'rgba(255,107,0,0.18)'
+                    : 'rgba(255,255,255,0.04)',
                 },
               ]}>
               <Text
                 style={[
                   styles.chipLabel,
-                  {color: active ? theme.onInverse : theme.textMuted},
+                  {color: active ? colors.orange : theme.textMuted},
                 ]}>
                 {label}
               </Text>
@@ -561,7 +569,9 @@ export function CreateDriveScreen({navigation}: Props) {
         Cover image
       </Text>
       {coverUrl ? (
-        <RemoteImage uri={coverUrl} style={styles.coverPreview} />
+        <View style={[surfaces.media, styles.coverPreview]}>
+          <RemoteImage uri={coverUrl} style={styles.coverImage} />
+        </View>
       ) : null}
       <Button
         label={coverUrl ? 'Replace cover photo' : 'Upload cover photo'}
@@ -578,23 +588,19 @@ export function CreateDriveScreen({navigation}: Props) {
         placeholder="https://..."
       />
 
-      <View
-        style={[
-          styles.publishRow,
-          {borderColor: theme.border, backgroundColor: theme.surface},
-        ]}>
+      <View style={[surfaces.glass, styles.publishRow]}>
         <View style={{flex: 1}}>
           <Text style={[styles.publishTitle, {color: theme.text}]}>
             Publish now
           </Text>
           <Text style={[styles.publishSub, {color: theme.textMuted}]}>
-            Make this drive visible to members immediately.
+            Visible to members immediately.
           </Text>
         </View>
         <Switch
           value={publish}
           onValueChange={setPublish}
-          trackColor={{false: theme.border, true: theme.inverse}}
+          trackColor={{false: theme.border, true: colors.orange}}
           thumbColor={theme.surface}
         />
       </View>
@@ -635,11 +641,11 @@ export function CreateDriveScreen({navigation}: Props) {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
-  sub: {
-    ...typography.subtitle,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
+  title: {
+    ...typography.hero,
+    fontSize: 24,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
   },
   fieldLabel: {
     ...typography.label,
@@ -657,7 +663,8 @@ const styles = StyleSheet.create({
     paddingRight: spacing.md,
   },
   chip: {
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
+    borderRadius: radii.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
@@ -671,7 +678,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginTop: spacing.sm,
   },
@@ -682,6 +688,10 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 160,
     marginBottom: spacing.sm,
+  },
+  coverImage: {
+    width: '100%',
+    height: '100%',
   },
   pickerWrap: {
     marginBottom: spacing.sm,

@@ -85,7 +85,14 @@ import {ChatAttachment, ChatConversation, ChatMessage} from '../../chat/types';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {
+  colors,
+  radii,
+  spacing,
+  surfaces,
+  typography,
+  useThemeColors,
+} from '../../theme';
 import type {ApiError} from '../../api/client';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatThread'>;
@@ -1154,14 +1161,14 @@ export function ChatThreadScreen({navigation, route}: Props) {
       <View style={{paddingHorizontal: spacing.lg, paddingTop: insets.top}}>
         <BackHeader title="Chat" />
       </View>
-      <View style={styles.headerMeta}>
+      <View style={[surfaces.glass, styles.headerMeta]}>
         <Text
           style={[styles.threadTitle, {color: theme.text}]}
           numberOfLines={1}>
           {title}
         </Text>
         <Text style={[styles.metaText, {color: theme.textMuted}]}>
-          {conversation?.type === 'private' ? 'Private chat' : 'Group chat'}
+          {conversation?.type === 'private' ? 'Private' : 'Group'}
           {organizer ? ` · ${organizer.name}` : ''}
           {conversation?.participants
             ? ` · ${conversation.participants.length}`
@@ -1171,7 +1178,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
         </Text>
         {joinError ? (
           <Pressable onPress={() => ensureJoined()} style={styles.joinErrorRow}>
-            <Text style={[styles.joinError, {color: theme.text}]}>
+            <Text style={[styles.joinError, {color: theme.accent}]}>
               Live chat unavailable — tap to retry
             </Text>
           </Pressable>
@@ -1181,7 +1188,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
             onPress={() =>
               navigation.navigate('TripDetails', {tripId: conversation.tripId})
             }>
-            <Text style={[styles.link, {color: theme.text}]}>
+            <Text style={[styles.link, {color: theme.accent}]}>
               Open trip details
             </Text>
           </Pressable>
@@ -1237,12 +1244,12 @@ export function ChatThreadScreen({navigation, route}: Props) {
       />
 
       {replyTo ? (
-        <View style={[styles.replyBar, {borderColor: theme.border}]}>
+        <View style={[surfaces.glass, styles.replyBar]}>
           <Text style={{color: theme.textMuted, flex: 1}} numberOfLines={1}>
             Replying to {replyTo.sender?.name || 'message'}
           </Text>
           <Pressable onPress={() => setReplyTo(null)}>
-            <Text style={{color: theme.text}}>Cancel</Text>
+            <Text style={{color: theme.accent}}>Cancel</Text>
           </Pressable>
         </View>
       ) : null}
@@ -1254,15 +1261,13 @@ export function ChatThreadScreen({navigation, route}: Props) {
       ) : (
         <View
           style={[
+            surfaces.glassPanel,
             styles.composer,
-            {
-              borderColor: theme.border,
-              paddingBottom: Math.max(insets.bottom, spacing.md),
-            },
+            {paddingBottom: Math.max(insets.bottom, spacing.md)},
           ]}>
           {recording ? (
             <View style={styles.recordRow}>
-              <Text style={{color: theme.text}}>
+              <Text style={{color: theme.accent}}>
                 Recording {Math.round(recordMs / 1000)}s
               </Text>
               <Button label="Cancel" variant="ghost" onPress={cancelRecording} />
@@ -1272,13 +1277,13 @@ export function ChatThreadScreen({navigation, route}: Props) {
             <>
               <View style={styles.tools}>
                 <Pressable onPress={() => setPicker('image')}>
-                  <Text style={{color: theme.text}}>Photo</Text>
+                  <Text style={{color: theme.textMuted}}>Photo</Text>
                 </Pressable>
                 <Pressable onPress={() => setPicker('video')}>
-                  <Text style={{color: theme.text}}>Video</Text>
+                  <Text style={{color: theme.textMuted}}>Video</Text>
                 </Pressable>
                 <Pressable onPress={startRecording}>
-                  <Text style={{color: theme.text}}>Voice</Text>
+                  <Text style={{color: theme.textMuted}}>Voice</Text>
                 </Pressable>
               </View>
               <View style={styles.inputRow}>
@@ -1292,7 +1297,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
                     {
                       color: theme.text,
                       borderColor: theme.border,
-                      backgroundColor: theme.surface,
+                      backgroundColor: 'rgba(255,255,255,0.06)',
                     },
                   ]}
                   multiline
@@ -1307,7 +1312,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
           )}
           {uploading ? (
             <ActivityIndicator
-              color={theme.text}
+              color={colors.orange}
               style={{marginTop: spacing.sm}}
             />
           ) : null}
@@ -1424,11 +1429,13 @@ function VoiceBubble({
 const styles = StyleSheet.create({
   root: {flex: 1},
   headerMeta: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     gap: 2,
   },
-  threadTitle: {...typography.title, fontSize: 18},
+  threadTitle: {...typography.title, fontSize: 16},
   metaText: {...typography.caption},
   link: {...typography.label, marginTop: 4},
   joinErrorRow: {marginTop: 4},
@@ -1451,6 +1458,7 @@ const styles = StyleSheet.create({
   bubbleRowMine: {alignSelf: 'flex-end'},
   bubble: {
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     maxWidth: '85%',
@@ -1465,15 +1473,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  composer: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.xs,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    paddingBottom: spacing.md,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  },
+  composer: {
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radii.lg,
   },
   tools: {flexDirection: 'row', gap: spacing.lg, marginBottom: spacing.xs},
   inputRow: {flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm},
@@ -1481,7 +1493,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 42,
     maxHeight: 120,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     ...typography.body,

@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import {useEnsureInputVisible} from '../context/ScreenKeyboardContext';
-import {colors, spacing, typography, useThemeColors} from '../theme';
+import {colors, radii, spacing, typography, useThemeColors} from '../theme';
 import {Icon, IconName} from './Icon';
 
 interface InputProps extends TextInputProps {
@@ -50,9 +50,11 @@ export function Input({
             borderColor: error
               ? errorColor
               : focused
-                ? theme.text
+                ? theme.accent
                 : theme.border,
-            backgroundColor: theme.surface,
+            backgroundColor: theme.dark
+              ? 'rgba(255,255,255,0.04)'
+              : theme.surface,
           },
         ]}>
         {icon ? (
@@ -113,12 +115,10 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   field: {
-    minHeight: 54,
-    borderBottomWidth: 1,
-    borderTopWidth: 0,
-    borderLeftWidth: 0,
-    borderRightWidth: 0,
-    paddingHorizontal: 0,
+    minHeight: 52,
+    borderWidth: 1,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     paddingVertical: spacing.sm,
-    letterSpacing: 0.2,
+    letterSpacing: 0.1,
   },
   error: {
     ...typography.caption,

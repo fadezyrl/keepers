@@ -7,7 +7,7 @@ import {BackHeader, Icon, RemoteImage, Screen} from '../../components';
 import {APP_DISPLAY_NAME, getAppVersion} from '../../config/appIdentity';
 import {useCachedEvents} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type DocumentRoute = 'ClubProtocols' | 'SafetyBriefing' | 'ClubBrochure';
 
@@ -50,11 +50,9 @@ export function AboutScreen() {
               android_ripple={{color: theme.bgMuted}}
               onPress={() => navigation.navigate(item.route)}
               style={({pressed}) => [
+                surfaces.glass,
                 styles.row,
-                {
-                  borderColor: theme.border,
-                  backgroundColor: pressed ? theme.bgMuted : theme.surface,
-                },
+                {opacity: pressed ? 0.88 : 1},
               ]}>
               <Text
                 numberOfLines={2}
@@ -77,14 +75,12 @@ export function AboutScreen() {
               Upcoming events
             </Text>
             {events.map(event => (
-              <View
-                key={event.id}
-                style={[
-                  styles.eventCard,
-                  {borderColor: theme.border, backgroundColor: theme.surface},
-                ]}>
+              <View key={event.id} style={[surfaces.glass, styles.eventCard]}>
                 {event.image ? (
-                  <RemoteImage uri={event.image} style={styles.eventImage} />
+                  <RemoteImage
+                    uri={event.image}
+                    style={[surfaces.media, styles.eventImage]}
+                  />
                 ) : null}
                 <Text style={[styles.eventTitle, {color: theme.text}]}>
                   {event.title}
@@ -125,6 +121,7 @@ const styles = StyleSheet.create({
   },
   heading: {
     ...typography.hero,
+    fontSize: 28,
     textTransform: 'none',
     fontWeight: '300',
     letterSpacing: 0.2,
@@ -144,7 +141,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   eventCard: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },
@@ -172,7 +168,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    borderWidth: 1,
     gap: spacing.md,
   },
   rowLabel: {

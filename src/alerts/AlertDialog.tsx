@@ -13,7 +13,7 @@ import {
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Button} from '../components/Button';
 import {Icon, IconName} from '../components/Icon';
-import {colors, spacing, typography, useThemeColors} from '../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../theme';
 import type {AlertButton, AlertTone} from './types';
 
 type Props = {
@@ -103,18 +103,11 @@ export function AlertDialog({
             accessibilityLabel="Dismiss dialog"
           />
           <View
-            style={[
-              styles.card,
-              {backgroundColor: theme.surface, borderColor: theme.border},
-            ]}
+            style={[surfaces.glassPanel, styles.card]}
             accessibilityRole="alert">
             <View style={styles.header}>
-              <View
-                style={[
-                  styles.iconWrap,
-                  {borderColor: theme.border, backgroundColor: theme.bgMuted},
-                ]}>
-                <Icon name={toneIcon(tone)} size={18} color={theme.text} />
+              <View style={[surfaces.iconBtn, styles.iconWrap]}>
+                <Icon name={toneIcon(tone)} size={18} color={colors.orange} />
               </View>
               <Text style={[styles.title, {color: theme.text}]}>{title}</Text>
             </View>
@@ -174,8 +167,6 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 400,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 2,
     padding: spacing.lg,
     zIndex: 2,
   },
@@ -187,9 +178,6 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 36,
     height: 36,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   title: {
     ...typography.title,

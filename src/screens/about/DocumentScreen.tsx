@@ -9,7 +9,7 @@ import {
   Screen,
 } from '../../components';
 import {useCachedDocument} from '../../hooks/useCachedQueries';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type DocRoute = 'ClubProtocols' | 'SafetyBriefing' | 'ClubBrochure';
 
@@ -90,18 +90,24 @@ function DocumentBody({route}: {route: DocRoute}) {
               style={{marginTop: spacing.md}}
             />
           ) : null}
-          {sections.map(section => (
-            <View key={section.heading} style={styles.block}>
-              {section.heading !== 'Overview' || sections.length > 1 ? (
-                <Text style={[styles.heading, {color: theme.text}]}>
-                  {section.heading}
-                </Text>
-              ) : null}
-              <Text style={[styles.body, {color: theme.text}]}>
-                {section.body}
-              </Text>
+          {sections.length > 0 ? (
+            <View style={[surfaces.glassPanel, styles.panel]}>
+              {sections.map((section, index) => (
+                <View
+                  key={section.heading}
+                  style={[styles.block, index === 0 && styles.blockFirst]}>
+                  {section.heading !== 'Overview' || sections.length > 1 ? (
+                    <Text style={[styles.heading, {color: theme.text}]}>
+                      {section.heading}
+                    </Text>
+                  ) : null}
+                  <Text style={[styles.body, {color: theme.text}]}>
+                    {section.body}
+                  </Text>
+                </View>
+              ))}
             </View>
-          ))}
+          ) : null}
         </>
       ) : null}
     </Screen>
@@ -129,9 +135,14 @@ function parseDocumentSections(content: string) {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
+  title: {...typography.hero, fontSize: 26, marginTop: spacing.xs},
   version: {...typography.caption, marginTop: spacing.xs},
-  block: {marginTop: spacing.lg},
+  panel: {
+    marginTop: spacing.lg,
+    padding: spacing.md,
+  },
+  block: {marginTop: spacing.md},
+  blockFirst: {marginTop: 0},
   heading: {...typography.title, fontSize: 16, marginBottom: spacing.xs},
   body: {...typography.body, lineHeight: 24},
 });

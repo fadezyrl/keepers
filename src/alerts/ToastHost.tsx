@@ -97,6 +97,7 @@ const styles = StyleSheet.create({
     right: spacing.lg,
     zIndex: 100,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },

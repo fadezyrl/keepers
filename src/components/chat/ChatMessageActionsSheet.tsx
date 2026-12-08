@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Button} from '../Button';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 export type ChatMessageAction = {
   label: string;
@@ -43,12 +43,9 @@ export function ChatMessageActionsSheet({
       <Pressable style={styles.backdrop} onPress={onClose} />
       <View
         style={[
+          surfaces.sheet,
           styles.sheet,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            paddingBottom: Math.max(insets.bottom, spacing.md),
-          },
+          {paddingBottom: Math.max(insets.bottom, spacing.md)},
         ]}>
         <Text style={[styles.title, {color: theme.text}]}>{title}</Text>
         {subtitle ? (
@@ -82,9 +79,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
   sheet: {
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
   },

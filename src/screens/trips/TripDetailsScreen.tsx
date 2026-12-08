@@ -50,7 +50,7 @@ import {
   useNestedHardwareBack,
 } from '../../navigation/backNavigation';
 import {RootStackParamList} from '../../navigation/types';
-import {colors, spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {Participant, Trip} from '../../types';
 import {
   openTripGroupChat,
@@ -483,87 +483,87 @@ export function TripDetailsScreen({navigation, route}: Props) {
             </View>
           </View>
 
-          <View style={[styles.infoPanel, {backgroundColor: theme.bg}]}>
-            <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
-              Description
-            </Text>
-            <Text style={[styles.descriptionBody, {color: theme.text}]}>
-              {trip.description?.trim() ||
-                'No description has been provided for this adventure yet.'}
-            </Text>
+          <View style={styles.infoPanel}>
+            <View style={[surfaces.glass, styles.module]}>
+              <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
+                Description
+              </Text>
+              <Text style={[styles.descriptionBody, {color: theme.text}]}>
+                {trip.description?.trim() ||
+                  'No description has been provided for this adventure yet.'}
+              </Text>
+            </View>
 
-            <Text
-              style={[
-                styles.sectionEyebrow,
-                {color: theme.textMuted, marginTop: spacing.lg},
-              ]}>
-              Drive information
-            </Text>
-            <InfoRow
-              icon="calendar"
-              label="Date & start time"
-              value={formatTripDate(trip.date, trip.time)}
-            />
-            <InfoRow
-              icon="map-pin"
-              label="Meeting point"
-              value={trip.meetingPoint || trip.location.label}
-            />
-            <InfoRow
-              icon="globe"
-              label="Destination / route"
-              value={trip.routeSummary?.trim() || trip.destination}
-              actionLabel="Maps"
-              onAction={onOpenMaps}
-            />
-            <InfoRow
-              icon="car"
-              label="Categories"
-              value={
-                (trip.categories?.length
-                  ? trip.categories
-                  : trip.category
-                    ? [trip.category]
-                    : []
-                ).join(' · ') ||
-                trip.tripType ||
-                '—'
-              }
-            />
-            <InfoRow
-              icon="badge"
-              label="Registration"
-              value={statusLabel}
-            />
-            <InfoRow
-              icon="users"
-              label="Capacity"
-              value={formatCapacity(trip)}
-              detail={formatSpotsLeft(trip)}
-              actionLabel="View"
-              onAction={() => setMembersOpen(true)}
-            />
-            <InfoRow
-              icon="badge"
-              label="Required level"
-              value={trip.requiredMembership}
-              detail="Members at this level or higher can join"
-            />
-            {trip.vehicleRequirements?.trim() ? (
+            <View style={[surfaces.glass, styles.module, {marginTop: spacing.md}]}>
+              <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
+                Drive information
+              </Text>
+              <InfoRow
+                icon="calendar"
+                label="Date & start time"
+                value={formatTripDate(trip.date, trip.time)}
+              />
+              <InfoRow
+                icon="map-pin"
+                label="Meeting point"
+                value={trip.meetingPoint || trip.location.label}
+              />
+              <InfoRow
+                icon="globe"
+                label="Destination / route"
+                value={trip.routeSummary?.trim() || trip.destination}
+                actionLabel="Maps"
+                onAction={onOpenMaps}
+              />
               <InfoRow
                 icon="car"
-                label="Vehicle requirements"
-                value={trip.vehicleRequirements}
+                label="Categories"
+                value={
+                  (trip.categories?.length
+                    ? trip.categories
+                    : trip.category
+                      ? [trip.category]
+                      : []
+                  ).join(' · ') ||
+                  trip.tripType ||
+                  '—'
+                }
               />
-            ) : null}
-            {trip.instructions?.trim() ? (
               <InfoRow
-                icon="alert"
-                label="Instructions"
-                value={trip.instructions}
-                last
+                icon="badge"
+                label="Registration"
+                value={statusLabel}
               />
-            ) : null}
+              <InfoRow
+                icon="users"
+                label="Capacity"
+                value={formatCapacity(trip)}
+                detail={formatSpotsLeft(trip)}
+                actionLabel="View"
+                onAction={() => setMembersOpen(true)}
+              />
+              <InfoRow
+                icon="badge"
+                label="Required level"
+                value={trip.requiredMembership}
+                detail="Members at this level or higher can join"
+              />
+              {trip.vehicleRequirements?.trim() ? (
+                <InfoRow
+                  icon="car"
+                  label="Vehicle requirements"
+                  value={trip.vehicleRequirements}
+                />
+              ) : null}
+              {trip.instructions?.trim() ? (
+                <InfoRow
+                  icon="alert"
+                  label="Instructions"
+                  value={trip.instructions}
+                  last
+                />
+              ) : null}
+            </View>
 
             <Button
               label="Add to Phone Calendar"
@@ -664,7 +664,8 @@ export function TripDetailsScreen({navigation, route}: Props) {
                         images: trip.gallery,
                         index,
                       })
-                    }>
+                    }
+                    style={[surfaces.media, styles.galleryThumb]}>
                     <RemoteImage uri={uri} style={styles.galleryImage} />
                   </Pressable>
                 ))}
@@ -672,40 +673,34 @@ export function TripDetailsScreen({navigation, route}: Props) {
             </View>
           ) : null}
 
-          <View style={[styles.infoPanel, {backgroundColor: theme.bg, paddingTop: 0}]}>
-            <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
-              Organising Ranger
-            </Text>
-            <View
-              style={[
-                styles.organizerRow,
-                {borderBottomColor: theme.border},
-              ]}>
-              <Avatar uri={trip.organizer.avatar} size={52} />
-              <View style={styles.organizerCopy}>
-                <Text style={[styles.organizerLabel, {color: theme.textMuted}]}>
-                  {trip.organizer.role || 'Ranger'}
-                </Text>
-                <Text style={[styles.organizerName, {color: theme.text}]}>
-                  {trip.organizer.name}
-                </Text>
+          <View style={[styles.infoPanel, {paddingTop: 0}]}>
+            <View style={[surfaces.glass, styles.module]}>
+              <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
+                Organising Ranger
+              </Text>
+              <View style={styles.organizerRow}>
+                <Avatar uri={trip.organizer.avatar} size={52} />
+                <View style={styles.organizerCopy}>
+                  <Text style={[styles.organizerLabel, {color: theme.textMuted}]}>
+                    {trip.organizer.role || 'Ranger'}
+                  </Text>
+                  <Text style={[styles.organizerName, {color: theme.text}]}>
+                    {trip.organizer.name}
+                  </Text>
+                </View>
+                {trip.organizer.phone ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Call organizer"
+                    onPress={onCallOrganizer}
+                    style={({pressed}) => [
+                      styles.callBtn,
+                      pressed && {opacity: 0.7},
+                    ]}>
+                    <Icon name="phone" size={18} color={theme.text} />
+                  </Pressable>
+                ) : null}
               </View>
-              {trip.organizer.phone ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Call organizer"
-                  onPress={onCallOrganizer}
-                  style={({pressed}) => [
-                    styles.callBtn,
-                    {
-                      borderColor: theme.border,
-                      backgroundColor: theme.bgMuted,
-                    },
-                    pressed && {opacity: 0.7},
-                  ]}>
-                  <Icon name="phone" size={18} color={theme.text} />
-                </Pressable>
-              ) : null}
             </View>
 
             <ConvoySection
@@ -716,11 +711,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
             />
 
             {isPast && reviewInvite?.canReviewTrip ? (
-              <View
-                style={[
-                  styles.reviewInvite,
-                  {borderColor: theme.border, backgroundColor: theme.surface},
-                ]}>
+              <View style={[surfaces.glass, styles.reviewInvite]}>
                 <Text style={[styles.reviewInviteTitle, {color: theme.text}]}>
                   {reviewInvite.myTripReview
                     ? 'Finish your Ranger review'
@@ -748,7 +739,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
             ) : null}
 
             {isPast ? (
-              <View style={styles.reviewsBlock}>
+              <View style={[surfaces.glass, styles.reviewsBlock]}>
                 <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
                   Member reviews
                 </Text>
@@ -791,11 +782,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
               ]}>
               Weather
             </Text>
-            <View
-              style={[
-                styles.weatherCard,
-                {borderColor: theme.border, backgroundColor: theme.surface},
-              ]}>
+            <View style={[surfaces.glass, styles.weatherCard]}>
               {weatherLoading ? (
                 <Text style={[styles.weatherMuted, {color: theme.textMuted}]}>
                   Loading drive-day forecast…
@@ -832,15 +819,8 @@ export function TripDetailsScreen({navigation, route}: Props) {
           </View>
 
           {!eligibility.eligible && !isRegistered && !isPast && !isCancelled ? (
-            <View
-              style={[
-                styles.eligibilityBanner,
-                {
-                  borderColor: theme.border,
-                  backgroundColor: theme.bgMuted,
-                },
-              ]}>
-              <Icon name="alert" size={18} color={theme.text} />
+            <View style={[surfaces.glass, styles.eligibilityBanner]}>
+              <Icon name="alert" size={18} color={colors.orange} />
               <View style={styles.eligibilityCopy}>
                 <Text style={[styles.eligibilityTitle, {color: theme.text}]}>
                   Eligibility restricted
@@ -1037,11 +1017,9 @@ function MembersModal({
       <Pressable style={styles.modalBackdrop} onPress={onClose} />
       <View
         style={[
+          surfaces.sheet,
           styles.membersSheet,
-          {
-            backgroundColor: theme.bg,
-            paddingBottom: Math.max(insets.bottom, spacing.lg),
-          },
+          {paddingBottom: Math.max(insets.bottom, spacing.lg)},
         ]}>
         <View style={[styles.sheetHandle, {backgroundColor: theme.border}]} />
         <View style={styles.sheetHeader}>
@@ -1157,6 +1135,7 @@ const styles = StyleSheet.create({
   chromeBtn: {
     width: 42,
     height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(17,17,16,0.45)',
@@ -1198,10 +1177,11 @@ const styles = StyleSheet.create({
     ...typography.subtitle,
     fontSize: 16,
     lineHeight: 24,
-    marginBottom: spacing.md,
+  },
+  module: {
+    padding: spacing.md,
   },
   weatherCard: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
   },
   weatherKind: {
@@ -1230,9 +1210,6 @@ const styles = StyleSheet.create({
   organizerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingBottom: spacing.lg,
-    marginBottom: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   organizerCopy: {
     flex: 1,
@@ -1249,9 +1226,12 @@ const styles = StyleSheet.create({
   callBtn: {
     width: 44,
     height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
+    borderColor: colors.glassBorder,
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
   infoRow: {
     flexDirection: 'row',
@@ -1303,9 +1283,13 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingRight: spacing.lg,
   },
-  galleryImage: {
+  galleryThumb: {
     width: 148,
     height: 110,
+  },
+  galleryImage: {
+    width: '100%',
+    height: '100%',
   },
   aboutBand: {
     backgroundColor: colors.black,
@@ -1368,8 +1352,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   eligibilityCopy: {
     flex: 1,
@@ -1387,7 +1369,6 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
   },
   reviewInvite: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginTop: spacing.lg,
     marginBottom: spacing.md,
@@ -1401,6 +1382,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   reviewsBlock: {
+    padding: spacing.md,
     marginTop: spacing.lg,
     marginBottom: spacing.md,
   },

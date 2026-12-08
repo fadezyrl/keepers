@@ -50,7 +50,9 @@ export function SkeletonBlock({
           width: width ?? '100%',
           height,
           borderRadius: radius,
-          backgroundColor: theme.dark ? 'rgba(243,240,234,0.12)' : theme.cream,
+          backgroundColor: theme.dark
+            ? 'rgba(255,255,255,0.08)'
+            : theme.cream,
           opacity,
         },
         style,
@@ -86,11 +88,11 @@ export function TripListSkeleton({count = 3}: {count?: number}) {
 export function HeroCarouselSkeleton() {
   return (
     <View style={styles.heroWrap}>
-      <SkeletonBlock height={HERO_HEIGHT} radius={0} />
+      <SkeletonBlock height={HERO_HEIGHT} radius={radii.lg} />
       <View style={styles.heroProgress}>
-        <SkeletonBlock height={3} width={48} radius={0} />
-        <SkeletonBlock height={3} width={48} radius={0} />
-        <SkeletonBlock height={3} width={48} radius={0} />
+        <SkeletonBlock height={3} width={48} radius={radii.pill} />
+        <SkeletonBlock height={3} width={48} radius={radii.pill} />
+        <SkeletonBlock height={3} width={48} radius={radii.pill} />
       </View>
     </View>
   );
@@ -100,7 +102,7 @@ export function HeroCarouselSkeleton() {
 export function HomeFeaturedSkeleton() {
   return (
     <View style={styles.featuredWrap}>
-      <SkeletonBlock height={280} radius={0} />
+      <SkeletonBlock height={280} radius={radii.lg} />
     </View>
   );
 }
@@ -251,12 +253,12 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
   },
   heroWrap: {
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.lg,
   },
   heroProgress: {
     flexDirection: 'row',
     gap: 6,
-    paddingHorizontal: spacing.lg,
     marginTop: spacing.sm,
   },
   featuredWrap: {

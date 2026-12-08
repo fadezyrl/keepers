@@ -2,7 +2,7 @@ import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {BackHeader, EmptyState, MarshallHubSkeleton, Screen} from '../../components';
 import {useCachedUpgradeRequests} from '../../hooks/useCachedQueries';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type UpgradeRequest = {
   id: string;
@@ -37,14 +37,11 @@ export function MarshallUpgradesScreen() {
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
       <Text style={[styles.title, {color: theme.text}]}>Upgrade requests</Text>
-      <Text style={[styles.sub, {color: theme.textMuted}]}>
-        Membership upgrade recommendations you have submitted, with Admin decision status.
-      </Text>
 
       {loading ? <MarshallHubSkeleton /> : null}
 
       {!loading && message ? (
-        <Text style={[styles.sub, {color: theme.textMuted}]}>{message}</Text>
+        <Text style={[styles.error, {color: theme.textMuted}]}>{message}</Text>
       ) : null}
 
       {!loading && !message && items.length === 0 ? (
@@ -62,12 +59,7 @@ export function MarshallUpgradesScreen() {
           item.member_username ||
           'Member';
         return (
-          <View
-            key={item.id}
-            style={[
-              styles.card,
-              {borderColor: theme.border, backgroundColor: theme.surface},
-            ]}>
+          <View key={item.id} style={[surfaces.glass, styles.card]}>
             <Text style={[styles.cardTitle, {color: theme.text}]}>{name}</Text>
             <Text style={[styles.meta, {color: theme.textMuted}]}>
               {(item.from_level_name || '—') + ' → ' + (item.to_level_name || '—')}
@@ -77,7 +69,7 @@ export function MarshallUpgradesScreen() {
                 {item.trip_title}
               </Text>
             ) : null}
-            <Text style={[styles.status, {color: theme.text}]}>
+            <Text style={[styles.status, {color: colors.orange}]}>
               {(item.status || 'pending').toUpperCase()}
             </Text>
           </View>
@@ -89,14 +81,17 @@ export function MarshallUpgradesScreen() {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
-  sub: {
-    ...typography.subtitle,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
+  title: {
+    ...typography.hero,
+    fontSize: 24,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  error: {
+    ...typography.caption,
+    marginBottom: spacing.md,
   },
   card: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },

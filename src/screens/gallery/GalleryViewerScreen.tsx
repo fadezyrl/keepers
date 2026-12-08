@@ -18,7 +18,7 @@ import {
   parentsFor,
   useNestedHardwareBack,
 } from '../../navigation/backNavigation';
-import {colors, spacing, typography} from '../../theme';
+import {colors, spacing, surfaces, typography} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GalleryViewer'>;
 
@@ -39,7 +39,11 @@ export function GalleryViewerScreen({navigation, route}: Props) {
   return (
     <View style={styles.root}>
       <Pressable
-        style={[styles.close, {top: insets.top + spacing.sm}]}
+        style={[
+          surfaces.iconBtn,
+          styles.close,
+          {top: insets.top + spacing.sm},
+        ]}
         onPress={() => goBackSafely(navigation, parentsFor('GalleryViewer'))}>
         <Icon name="close" color={colors.ivory} />
       </Pressable>
@@ -63,9 +67,11 @@ export function GalleryViewerScreen({navigation, route}: Props) {
           </View>
         )}
       />
-      <Text style={styles.counter}>
-        {active + 1} / {images.length}
-      </Text>
+      <View style={[surfaces.glass, styles.counterPill]}>
+        <Text style={styles.counter}>
+          {active + 1} / {images.length}
+        </Text>
+      </View>
     </View>
   );
 }
@@ -81,12 +87,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
     width: 44,
     height: 44,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(17,17,16,0.55)',
-    borderWidth: 1,
-    borderColor: colors.glassBorder,
+    borderRadius: 22,
   },
   slide: {
     width,
@@ -98,11 +99,16 @@ const styles = StyleSheet.create({
     width,
     height: height * 0.7,
   },
-  counter: {
-    ...typography.label,
+  counterPill: {
     position: 'absolute',
     bottom: spacing.xxl,
     alignSelf: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: 999,
+  },
+  counter: {
+    ...typography.label,
     color: colors.ivory,
   },
 });

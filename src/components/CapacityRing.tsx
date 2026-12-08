@@ -24,8 +24,8 @@ export function CapacityRing({
   const circumference = 2 * Math.PI * radius;
   const progress = max > 0 ? Math.min(registered / max, 1) : 0;
   const dark = tone === 'dark';
-  const track = dark ? 'rgba(243,240,234,0.2)' : colors.greige;
-  const fill = dark ? colors.ivory : colors.black;
+  const track = dark ? 'rgba(255,255,255,0.18)' : colors.greige;
+  const fill = dark ? colors.orange : colors.black;
   const label = dark ? colors.ivory : colors.black;
   const value =
     labelMode === 'count' ? String(registered || 0) : `${registered}/${max}`;

@@ -19,7 +19,14 @@ import {
 import {queryKeys, useCacheSession} from '../../cache';
 import {useCachedAcademyLesson} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
-import {colors, spacing, typography, useThemeColors} from '../../theme';
+import {
+  colors,
+  radii,
+  spacing,
+  surfaces,
+  typography,
+  useThemeColors,
+} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AcademyLesson'>;
 
@@ -152,7 +159,7 @@ export function AcademyLessonScreen({navigation, route}: Props) {
       <View style={[styles.body, {paddingBottom: insets.bottom + spacing.xl}]}>
         <BackHeader title="Academy" />
 
-        <Text style={[styles.eyebrow, {color: theme.textMuted}]}>
+        <Text style={[styles.eyebrow, {color: colors.orange}]}>
           Lesson {String(lesson.lessonNumber).padStart(2, '0')} / 10
         </Text>
         <Text style={[styles.title, {color: theme.text}]}>{lesson.title}</Text>
@@ -163,17 +170,13 @@ export function AcademyLessonScreen({navigation, route}: Props) {
         ) : null}
 
         {lesson.illustrationUrl ? (
-          <View
-            style={[
-              styles.illustrationWrap,
-              {borderColor: theme.border, backgroundColor: theme.surface},
-            ]}>
+          <View style={[surfaces.media, styles.illustrationWrap]}>
             <RemoteImage
               uri={academyAssetUrl(lesson.illustrationUrl)}
               style={styles.illustration}
             />
             <Text style={[styles.illustrationCaption, {color: theme.textMuted}]}>
-              Original illustrated page from the official manual
+              Illustrated page
             </Text>
           </View>
         ) : null}
@@ -190,11 +193,7 @@ export function AcademyLessonScreen({navigation, route}: Props) {
         ))}
 
         {(lesson.illustrationNotes || []).length > 0 ? (
-          <View
-            style={[
-              styles.notes,
-              {borderColor: theme.border, backgroundColor: theme.bgMuted},
-            ]}>
+          <View style={[surfaces.glass, styles.notes]}>
             <Text style={[styles.notesTitle, {color: theme.text}]}>
               Illustration notes
             </Text>
@@ -208,26 +207,11 @@ export function AcademyLessonScreen({navigation, route}: Props) {
           </View>
         ) : null}
 
-        <View
-          style={[
-            styles.discussion,
-            {
-              borderColor: theme.dark ? 'rgba(243,240,234,0.25)' : colors.black,
-              backgroundColor: theme.dark ? colors.black : colors.ivory,
-            },
-          ]}>
-          <Text
-            style={[
-              styles.discussionEyebrow,
-              {color: theme.dark ? colors.stone : colors.stone},
-            ]}>
+        <View style={[surfaces.glassPanel, styles.discussion]}>
+          <Text style={[styles.discussionEyebrow, {color: colors.orange}]}>
             WhatsApp discussion
           </Text>
-          <Text
-            style={[
-              styles.discussionBody,
-              {color: theme.dark ? colors.ivory : colors.black},
-            ]}>
+          <Text style={[styles.discussionBody, {color: theme.text}]}>
             {lesson.discussionPrompt}
           </Text>
         </View>
@@ -275,11 +259,7 @@ export function AcademyLessonScreen({navigation, route}: Props) {
                 styles.navDot,
                 {
                   backgroundColor:
-                    item.slug === lesson.slug
-                      ? theme.dark
-                        ? colors.ivory
-                        : colors.black
-                      : theme.bgMuted,
+                    item.slug === lesson.slug ? colors.orange : theme.bgMuted,
                 },
               ]}
             />
@@ -301,18 +281,16 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.hero,
-    fontSize: 30,
-    lineHeight: 36,
+    fontSize: 24,
+    lineHeight: 30,
   },
   subtitle: {
-    ...typography.body,
+    ...typography.caption,
     marginTop: spacing.xs,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   illustrationWrap: {
-    borderWidth: StyleSheet.hairlineWidth,
     marginBottom: spacing.lg,
-    overflow: 'hidden',
   },
   illustration: {
     width: '100%',
@@ -336,7 +314,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   notes: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
@@ -350,7 +327,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   discussion: {
-    borderWidth: 1,
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
@@ -374,5 +350,6 @@ const styles = StyleSheet.create({
   navDot: {
     width: 8,
     height: 8,
+    borderRadius: radii.pill,
   },
 });

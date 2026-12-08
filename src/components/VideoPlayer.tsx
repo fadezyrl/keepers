@@ -9,7 +9,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import Video, {ViewType} from 'react-native-video';
-import {spacing, typography, useThemeColors} from '../theme';
+import {radii, spacing, typography, useThemeColors} from '../theme';
 
 type Props = {
   uri: string;
@@ -151,6 +151,7 @@ const styles = StyleSheet.create({
     aspectRatio: 16 / 9,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.lg,
     marginTop: spacing.sm,
   },
   surface: {
@@ -199,6 +200,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.pill,
     borderColor: 'rgba(255,255,255,0.7)',
   },
   retryLabel: {

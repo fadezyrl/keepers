@@ -16,7 +16,14 @@ import {
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {
+  colors,
+  radii,
+  spacing,
+  surfaces,
+  typography,
+  useThemeColors,
+} from '../../theme';
 import {uploadProfileImage} from '../../utils/mediaUpload';
 import {
   normalizeSocialInput,
@@ -248,8 +255,8 @@ export function EditProfileScreen({navigation}: Props) {
         accessibilityLabel="Change profile photo">
         <View style={styles.avatarWrap}>
           <Avatar uri={avatar} size={96} />
-          <View style={[styles.cameraBadge, {backgroundColor: theme.inverse}]}>
-            <Icon name="camera" size={14} color={theme.onInverse} />
+          <View style={[styles.cameraBadge, {backgroundColor: colors.orange}]}>
+            <Icon name="camera" size={14} color={colors.white} />
           </View>
         </View>
         <Text style={[styles.changePhoto, {color: theme.text}]}>
@@ -258,141 +265,147 @@ export function EditProfileScreen({navigation}: Props) {
       </Pressable>
 
       <Text style={[styles.section, {color: theme.textMuted}]}>Personal</Text>
-      <Input
-        label="First name"
-        value={form.firstName}
-        onChangeText={v => set('firstName', v)}
-        error={errors.firstName}
-      />
-      <Input
-        label="Last name"
-        value={form.lastName}
-        onChangeText={v => set('lastName', v)}
-        error={errors.lastName}
-      />
-      <Input
-        label="Username"
-        autoCapitalize="none"
-        value={form.username}
-        onChangeText={v => set('username', v)}
-        error={errors.username}
-      />
-      <Input
-        label="Email"
-        autoCapitalize="none"
-        keyboardType="email-address"
-        value={form.email}
-        onChangeText={v => set('email', v)}
-        error={errors.email}
-      />
-      <Input
-        label="Phone"
-        keyboardType="phone-pad"
-        value={form.phone}
-        onChangeText={v => set('phone', v)}
-        error={errors.phone}
-      />
-      <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>Gender</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}>
-        {GENDER_OPTIONS.map(option => {
-          const active =
-            form.gender.trim().toLowerCase() === option.toLowerCase();
-          return (
-            <Pressable
-              key={option}
-              onPress={() => set('gender', option)}
-              style={[
-                styles.chip,
-                {
-                  borderColor: theme.border,
-                  backgroundColor: active ? theme.inverse : theme.surface,
-                },
-              ]}>
-              <Text
-                style={[
-                  styles.chipLabel,
-                  {color: active ? theme.onInverse : theme.textMuted},
-                ]}>
-                {option}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>
-        Nationality
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}>
-        {NATIONALITY_OPTIONS.map(option => {
-          const active =
-            option === 'Other'
-              ? nationalityMode === 'other'
-              : nationalityMode === 'preset' &&
-                form.nationality.trim().toLowerCase() === option.toLowerCase();
-          return (
-            <Pressable
-              key={option}
-              onPress={() => {
-                if (option === 'Other') {
-                  setNationalityMode('other');
-                  if (
-                    NATIONALITY_OPTIONS.some(
-                      item =>
-                        item !== 'Other' &&
-                        item.toLowerCase() ===
-                          form.nationality.trim().toLowerCase(),
-                    )
-                  ) {
-                    set('nationality', '');
-                  }
-                  return;
-                }
-                setNationalityMode('preset');
-                set('nationality', option);
-              }}
-              style={[
-                styles.chip,
-                {
-                  borderColor: theme.border,
-                  backgroundColor: active ? theme.inverse : theme.surface,
-                },
-              ]}>
-              <Text
-                style={[
-                  styles.chipLabel,
-                  {color: active ? theme.onInverse : theme.textMuted},
-                ]}>
-                {option}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-      {nationalityMode === 'other' ? (
+      <View style={[surfaces.glassPanel, styles.sectionPanel]}>
         <Input
-          label="Nationality (custom)"
-          value={form.nationality}
-          onChangeText={v => set('nationality', v)}
-          placeholder="Enter nationality"
+          label="First name"
+          value={form.firstName}
+          onChangeText={v => set('firstName', v)}
+          error={errors.firstName}
         />
-      ) : null}
-      <Input
-        label="Emergency contact"
-        value={form.emergencyContact}
-        onChangeText={v => set('emergencyContact', v)}
-      />
+        <Input
+          label="Last name"
+          value={form.lastName}
+          onChangeText={v => set('lastName', v)}
+          error={errors.lastName}
+        />
+        <Input
+          label="Username"
+          autoCapitalize="none"
+          value={form.username}
+          onChangeText={v => set('username', v)}
+          error={errors.username}
+        />
+        <Input
+          label="Email"
+          autoCapitalize="none"
+          keyboardType="email-address"
+          value={form.email}
+          onChangeText={v => set('email', v)}
+          error={errors.email}
+        />
+        <Input
+          label="Phone"
+          keyboardType="phone-pad"
+          value={form.phone}
+          onChangeText={v => set('phone', v)}
+          error={errors.phone}
+        />
+        <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>Gender</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}>
+          {GENDER_OPTIONS.map(option => {
+            const active =
+              form.gender.trim().toLowerCase() === option.toLowerCase();
+            return (
+              <Pressable
+                key={option}
+                onPress={() => set('gender', option)}
+                style={[
+                  styles.chip,
+                  {
+                    borderColor: active ? colors.orange : theme.border,
+                    backgroundColor: active
+                      ? 'rgba(255,107,0,0.18)'
+                      : 'rgba(255,255,255,0.04)',
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.chipLabel,
+                    {color: active ? colors.orange : theme.textMuted},
+                  ]}>
+                  {option}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>
+          Nationality
+        </Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}>
+          {NATIONALITY_OPTIONS.map(option => {
+            const active =
+              option === 'Other'
+                ? nationalityMode === 'other'
+                : nationalityMode === 'preset' &&
+                  form.nationality.trim().toLowerCase() === option.toLowerCase();
+            return (
+              <Pressable
+                key={option}
+                onPress={() => {
+                  if (option === 'Other') {
+                    setNationalityMode('other');
+                    if (
+                      NATIONALITY_OPTIONS.some(
+                        item =>
+                          item !== 'Other' &&
+                          item.toLowerCase() ===
+                            form.nationality.trim().toLowerCase(),
+                      )
+                    ) {
+                      set('nationality', '');
+                    }
+                    return;
+                  }
+                  setNationalityMode('preset');
+                  set('nationality', option);
+                }}
+                style={[
+                  styles.chip,
+                  {
+                    borderColor: active ? colors.orange : theme.border,
+                    backgroundColor: active
+                      ? 'rgba(255,107,0,0.18)'
+                      : 'rgba(255,255,255,0.04)',
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.chipLabel,
+                    {color: active ? colors.orange : theme.textMuted},
+                  ]}>
+                  {option}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {nationalityMode === 'other' ? (
+          <Input
+            label="Nationality (custom)"
+            value={form.nationality}
+            onChangeText={v => set('nationality', v)}
+            placeholder="Enter nationality"
+          />
+        ) : null}
+        <Input
+          label="Emergency contact"
+          value={form.emergencyContact}
+          onChangeText={v => set('emergencyContact', v)}
+        />
+      </View>
 
       <Text style={[styles.section, {color: theme.textMuted}]}>Security</Text>
       <Pressable
         onPress={() => navigation.navigate('ForgotPasswordModal')}
-        style={[styles.linkRow, {borderColor: theme.border}]}>
+        style={[surfaces.glass, styles.linkRow]}>
         <View style={styles.linkLeft}>
           <Icon name="lock" size={16} color={theme.text} />
           <Text style={[styles.linkLabel, {color: theme.text}]}>
@@ -403,91 +416,102 @@ export function EditProfileScreen({navigation}: Props) {
       </Pressable>
 
       <Text style={[styles.section, {color: theme.textMuted}]}>Vehicle</Text>
-      <Pressable
-        onPress={() => !isBusy && setVehicleOpen(true)}
-        disabled={isBusy}
-        accessibilityRole="button"
-        accessibilityLabel="Change car image">
-        <RemoteImage uri={vehicleImage} style={styles.vehicleImage} />
-        <Text style={[styles.changePhoto, {color: theme.text, marginBottom: spacing.md}]}>
-          {uploadingVehicle ? 'Uploading car image…' : 'Change car image'}
-        </Text>
-      </Pressable>
-      <Input
-        label="Manufacturer"
-        value={form.manufacturer}
-        onChangeText={v => set('manufacturer', v)}
-      />
-      <Input
-        label="Model"
-        value={form.model}
-        onChangeText={v => set('model', v)}
-      />
-      <Input
-        label="Year"
-        value={form.year}
-        onChangeText={v => set('year', v)}
-      />
-      <Input label="VIN" value={form.vin} onChangeText={v => set('vin', v)} />
+      <View style={[surfaces.glassPanel, styles.sectionPanel]}>
+        <Pressable
+          onPress={() => !isBusy && setVehicleOpen(true)}
+          disabled={isBusy}
+          accessibilityRole="button"
+          accessibilityLabel="Change car image">
+          <RemoteImage
+            uri={vehicleImage}
+            style={[surfaces.media, styles.vehicleImage]}
+          />
+          <Text
+            style={[
+              styles.changePhoto,
+              {color: theme.text, marginBottom: spacing.md},
+            ]}>
+            {uploadingVehicle ? 'Uploading car image…' : 'Change car image'}
+          </Text>
+        </Pressable>
+        <Input
+          label="Manufacturer"
+          value={form.manufacturer}
+          onChangeText={v => set('manufacturer', v)}
+        />
+        <Input
+          label="Model"
+          value={form.model}
+          onChangeText={v => set('model', v)}
+        />
+        <Input
+          label="Year"
+          value={form.year}
+          onChangeText={v => set('year', v)}
+        />
+        <Input label="VIN" value={form.vin} onChangeText={v => set('vin', v)} />
+      </View>
 
       <Text style={[styles.section, {color: theme.textMuted}]}>Social</Text>
-      <Text style={[styles.socialHint, {color: theme.textMuted}]}>
-        Use a profile URL or @handle. Empty fields are cleared on save.
-      </Text>
-      <Input
-        label="Facebook"
-        value={form.facebook}
-        onChangeText={v => {
-          set('facebook', v);
-          if (errors.facebook) {
-            setErrors(prev => {
-              const next = {...prev};
-              delete next.facebook;
-              return next;
-            });
-          }
-        }}
-        icon="facebook"
-        autoCapitalize="none"
-        placeholder="facebook.com/you or name"
-        error={errors.facebook}
-      />
-      <Input
-        label="Instagram"
-        value={form.instagram}
-        onChangeText={v => {
-          set('instagram', v);
-          if (errors.instagram) {
-            setErrors(prev => {
-              const next = {...prev};
-              delete next.instagram;
-              return next;
-            });
-          }
-        }}
-        icon="instagram"
-        autoCapitalize="none"
-        placeholder="@handle or Instagram URL"
-        error={errors.instagram}
-      />
-      <Input
-        label="TikTok"
-        value={form.tiktok}
-        onChangeText={v => {
-          set('tiktok', v);
-          if (errors.tiktok) {
-            setErrors(prev => {
-              const next = {...prev};
-              delete next.tiktok;
-              return next;
-            });
-          }
-        }}
-        icon="tiktok"
-        autoCapitalize="none"
-        placeholder="@handle or TikTok URL"
-        error={errors.tiktok}
-      />
+      <View style={[surfaces.glassPanel, styles.sectionPanel]}>
+        <Text style={[styles.socialHint, {color: theme.textMuted}]}>
+          Use a profile URL or @handle. Empty fields are cleared on save.
+        </Text>
+        <Input
+          label="Facebook"
+          value={form.facebook}
+          onChangeText={v => {
+            set('facebook', v);
+            if (errors.facebook) {
+              setErrors(prev => {
+                const next = {...prev};
+                delete next.facebook;
+                return next;
+              });
+            }
+          }}
+          icon="facebook"
+          autoCapitalize="none"
+          placeholder="facebook.com/you or name"
+          error={errors.facebook}
+        />
+        <Input
+          label="Instagram"
+          value={form.instagram}
+          onChangeText={v => {
+            set('instagram', v);
+            if (errors.instagram) {
+              setErrors(prev => {
+                const next = {...prev};
+                delete next.instagram;
+                return next;
+              });
+            }
+          }}
+          icon="instagram"
+          autoCapitalize="none"
+          placeholder="@handle or Instagram URL"
+          error={errors.instagram}
+        />
+        <Input
+          label="TikTok"
+          value={form.tiktok}
+          onChangeText={v => {
+            set('tiktok', v);
+            if (errors.tiktok) {
+              setErrors(prev => {
+                const next = {...prev};
+                delete next.tiktok;
+                return next;
+              });
+            }
+          }}
+          icon="tiktok"
+          autoCapitalize="none"
+          placeholder="@handle or TikTok URL"
+          error={errors.tiktok}
+        />
+      </View>
 
       <View style={styles.actions}>
         <Button label="Save changes" onPress={onSave} loading={saving} />
@@ -524,7 +548,12 @@ export function EditProfileScreen({navigation}: Props) {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, marginTop: spacing.xs, marginBottom: spacing.md},
+  title: {
+    ...typography.hero,
+    fontSize: 28,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
+  },
   avatarBlock: {
     alignItems: 'center',
     marginBottom: spacing.lg,
@@ -539,6 +568,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: 28,
     height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -550,6 +580,9 @@ const styles = StyleSheet.create({
     ...typography.section,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
+  },
+  sectionPanel: {
+    padding: spacing.md,
   },
   fieldLabel: {
     ...typography.label,
@@ -563,6 +596,7 @@ const styles = StyleSheet.create({
   },
   chip: {
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
@@ -575,7 +609,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,

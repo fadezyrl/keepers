@@ -11,7 +11,7 @@ import {
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {fetchReadinessRequirements} from '../api/keepersApi';
 import {VehicleReadinessRequirement} from '../types';
-import {colors, spacing, typography, useThemeColors} from '../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../theme';
 import {Button} from './Button';
 import {Icon} from './Icon';
 
@@ -98,12 +98,9 @@ export function VehicleReadinessSheet({
       />
       <View
         style={[
+          surfaces.sheet,
           styles.sheet,
-          {
-            backgroundColor: theme.bg,
-            borderColor: theme.border,
-            paddingBottom: Math.max(insets.bottom, spacing.md),
-          },
+          {paddingBottom: Math.max(insets.bottom, spacing.md)},
         ]}>
         <View style={[styles.handle, {backgroundColor: theme.border}]} />
         <View style={styles.header}>
@@ -112,11 +109,10 @@ export function VehicleReadinessSheet({
               Before you join
             </Text>
             <Text style={[styles.title, {color: theme.text}]}>
-              Select Available Requirements
+              Vehicle readiness
             </Text>
             <Text style={[styles.subtitle, {color: theme.textMuted}]}>
-              Optional. Confirm which vehicle and readiness items you have
-              available — selecting none still lets you join.
+              Optional — selecting none still lets you join.
             </Text>
           </View>
           <Pressable
@@ -159,22 +155,25 @@ export function VehicleReadinessSheet({
                   onPress={() => toggle(item.id)}
                   disabled={submitting}
                   style={[
+                    surfaces.glass,
                     styles.row,
-                    {
-                      borderColor: checked ? colors.black : theme.border,
-                      backgroundColor: checked ? colors.cream : theme.surface,
+                    checked && {
+                      borderColor: colors.orange,
+                      backgroundColor: 'rgba(255,107,0,0.16)',
                     },
                   ]}>
                   <View
                     style={[
                       styles.checkbox,
                       {
-                        borderColor: checked ? colors.black : theme.border,
-                        backgroundColor: checked ? colors.black : colors.white,
+                        borderColor: checked ? colors.orange : theme.border,
+                        backgroundColor: checked
+                          ? colors.orange
+                          : 'rgba(255,255,255,0.06)',
                       },
                     ]}>
                     {checked ? (
-                      <Icon name="check" color={colors.ivory} size={14} />
+                      <Icon name="check" color={colors.white} size={14} />
                     ) : null}
                   </View>
                   <Text style={[styles.rowLabel, {color: theme.text}]}>
@@ -217,16 +216,13 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     maxHeight: '88%',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: spacing.sm,
   },
   handle: {
     alignSelf: 'center',
     width: 42,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 999,
     marginBottom: spacing.sm,
   },
   header: {
@@ -245,7 +241,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.title,
-    fontSize: 22,
+    fontSize: 20,
     marginTop: spacing.xs,
   },
   subtitle: {
@@ -263,8 +259,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
   },
@@ -272,7 +266,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 6,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -19,33 +19,32 @@ export function SectionHeader({
 }: SectionHeaderProps) {
   const theme = useThemeColors();
   const dark = tone === 'dark';
-  const rule = dark ? 'rgba(243,240,234,0.2)' : theme.border;
 
   return (
     <View style={styles.wrap}>
-      <View style={[styles.rule, {backgroundColor: rule}]} />
       <View style={styles.row}>
+        <View style={styles.accent} />
         <View style={styles.textCol}>
           <Text
             style={[
               styles.title,
-              {color: dark ? colors.greige : theme.textMuted},
+              {color: dark ? colors.ivory : theme.text},
             ]}>
             {title}
           </Text>
           {subtitle ? (
-            <Text style={[styles.subtitle, dark && styles.subtitleDark]}>
+            <Text
+              style={[
+                styles.subtitle,
+                {color: dark ? colors.greige : theme.textMuted},
+              ]}>
               {subtitle}
             </Text>
           ) : null}
         </View>
         {actionLabel && onAction ? (
           <Pressable onPress={onAction} hitSlop={8}>
-            <Text
-              style={[
-                styles.action,
-                {color: dark ? colors.ivory : theme.text},
-              ]}>
+            <Text style={[styles.action, {color: theme.accent}]}>
               {actionLabel}
             </Text>
           </Pressable>
@@ -58,32 +57,37 @@ export function SectionHeader({
 const styles = StyleSheet.create({
   wrap: {
     marginBottom: spacing.md,
-    marginTop: spacing.xl,
-  },
-  rule: {
-    height: StyleSheet.hairlineWidth,
-    marginBottom: spacing.md,
+    marginTop: spacing.lg,
   },
   row: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  accent: {
+    width: 3,
+    alignSelf: 'stretch',
+    minHeight: 18,
+    borderRadius: 999,
+    backgroundColor: colors.orange,
   },
   textCol: {
     flex: 1,
-    paddingRight: spacing.md,
+    paddingRight: spacing.sm,
   },
   title: {
     ...typography.section,
+    letterSpacing: 1.2,
   },
   subtitle: {
     ...typography.caption,
-    marginTop: 6,
-  },
-  subtitleDark: {
-    color: colors.textMutedOnDark,
+    marginTop: 4,
   },
   action: {
     ...typography.label,
+    letterSpacing: 0.8,
+    textTransform: 'none',
+    fontSize: 12,
   },
 });

@@ -21,8 +21,13 @@ export const STORAGE_KEYS = {
   accessToken: '@keepers/access_token',
   refreshToken: '@keepers/refresh_token',
   theme: '@keepers/theme',
+  /** One-time brand default migration marker (Vision 2030 dark). */
+  themeBrandVersion: '@keepers/theme_brand_v',
   cacheUserId: '@keepers/cache_user_id',
   queryCachePrefix: '@keepers/rq/',
   /** Last successful sign-in email — prefilled after logout. */
   lastLoginEmail: '@keepers/last_login_email',
 } as const;
+
+/** Bump when product default appearance must reset once for all installs. */
+export const THEME_BRAND_VERSION = 'keepers-vision-2030-dark';

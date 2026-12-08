@@ -20,7 +20,13 @@ import {
 import {useApp} from '../../context/AppContext';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {AuthStackParamList} from '../../navigation/types';
-import {colors, spacing, typography, useThemeColors} from '../../theme';
+import {
+  colors,
+  spacing,
+  surfaces,
+  typography,
+  useThemeColors,
+} from '../../theme';
 import {FieldErrors, validateSignup} from '../../utils/validation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Signup'>;
@@ -274,14 +280,14 @@ export function SignupScreen({navigation}: Props) {
         accessibilityLabel="Your Level"
         onPress={() => setLevelPickerOpen(true)}
         style={[
+          surfaces.glass,
           styles.levelField,
           {
             borderColor: errors.membershipLevelCode
               ? theme.dark
                 ? '#F97066'
                 : '#B42318'
-              : theme.border,
-            backgroundColor: theme.surface,
+              : colors.glassBorder,
           },
         ]}>
         <Text
@@ -314,10 +320,7 @@ export function SignupScreen({navigation}: Props) {
           style={styles.modalBackdrop}
           onPress={() => setLevelPickerOpen(false)}>
           <Pressable
-            style={[
-              styles.modalSheet,
-              {backgroundColor: theme.surface, borderColor: theme.border},
-            ]}
+            style={[surfaces.sheet, styles.modalSheet]}
             onPress={e => e.stopPropagation()}>
             <Text style={[styles.modalTitle, {color: theme.text}]}>
               Your Level
@@ -339,27 +342,24 @@ export function SignupScreen({navigation}: Props) {
                       setLevelPickerOpen(false);
                     }}
                     style={[
+                      surfaces.glass,
                       styles.modalRow,
-                      {
-                        borderColor: theme.border,
-                        backgroundColor: active
-                          ? theme.dark
-                            ? colors.black
-                            : colors.black
-                          : theme.bgMuted,
+                      active && {
+                        borderColor: colors.orange,
+                        backgroundColor: 'rgba(255,107,0,0.18)',
                       },
                     ]}>
                     <Text
                       style={[
                         styles.modalRowLabel,
                         {
-                          color: active ? colors.ivory : theme.text,
+                          color: active ? colors.orange : theme.text,
                         },
                       ]}>
                       {option.label}
                     </Text>
                     {active ? (
-                      <Icon name="check" size={16} color={colors.ivory} />
+                      <Icon name="check" size={16} color={colors.orange} />
                     ) : null}
                   </Pressable>
                 );
@@ -514,7 +514,6 @@ const styles = StyleSheet.create({
   },
   levelField: {
     minHeight: 48,
-    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -537,7 +536,6 @@ const styles = StyleSheet.create({
   },
   modalSheet: {
     maxHeight: '78%',
-    borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     paddingBottom: spacing.xl,
@@ -554,7 +552,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   modalRow: {
-    borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.xs,

@@ -23,7 +23,7 @@ import {
 } from '../../api/keepersApi';
 import {useCachedAcademyManual} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
-import {colors, spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'AcademyHub'>;
 
@@ -124,27 +124,19 @@ export function AcademyHubScreen({navigation}: Props) {
 
         <View style={styles.heroCopy}>
           <Text style={[styles.eyebrow, {color: theme.textMuted}]}>
-            {manual.brandName || 'Keepers Adventure Academy'}
-          </Text>
-          <Text style={[styles.tagline, {color: theme.text}]}>
-            {manual.tagline || 'Learn together. Explore together.'}
+            Academy
           </Text>
           <Text style={[styles.manualTitle, {color: theme.text}]}>
-            {manual.title} – {manual.volumeLabel || 'Vol. 01'}
+            {manual.title}
           </Text>
-          {manual.subtitle ? (
-            <Text style={[styles.subtitle, {color: theme.textMuted}]}>
-              {manual.subtitle}
-            </Text>
-          ) : null}
+          <Text style={[styles.subtitle, {color: theme.textMuted}]}>
+            {manual.volumeLabel || 'Vol. 01'}
+            {manual.tagline ? ` · ${manual.tagline}` : ''}
+          </Text>
         </View>
 
         {manual.coverImageUrl ? (
-          <View
-            style={[
-              styles.coverWrap,
-              {borderColor: theme.border, backgroundColor: theme.surface},
-            ]}>
+          <View style={[surfaces.media, styles.coverWrap]}>
             <RemoteImage
               uri={academyAssetUrl(manual.coverImageUrl)}
               style={styles.coverImage}
@@ -152,22 +144,18 @@ export function AcademyHubScreen({navigation}: Props) {
           </View>
         ) : null}
 
-        <View
-          style={[
-            styles.progressCard,
-            {backgroundColor: theme.surface, borderColor: theme.border},
-          ]}>
+        <View style={[surfaces.glassPanel, styles.progressCard]}>
           <View style={styles.progressHeader}>
             <Text style={[styles.progressLabel, {color: theme.textMuted}]}>
-              Learning progress
+              Progress
             </Text>
-            <Text style={[styles.statusText, {color: theme.textMuted}]}>
+            <Text style={[styles.statusText, {color: colors.orange}]}>
               {statusLabel(progress?.overallStatus || 'not_started')}
             </Text>
           </View>
           <Text style={[styles.progressStats, {color: theme.text}]}>
             {progress?.completedLessons ?? 0} of {progress?.totalLessons ?? 10}{' '}
-            lessons complete
+            lessons
           </Text>
           <View style={[styles.track, {backgroundColor: theme.bgMuted}]}>
             <View
@@ -175,7 +163,7 @@ export function AcademyHubScreen({navigation}: Props) {
                 styles.fill,
                 {
                   width: `${progress?.percentComplete ?? 0}%`,
-                  backgroundColor: theme.dark ? colors.ivory : colors.black,
+                  backgroundColor: colors.orange,
                 },
               ]}
             />
@@ -203,11 +191,7 @@ export function AcademyHubScreen({navigation}: Props) {
           />
         </View>
 
-        <View
-          style={[
-            styles.disclaimer,
-            {borderColor: theme.border, backgroundColor: theme.bgMuted},
-          ]}>
+        <View style={[surfaces.glass, styles.disclaimer]}>
           <Text style={[styles.disclaimerTitle, {color: theme.text}]}>
             Important
           </Text>
@@ -226,7 +210,7 @@ export function AcademyHubScreen({navigation}: Props) {
           ) : null}
         </View>
 
-        <Text style={[styles.sectionHeading, {color: theme.text}]}>
+        <Text style={[styles.sectionHeading, {color: theme.textMuted}]}>
           Lessons
         </Text>
         <View style={styles.lessonList}>
@@ -243,14 +227,12 @@ export function AcademyHubScreen({navigation}: Props) {
                 })
               }
               style={({pressed}) => [
+                surfaces.glass,
                 styles.lessonRow,
-                {
-                  borderColor: theme.border,
-                  backgroundColor: pressed ? theme.bgMuted : theme.surface,
-                },
+                {opacity: pressed ? 0.88 : 1},
               ]}>
               <View style={styles.lessonIndex}>
-                <Text style={[styles.lessonNumber, {color: theme.textMuted}]}>
+                <Text style={[styles.lessonNumber, {color: colors.orange}]}>
                   {String(lesson.lessonNumber).padStart(2, '0')}
                 </Text>
               </View>
@@ -260,13 +242,22 @@ export function AcademyHubScreen({navigation}: Props) {
                 </Text>
                 {lesson.subtitle ? (
                   <Text
-                    numberOfLines={2}
+                    numberOfLines={1}
                     style={[styles.lessonSubtitle, {color: theme.textMuted}]}>
                     {lesson.subtitle}
                   </Text>
                 ) : null}
               </View>
-              <Text style={[styles.statusText, {color: theme.textMuted}]}>
+              <Text
+                style={[
+                  styles.statusText,
+                  {
+                    color:
+                      lesson.status === 'completed'
+                        ? colors.orange
+                        : theme.textMuted,
+                  },
+                ]}>
                 {statusLabel(lesson.status)}
               </Text>
             </Pressable>
@@ -275,16 +266,13 @@ export function AcademyHubScreen({navigation}: Props) {
 
         {manual.checklist?.title ? (
           <View style={styles.checklist}>
-            <Text style={[styles.sectionHeading, {color: theme.text}]}>
+            <Text style={[styles.sectionHeading, {color: theme.textMuted}]}>
               {manual.checklist.title}
             </Text>
             {(manual.checklist.items || []).map(item => (
               <View
                 key={item.heading}
-                style={[
-                  styles.checklistItem,
-                  {borderColor: theme.border, backgroundColor: theme.surface},
-                ]}>
+                style={[surfaces.glass, styles.checklistItem]}>
                 <Text style={[styles.checklistHeading, {color: theme.text}]}>
                   {item.heading}
                 </Text>
@@ -311,30 +299,22 @@ const styles = StyleSheet.create({
   },
   heroCopy: {
     marginTop: spacing.sm,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   eyebrow: {
     ...typography.label,
-    marginBottom: spacing.sm,
-  },
-  tagline: {
-    ...typography.hero,
-    fontSize: 28,
-    lineHeight: 34,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
   manualTitle: {
-    ...typography.title,
-    fontSize: 18,
+    ...typography.hero,
+    fontSize: 24,
     letterSpacing: 0.2,
   },
   subtitle: {
-    ...typography.body,
+    ...typography.caption,
     marginTop: spacing.xs,
   },
   coverWrap: {
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
     marginBottom: spacing.lg,
   },
   coverImage: {
@@ -342,7 +322,6 @@ const styles = StyleSheet.create({
     aspectRatio: 1190 / 1684,
   },
   progressCard: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -367,17 +346,18 @@ const styles = StyleSheet.create({
   track: {
     height: 4,
     width: '100%',
+    borderRadius: 999,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
+    borderRadius: 999,
   },
   actions: {
     gap: spacing.sm,
     marginBottom: spacing.lg,
   },
   disclaimer: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.xl,
   },
@@ -393,15 +373,14 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   sectionHeading: {
-    ...typography.title,
-    marginBottom: spacing.md,
+    ...typography.label,
+    marginBottom: spacing.sm,
   },
   lessonList: {
     gap: spacing.sm,
     marginBottom: spacing.xl,
   },
   lessonRow: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -428,7 +407,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   checklistItem: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },

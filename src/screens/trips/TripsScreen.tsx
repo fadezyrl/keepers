@@ -36,7 +36,7 @@ import {
   usePrefetchCalendarMonth,
 } from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
-import {colors, spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {MemberTripHistoryItem, Trip, TripsTab} from '../../types';
 import {
   addMonths,
@@ -92,7 +92,11 @@ function TripCard({
 
   return (
     <Pressable
-      style={({pressed}) => [styles.listing, pressed && styles.listingPressed]}
+      style={({pressed}) => [
+        surfaces.media,
+        styles.listing,
+        pressed && styles.listingPressed,
+      ]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${trip.title}. ${when}. ${location}. ${statusText}. ${formatCapacity(trip)}, ${formatSpotsLeft(trip)}.`}>
@@ -131,9 +135,15 @@ function TripCard({
               {location}
             </Text>
           ) : null}
-          <Text style={styles.ctaHint}>
-            {past ? 'View memories' : joinable ? 'View details · Join' : 'View details'}
-          </Text>
+          <View style={styles.ctaPill}>
+            <Text style={styles.ctaPillLabel}>
+              {past
+                ? 'View memories'
+                : joinable
+                  ? 'View details · Join'
+                  : 'View details'}
+            </Text>
+          </View>
         </View>
       </View>
     </Pressable>
@@ -156,12 +166,9 @@ function HistoryCard({
       accessibilityRole="button"
       accessibilityLabel={`${item.title}. ${label}.`}
       style={({pressed}) => [
+        surfaces.glass,
         styles.historyCard,
-        {
-          borderColor: theme.border,
-          backgroundColor: theme.surface,
-          opacity: pressed ? 0.92 : 1,
-        },
+        {opacity: pressed ? 0.92 : 1},
       ]}>
       {item.coverImage ? (
         <RemoteImage uri={item.coverImage} style={styles.historyCover} />
@@ -600,23 +607,12 @@ export function TripsScreen() {
       <BackHeader />
       <View style={styles.content}>
         <Text style={[styles.pageTitle, {color: theme.text}]}>Adventures</Text>
-        <Text style={[styles.pageSub, {color: theme.textMuted}]}>
-          {tab === 'calendar'
-            ? 'Club schedule — see what’s happening on any day.'
-            : tab === 'mine'
-              ? 'Track the adventures you’ve joined.'
-              : 'Discover upcoming Keepers drives.'}
-        </Text>
 
         <FilterChips value={tab} onChange={setTab} />
 
         {tab !== 'calendar' ? (
-          <View
-            style={[
-              styles.search,
-              {borderColor: theme.border, backgroundColor: theme.surface},
-            ]}>
-            <Icon name="search" size={16} color={theme.textMuted} />
+          <View style={[surfaces.glass, styles.search]}>
+            <Icon name="search" size={16} color={theme.text} />
             <TextInput
               value={query}
               onChangeText={setQuery}
@@ -631,7 +627,7 @@ export function TripsScreen() {
                 onPress={() => setQuery('')}
                 hitSlop={10}
                 accessibilityLabel="Clear search">
-                <Icon name="close" size={14} color={theme.textMuted} />
+                <Icon name="close" size={14} color={theme.text} />
               </Pressable>
             ) : null}
           </View>
@@ -701,7 +697,7 @@ export function TripsScreen() {
         {showManageDrives ? (
           <Pressable
             onPress={() => navigation.navigate('MarshallHub')}
-            style={[styles.manageRow, {borderColor: theme.border}]}>
+            style={[surfaces.glass, styles.manageRow]}>
             <View style={{flex: 1}}>
               <Text style={[styles.manageTitle, {color: theme.text}]}>
                 Manage My Drives
@@ -712,7 +708,7 @@ export function TripsScreen() {
                   : 'Create and manage your club drives'}
               </Text>
             </View>
-            <Icon name="chevron-right" size={16} color={theme.textMuted} />
+            <Icon name="chevron-right" size={16} color={colors.orange} />
           </Pressable>
         ) : null}
 
@@ -743,7 +739,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
     minHeight: 48,
     paddingHorizontal: spacing.md,
     marginBottom: spacing.sm,
@@ -782,7 +777,6 @@ const styles = StyleSheet.create({
   manageRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     marginBottom: spacing.md,
@@ -808,7 +802,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   listing: {
-    backgroundColor: colors.black,
+    marginHorizontal: spacing.lg,
   },
   listingPressed: {
     opacity: 0.92,
@@ -855,12 +849,18 @@ const styles = StyleSheet.create({
     color: colors.greige,
     marginTop: 4,
   },
-  ctaHint: {
-    ...typography.label,
-    color: colors.ivory,
-    marginTop: spacing.sm,
-    letterSpacing: 1.4,
-    fontSize: 10,
+  ctaPill: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.md,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: colors.orange,
+  },
+  ctaPillLabel: {
+    ...typography.button,
+    color: colors.white,
+    fontSize: 13,
   },
   myWrap: {
     gap: spacing.lg,
@@ -878,7 +878,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   historyCard: {
-    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
   historyCover: {

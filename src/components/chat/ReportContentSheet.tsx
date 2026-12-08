@@ -14,7 +14,7 @@ import {
   ReportReason,
 } from '../../chat/moderationConstants';
 import {Button} from '../Button';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Props = {
   visible: boolean;
@@ -57,12 +57,9 @@ export function ReportContentSheet({
       <Pressable style={styles.backdrop} onPress={busy ? undefined : onClose} />
       <View
         style={[
+          surfaces.sheet,
           styles.sheet,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-            paddingBottom: Math.max(insets.bottom, spacing.md),
-          },
+          {paddingBottom: Math.max(insets.bottom, spacing.md)},
         ]}>
         <Text style={[styles.title, {color: theme.text}]}>{title}</Text>
         {subtitle ? (
@@ -81,11 +78,9 @@ export function ReportContentSheet({
                 disabled={busy}
                 onPress={() => setReason(option.value)}
                 style={[
+                  surfaces.glass,
                   styles.reasonRow,
-                  {
-                    borderColor: selected ? theme.text : theme.border,
-                    backgroundColor: selected ? theme.bgMuted : theme.bg,
-                  },
+                  selected && styles.reasonSelected,
                 ]}>
                 <Text style={[styles.reasonLabel, {color: theme.text}]}>
                   {option.label}
@@ -144,9 +139,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
   sheet: {
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    borderTopWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.lg,
     maxHeight: '78%',
@@ -167,10 +159,12 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   reasonRow: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
+  },
+  reasonSelected: {
+    borderColor: colors.orange,
+    backgroundColor: 'rgba(255,107,0,0.12)',
   },
   reasonLabel: {
     ...typography.label,
@@ -183,7 +177,7 @@ const styles = StyleSheet.create({
   detailsInput: {
     minHeight: 88,
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     textAlignVertical: 'top',

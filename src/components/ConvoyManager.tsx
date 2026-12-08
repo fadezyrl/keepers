@@ -15,7 +15,7 @@ import {
 import {Avatar} from './Avatar';
 import {Button} from './Button';
 import {ConvoySection} from './ConvoySection';
-import {spacing, typography, useThemeColors} from '../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../theme';
 import {
   ConvoyMember,
   TripConvoy,
@@ -209,7 +209,7 @@ export function ConvoyManager({
       </Text>
 
       {convoy?.leader ? (
-        <View style={[styles.roleCard, {borderColor: theme.border}]}>
+        <View style={[surfaces.glass, styles.roleCard]}>
           <Text style={[styles.roleTag, {color: theme.textMuted}]}>Leader</Text>
           <View style={styles.memberRow}>
             <Avatar uri={convoy.leader.member.avatar || ''} size={40} />
@@ -220,7 +220,7 @@ export function ConvoyManager({
         </View>
       ) : null}
 
-      <View style={[styles.roleCard, {borderColor: theme.border}]}>
+      <View style={[surfaces.glass, styles.roleCard]}>
         <View style={styles.supportHeader}>
           <Text style={[styles.roleTag, {color: theme.textMuted}]}>Support</Text>
           <Pressable onPress={() => setPickerOpen(true)} hitSlop={8}>
@@ -279,11 +279,9 @@ export function ConvoyManager({
             <View
               key={id}
               style={[
+                surfaces.glass,
                 styles.driverRow,
-                {
-                  borderColor: theme.border,
-                  backgroundColor: isDragging ? theme.bgMuted : theme.surface,
-                },
+                isDragging && {borderColor: theme.accent},
               ]}>
               <Pressable
                 accessibilityLabel={`Drag handle for ${member.name}`}
@@ -356,7 +354,7 @@ export function ConvoyManager({
       <Modal visible={pickerOpen} transparent animationType="fade">
         <Pressable style={styles.modalBackdrop} onPress={() => setPickerOpen(false)}>
           <Pressable
-            style={[styles.modalSheet, {backgroundColor: theme.surface}]}
+            style={[surfaces.sheet, styles.modalSheet]}
             onPress={e => e.stopPropagation()}>
             <Text style={[styles.modalTitle, {color: theme.text}]}>
               Assign Support
@@ -372,7 +370,7 @@ export function ConvoyManager({
               (convoy?.supportCandidates || []).map(candidate => (
                 <Pressable
                   key={candidate.id}
-                  style={[styles.candidateRow, {borderColor: theme.border}]}
+                  style={[surfaces.glass, styles.candidateRow]}
                   onPress={() => {
                     const previousSupport = supportId;
                     setSupportId(candidate.id);
@@ -439,8 +437,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   roleCard: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 16,
     padding: spacing.md,
     marginTop: spacing.md,
   },
@@ -476,8 +472,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
     marginTop: spacing.xs,
@@ -514,8 +508,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
     padding: spacing.lg,
     maxHeight: '70%',
   },
@@ -526,8 +518,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 12,
     padding: spacing.sm,
     marginTop: spacing.sm,
   },
@@ -535,6 +525,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(243,240,234,0.35)',
+    backgroundColor: 'rgba(18,18,18,0.55)',
   },
 });

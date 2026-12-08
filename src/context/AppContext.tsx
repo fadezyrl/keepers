@@ -43,7 +43,7 @@ import {
   useCacheSession,
 } from '../cache';
 import {RESET_REDIRECT_URL} from '../config/linking';
-import {STORAGE_KEYS} from '../config/api';
+import {STORAGE_KEYS, THEME_BRAND_VERSION} from '../config/api';
 import {useNetworkStatus} from '../hooks/useNetworkStatus';
 import {
   AppNotification,
@@ -216,7 +216,7 @@ export function AppProvider({children}: {children: React.ReactNode}) {
 
   const [bootstrapped, setBootstrapped] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>('splash');
-  const [displayMode, setDisplayModeState] = useState<DisplayMode>('light');
+  const [displayMode, setDisplayModeState] = useState<DisplayMode>('dark');
   const [user, setUser] = useState<UserProfile>(EMPTY_USER);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [tripsReady, setTripsReady] = useState(false);
@@ -538,12 +538,25 @@ export function AppProvider({children}: {children: React.ReactNode}) {
       return;
     }
     try {
-      const [theme, token] = await Promise.all([
+      const [theme, themeBrand, token] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.theme),
+        AsyncStorage.getItem(STORAGE_KEYS.themeBrandVersion),
         loadStoredAccessToken(),
       ]);
-      if (theme === 'dark' || theme === 'light') {
+
+      // Product default is dark (Keepers Vision 2030). Migrate once so older
+      // installs that still have light from the previous brand default switch over.
+      if (themeBrand !== THEME_BRAND_VERSION) {
+        setDisplayModeState('dark');
+        await AsyncStorage.multiSet([
+          [STORAGE_KEYS.theme, 'dark'],
+          [STORAGE_KEYS.themeBrandVersion, THEME_BRAND_VERSION],
+        ]);
+      } else if (theme === 'dark' || theme === 'light') {
         setDisplayModeState(theme);
+      } else {
+        setDisplayModeState('dark');
+        await AsyncStorage.setItem(STORAGE_KEYS.theme, 'dark');
       }
 
       if (!token) {

@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import {colors, spacing, typography, useThemeColors} from '../theme';
+import {colors, radii, shadows, spacing, typography, useThemeColors} from '../theme';
 import {Trip} from '../types';
 import {Avatar} from './Avatar';
 import {CapacityRing} from './CapacityRing';
@@ -133,11 +133,16 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
     overflow: 'hidden',
     backgroundColor: colors.black,
+    borderRadius: radii.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.12)',
+    ...shadows.card,
   },
   frame: {
     ...StyleSheet.absoluteFill,
+    borderRadius: radii.lg,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(243,240,234,0.22)',
+    borderColor: 'rgba(255,255,255,0.08)',
   },
   gradient: {
     position: 'absolute',
@@ -145,7 +150,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     height: '68%',
-    backgroundColor: 'rgba(17,17,16,0.72)',
+    backgroundColor: 'rgba(18,18,18,0.72)',
   },
   topRow: {
     position: 'absolute',
@@ -179,8 +184,8 @@ const styles = StyleSheet.create({
     color: colors.ivory,
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: '300',
-    letterSpacing: 0.4,
+    fontWeight: '600',
+    letterSpacing: 0.2,
   },
   metaBlock: {
     marginTop: spacing.sm,

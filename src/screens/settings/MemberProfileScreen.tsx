@@ -35,7 +35,14 @@ import {useApp} from '../../context/AppContext';
 import {useCachedMember} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
 import {ClubMember} from '../../types';
-import {colors, spacing, typography, useThemeColors} from '../../theme';
+import {
+  colors,
+  radii,
+  spacing,
+  surfaces,
+  typography,
+  useThemeColors,
+} from '../../theme';
 import {socialUrl} from '../../utils/social';
 import type {ApiError} from '../../api/client';
 
@@ -548,7 +555,8 @@ function VehicleSection({
     );
   }
 
-  const imageHeight = Math.round(contentWidth / Math.max(aspect, 0.5));
+  const panelWidth = Math.max(0, contentWidth - spacing.md * 2);
+  const imageHeight = Math.round(panelWidth / Math.max(aspect, 0.5));
 
   return (
     <Section title="Car Information" theme={theme}>
@@ -557,7 +565,7 @@ function VehicleSection({
           style={[
             styles.vehicleFrame,
             {
-              width: contentWidth,
+              width: panelWidth,
               height: imageHeight,
               backgroundColor: theme.bgMuted,
               borderColor: theme.border,
@@ -687,9 +695,8 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <View style={styles.section}>
+    <View style={[surfaces.glass, styles.section]}>
       <Text style={[styles.sectionTitle, {color: theme.textMuted}]}>{title}</Text>
-      <View style={[styles.sectionRule, {backgroundColor: theme.border}]} />
       {children}
     </View>
   );
@@ -818,6 +825,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.pill,
   },
   levelText: {
     ...typography.label,
@@ -836,13 +844,12 @@ const styles = StyleSheet.create({
   },
   section: {
     marginTop: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
   },
   sectionTitle: {
     ...typography.section,
-    marginBottom: spacing.sm,
-  },
-  sectionRule: {
-    height: StyleSheet.hairlineWidth,
     marginBottom: spacing.sm,
   },
   sectionHint: {
@@ -929,12 +936,14 @@ const styles = StyleSheet.create({
   vehicleFrame: {
     marginBottom: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
     overflow: 'hidden',
   },
   vehiclePlaceholder: {
     minHeight: 160,
     marginBottom: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,

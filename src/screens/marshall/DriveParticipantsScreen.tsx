@@ -29,7 +29,7 @@ import {invalidateAfterMarshallMutation, useCacheSession} from '../../cache';
 import {useApp} from '../../context/AppContext';
 import {useCachedTrip} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {Participant} from '../../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DriveParticipants'>;
@@ -351,10 +351,7 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
     return (
       <View
         key={`${mode}-${p.registrationId || p.id}`}
-        style={[
-          styles.card,
-          {borderColor: theme.border, backgroundColor: theme.surface},
-        ]}>
+        style={[surfaces.glass, styles.card]}>
         <View style={styles.row}>
           <Avatar uri={p.avatar} size={44} />
           <View style={styles.info}>
@@ -465,9 +462,11 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
     <Screen scroll onRefresh={load}>
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
-      <Text style={[styles.title, {color: theme.text}]}>{trip.title}</Text>
+      <Text style={[styles.title, {color: theme.text}]} numberOfLines={2}>
+        {trip.title}
+      </Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
-        {trip.date} · {trip.registeredCount}/{trip.maxParticipants} confirmed
+        {trip.date} · {trip.registeredCount}/{trip.maxParticipants}
         {trip.pendingCount ? ` · ${trip.pendingCount} pending` : ''}
       </Text>
 
@@ -483,7 +482,9 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
       ) : null}
 
       <View style={styles.block}>
-        <Text style={[styles.sectionTitle, {color: theme.text}]}>Convoy</Text>
+        <Text style={[styles.sectionTitle, {color: theme.textMuted}]}>
+          Convoy
+        </Text>
         <ConvoyManager
           tripId={trip.id}
           currentUserId={user.id}
@@ -493,7 +494,7 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
 
       {canReviewRegistrations ? (
         <View style={styles.block}>
-          <Text style={[styles.sectionTitle, {color: theme.text}]}>
+          <Text style={[styles.sectionTitle, {color: theme.textMuted}]}>
             Pending registrations
           </Text>
           {pending.length === 0 ? (
@@ -508,15 +509,11 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
       ) : null}
 
       <View style={styles.block}>
-        <Text style={[styles.sectionTitle, {color: theme.text}]}>
+        <Text style={[styles.sectionTitle, {color: theme.textMuted}]}>
           Confirmed participants
         </Text>
         {canMarkAttendance && confirmed.some(p => p.registrationStatus === 'registered' || !p.registrationStatus) ? (
-          <View
-            style={[
-              styles.bulkBox,
-              {borderColor: theme.border, backgroundColor: theme.surface},
-            ]}>
+          <View style={[surfaces.glass, styles.bulkBox]}>
             <Text style={[styles.meta, {color: theme.textMuted}]}>
               Bulk mark confirmed members
             </Text>
@@ -547,7 +544,7 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
 
       {canReviewRegistrations && rejected.length > 0 ? (
         <View style={styles.block}>
-          <Text style={[styles.sectionTitle, {color: theme.text}]}>
+          <Text style={[styles.sectionTitle, {color: theme.textMuted}]}>
             Rejected
           </Text>
           {rejected.map(p => renderParticipantCard(p, 'rejected'))}
@@ -562,18 +559,13 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
       ) : null}
 
       {canPermanentDelete ? (
-        <View
-          style={[
-            styles.deleteBox,
-            {borderColor: theme.border, backgroundColor: theme.surface},
-          ]}>
+        <View style={[surfaces.glass, styles.deleteBox]}>
           <Text style={[styles.deleteTitle, {color: theme.text}]}>
             Permanent deletion
           </Text>
           <Text style={[styles.deleteBody, {color: theme.textMuted}]}>
-            Permanently removes this drive and its registrations, attendance,
-            ratings and media. Member accounts are not affected. This cannot be
-            undone.
+            Removes this drive, registrations, attendance, ratings and media.
+            Cannot be undone.
           </Text>
           <Button
             label="Delete trip permanently"
@@ -605,20 +597,18 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, fontSize: 26, marginTop: spacing.xs},
+  title: {...typography.hero, fontSize: 22, marginTop: spacing.xs},
   sub: {
-    ...typography.subtitle,
-    marginTop: spacing.sm,
+    ...typography.caption,
+    marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
   block: {marginBottom: spacing.lg},
   sectionTitle: {
-    ...typography.title,
-    fontSize: 16,
+    ...typography.label,
     marginBottom: spacing.sm,
   },
   card: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },
@@ -637,15 +627,12 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   bulkBox: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
     padding: spacing.md,
     marginBottom: spacing.md,
     gap: spacing.xs,
   },
   btn: {flexGrow: 1, minWidth: '30%'},
   deleteBox: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginTop: spacing.xl,
     marginBottom: spacing.xxl,

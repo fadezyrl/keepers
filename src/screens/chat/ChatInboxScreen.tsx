@@ -11,7 +11,7 @@ import {
 import {hydrateInbox, syncInbox} from '../../chat/chatSync';
 import {ChatInboxItem} from '../../chat/types';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ChatInbox'>;
 
@@ -79,9 +79,7 @@ export function ChatInboxScreen({navigation}: Props) {
         <BackHeader />
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Messages</Text>
         <Text style={[styles.title, {color: theme.text}]}>Trip chats</Text>
-        <Text style={[styles.syncHint, {color: theme.textMuted}]}>
-          Loading chats…
-        </Text>
+        <Text style={[styles.syncHint, {color: theme.textMuted}]}>Loading…</Text>
       </Screen>
     );
   }
@@ -121,6 +119,7 @@ export function ChatInboxScreen({navigation}: Props) {
 
       {!showInitialLoading && items.length === 0 ? (
         <EmptyState
+          icon="mail"
           title="No conversations yet"
           message="Join a trip and get confirmed to open group and private Ranger chats."
         />
@@ -135,17 +134,16 @@ export function ChatInboxScreen({navigation}: Props) {
               })
             }
             style={({pressed}) => [
+              surfaces.glass,
               styles.row,
-              {
-                borderColor: theme.border,
-                backgroundColor: theme.surface,
-                opacity: pressed ? 0.88 : 1,
-              },
+              {opacity: pressed ? 0.88 : 1},
             ]}>
             {item.coverImage ? (
-              <RemoteImage uri={item.coverImage} style={styles.cover} />
+              <View style={[surfaces.media, styles.cover]}>
+                <RemoteImage uri={item.coverImage} style={styles.coverImage} />
+              </View>
             ) : (
-              <View style={[styles.cover, {backgroundColor: theme.bgMuted}]} />
+              <View style={[surfaces.media, styles.cover]} />
             )}
             <View style={styles.meta}>
               <View style={styles.topLine}>
@@ -153,8 +151,8 @@ export function ChatInboxScreen({navigation}: Props) {
                   {item.tripTitle}
                 </Text>
                 {item.unreadCount > 0 ? (
-                  <View style={[styles.badge, {backgroundColor: theme.text}]}>
-                    <Text style={[styles.badgeText, {color: theme.bg}]}>
+                  <View style={[styles.badge, {backgroundColor: colors.orange}]}>
+                    <Text style={[styles.badgeText, {color: colors.white}]}>
                       {item.unreadCount > 99 ? '99+' : item.unreadCount}
                     </Text>
                   </View>
@@ -174,16 +172,16 @@ export function ChatInboxScreen({navigation}: Props) {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label, marginTop: spacing.md},
-  title: {...typography.hero, fontSize: 28, marginBottom: spacing.lg},
+  title: {...typography.hero, fontSize: 24, marginBottom: spacing.md},
   syncHint: {...typography.caption, marginBottom: spacing.sm},
   row: {
     flexDirection: 'row',
     gap: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },
-  cover: {width: 56, height: 56},
+  cover: {width: 56, height: 56, borderRadius: 12},
+  coverImage: {width: '100%', height: '100%'},
   meta: {flex: 1, justifyContent: 'center'},
   topLine: {
     flexDirection: 'row',
@@ -198,6 +196,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     alignItems: 'center',
+    borderRadius: 999,
   },
   badgeText: {...typography.label, fontSize: 10},
 });

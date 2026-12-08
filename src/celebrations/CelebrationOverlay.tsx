@@ -250,6 +250,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 340,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 20,
     paddingVertical: spacing.xxl,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
@@ -272,6 +273,7 @@ const styles = StyleSheet.create({
   },
   revealCard: {
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
     padding: spacing.lg,
   },
   headline: {
@@ -304,6 +306,7 @@ const styles = StyleSheet.create({
   },
   badge: {
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
     padding: spacing.md,
     flexDirection: 'row',
     gap: spacing.md,

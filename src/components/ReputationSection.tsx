@@ -1,6 +1,6 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {spacing, typography, useThemeColors} from '../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../theme';
 
 export type ReputationPillar = {
   code: string;
@@ -54,7 +54,7 @@ function Meter({
       <View
         style={[
           styles.meterFill,
-          {width: `${pct}%`, backgroundColor: theme.text},
+          {width: `${pct}%`, backgroundColor: colors.orange},
         ]}
       />
     </View>
@@ -80,7 +80,7 @@ function PillarBlock({
       : formatAvg(pillar.average);
 
   return (
-    <View style={styles.pillar}>
+    <View style={[surfaces.glass, styles.pillar]}>
       <Text style={[styles.pillarLabel, {color: theme.textMuted}]}>
         {pillar.label}
       </Text>
@@ -168,9 +168,7 @@ export function ReputationSection({
     <View style={styles.wrap}>
       <Text style={[styles.title, {color: theme.textMuted}]}>{title}</Text>
       <Text style={[styles.hint, {color: theme.textMuted}]}>
-        Driving and respect come from Ranger trip ratings. Punctuality is
-        derived from attendance — excused absences do not count toward completed
-        drives.
+        From Ranger ratings and attendance marks.
       </Text>
       {driving ? (
         <PillarBlock pillar={driving} kind="rated" theme={theme} compact={compact} />
@@ -210,7 +208,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   pillar: {
-    marginBottom: spacing.lg,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
   },
   pillarLabel: {
     ...typography.label,
@@ -227,7 +226,7 @@ const styles = StyleSheet.create({
   },
   pillarValue: {
     ...typography.hero,
-    fontSize: 28,
+    fontSize: 26,
   },
   pillarMeta: {
     ...typography.caption,

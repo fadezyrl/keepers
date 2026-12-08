@@ -13,7 +13,7 @@ import {
 } from '../../components';
 import {fetchBlockedUsers, unblockChatUser} from '../../chat/chatApi';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {radii, spacing, surfaces, typography, useThemeColors} from '../../theme';
 import type {ApiError} from '../../api/client';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BlockedMembers'>;
@@ -85,8 +85,7 @@ export function BlockedMembersScreen({navigation}: Props) {
       }}>
       <BackHeader title="Blocked members" />
       <Text style={[styles.copy, {color: theme.textMuted}]}>
-        Blocked members stay in trips and group chats for everyone else. Only
-        you stop seeing their messages.
+        Only you stop seeing their messages.
       </Text>
 
       {loading && items.length === 0 ? (
@@ -113,9 +112,7 @@ export function BlockedMembersScreen({navigation}: Props) {
       ) : null}
 
       {items.map(item => (
-        <View
-          key={item.id}
-          style={[styles.row, {borderColor: theme.border}]}>
+        <View key={item.id} style={[surfaces.glass, styles.row]}>
           <Pressable
             style={styles.identity}
             onPress={() =>
@@ -137,7 +134,7 @@ export function BlockedMembersScreen({navigation}: Props) {
             disabled={busyId === item.blockedUserId}
             onPress={() => void unblock(item)}
             style={[styles.unblockBtn, {borderColor: theme.border}]}>
-            <Text style={[styles.unblockText, {color: theme.text}]}>
+            <Text style={[styles.unblockText, {color: theme.accent}]}>
               {busyId === item.blockedUserId ? '…' : 'Unblock'}
             </Text>
           </Pressable>
@@ -156,8 +153,6 @@ const styles = StyleSheet.create({
   row: {
     marginHorizontal: spacing.lg,
     marginBottom: spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 14,
     padding: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -174,7 +169,7 @@ const styles = StyleSheet.create({
   sub: {...typography.body, fontSize: 12, marginTop: 2},
   unblockBtn: {
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 999,
+    borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },

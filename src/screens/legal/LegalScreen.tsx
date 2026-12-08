@@ -10,7 +10,14 @@ import {
 } from '../../components';
 import {useCachedDocument} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {
+  colors,
+  radii,
+  spacing,
+  surfaces,
+  typography,
+  useThemeColors,
+} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Legal'>;
 type DocType = 'terms' | 'privacy';
@@ -55,13 +62,15 @@ export function LegalScreen({route}: Props) {
               style={[
                 styles.tab,
                 {
-                  borderColor: selected ? theme.text : theme.border,
-                  backgroundColor: selected ? theme.inverse : theme.surface,
+                  borderColor: selected ? colors.orange : theme.border,
+                  backgroundColor: selected
+                    ? 'rgba(255,107,0,0.18)'
+                    : 'rgba(255,255,255,0.04)',
                 },
               ]}>
               <Text
                 style={{
-                  color: selected ? theme.onInverse : theme.text,
+                  color: selected ? colors.orange : theme.text,
                   ...typography.label,
                 }}>
                 {tab === 'terms' ? 'Terms' : 'Privacy'}
@@ -87,7 +96,7 @@ export function LegalScreen({route}: Props) {
         />
       ) : null}
       {!loading && !error && doc?.content ? (
-        <View style={styles.body}>
+        <View style={[surfaces.glassPanel, styles.body]}>
           <Text style={[styles.docTitle, {color: theme.text}]}>{doc.title}</Text>
           <Text style={[styles.copy, {color: theme.text}]}>{doc.content}</Text>
         </View>
@@ -98,7 +107,7 @@ export function LegalScreen({route}: Props) {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
+  title: {...typography.hero, fontSize: 26, marginTop: spacing.xs},
   tabs: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -107,10 +116,14 @@ const styles = StyleSheet.create({
   },
   tab: {
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  body: {marginTop: spacing.sm},
+  body: {
+    marginTop: spacing.sm,
+    padding: spacing.md,
+  },
   docTitle: {...typography.title, fontSize: 18, marginBottom: spacing.md},
   copy: {...typography.body, lineHeight: 24},
 });

@@ -187,7 +187,7 @@ export function RootNavigator() {
       card: theme.bg,
       text: theme.text,
       border: theme.border,
-      primary: theme.inverse,
+      primary: theme.accent,
     },
   };
 

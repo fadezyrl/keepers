@@ -15,7 +15,7 @@ import {
 } from '../../components';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -202,11 +202,9 @@ export function SettingsScreen() {
           accessibilityLabel="Edit profile"
           onPress={() => navigation.navigate('EditProfile')}
           style={({pressed}) => [
+            surfaces.glassPanel,
             styles.profile,
-            {
-              borderBottomColor: theme.border,
-              opacity: pressed ? 0.88 : 1,
-            },
+            {opacity: pressed ? 0.88 : 1},
           ]}>
           <Avatar uri={user.avatar} size={64} />
           <View style={styles.profileText}>
@@ -230,7 +228,7 @@ export function SettingsScreen() {
             <Text style={[styles.sectionLabel, {color: theme.textMuted}]}>
               {section.title}
             </Text>
-            <View style={styles.sectionBody}>
+            <View style={[surfaces.glass, styles.sectionBody]}>
               {section.items.map((item, index) => (
                 <SettingsRow
                   key={item.label}
@@ -358,9 +356,8 @@ const styles = StyleSheet.create({
   profile: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: spacing.md,
+    padding: spacing.md,
     marginBottom: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: spacing.md,
   },
   profileText: {
@@ -388,7 +385,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   sectionBody: {
-    // No card chrome — rows only, with hairline separators.
+    paddingHorizontal: spacing.md,
   },
   row: {
     flexDirection: 'row',
@@ -425,6 +422,7 @@ const styles = StyleSheet.create({
   passwordInput: {
     marginTop: spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 16,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     ...typography.body,

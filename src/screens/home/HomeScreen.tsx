@@ -43,7 +43,7 @@ import {
   MainTabParamList,
   RootStackParamList,
 } from '../../navigation/types';
-import {colors, spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {HeroSlide, Trip} from '../../types';
 import {
   formatTripCardDate,
@@ -243,24 +243,17 @@ export function HomeScreen() {
     <Screen scroll padded={false} edges={['top']}>
       <AppHeader />
 
-      <View style={styles.introPad}>
-        <Text style={[styles.kicker, {color: theme.textMuted}]}>
-          Keepers Adventures
-        </Text>
-        <Text style={[styles.headline, {color: theme.text}]}>Discover</Text>
-        <Text style={[styles.lead, {color: theme.textMuted}]}>
-          Browse by category — desert, mountains, campings, classes,
-          cross-country routes and club events.
-        </Text>
-      </View>
-
       {showHeroSkeleton ? <HeroCarouselSkeleton /> : null}
       {showHero ? (
         <HeroCarousel slides={heroSlides} onPressSlide={onSlidePress} />
-      ) : null}
+      ) : (
+        <View style={styles.introPad}>
+          <Text style={[styles.headline, {color: theme.text}]}>Discover</Text>
+        </View>
+      )}
 
       <View style={styles.sectionPad}>
-        <SectionHeader title="Browse categories" />
+        <SectionHeader title="Categories" />
         <View style={styles.categoryGrid}>
           <Pressable
             onPress={() => {
@@ -268,6 +261,7 @@ export function HomeScreen() {
               setActiveCategoryCode(null);
             }}
             style={({pressed}) => [
+              surfaces.media,
               styles.categoryTile,
               styles.categoryTileWide,
               pressed && styles.categoryTilePressed,
@@ -307,6 +301,7 @@ export function HomeScreen() {
                   setActiveCategoryCode(category.code);
                 }}
                 style={({pressed}) => [
+                  surfaces.media,
                   styles.categoryTile,
                   pressed && styles.categoryTilePressed,
                   active && styles.categoryTileActive,
@@ -377,6 +372,7 @@ export function HomeScreen() {
             navigation.navigate('TripDetails', {tripId: featured.id})
           }
           style={({pressed}) => [
+            surfaces.media,
             styles.featured,
             pressed && {opacity: 0.92},
           ]}>
@@ -395,6 +391,9 @@ export function HomeScreen() {
               {'  ·  '}
               {featured.destination}
             </Text>
+            <View style={styles.featuredCta}>
+              <Text style={styles.featuredCtaLabel}>View details</Text>
+            </View>
           </View>
         </Pressable>
       ) : (
@@ -440,21 +439,12 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   introPad: {
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.md,
-  },
-  kicker: {
-    ...typography.label,
-    letterSpacing: 2.2,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.sm,
   },
   headline: {
     ...typography.hero,
-    fontSize: 34,
-    marginTop: spacing.xs,
-  },
-  lead: {
-    ...typography.subtitle,
-    marginTop: spacing.sm,
-    maxWidth: 340,
+    fontSize: 28,
   },
   sectionPad: {
     paddingHorizontal: spacing.lg,
@@ -472,8 +462,6 @@ const styles = StyleSheet.create({
     width: '48%',
     flexGrow: 1,
     height: 156,
-    overflow: 'hidden',
-    backgroundColor: colors.black,
   },
   categoryTileWide: {
     width: '100%',
@@ -485,7 +473,7 @@ const styles = StyleSheet.create({
   },
   categoryTileActive: {
     borderWidth: 1.5,
-    borderColor: colors.ivory,
+    borderColor: colors.orange,
   },
   categoryImageFill: {
     flex: 1,
@@ -539,9 +527,10 @@ const styles = StyleSheet.create({
     top: spacing.sm,
     right: spacing.sm,
     zIndex: 3,
-    width: 8,
-    height: 8,
-    backgroundColor: colors.ivory,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: colors.orange,
   },
   clearFilter: {
     ...typography.caption,
@@ -553,12 +542,10 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.lg,
     marginBottom: spacing.lg,
     height: 280,
-    overflow: 'hidden',
-    backgroundColor: colors.black,
   },
   featuredVeil: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(17,17,16,0.42)',
+    backgroundColor: 'rgba(18,18,18,0.42)',
   },
   featuredCopy: {
     position: 'absolute',
@@ -578,5 +565,18 @@ const styles = StyleSheet.create({
     color: colors.cream,
     ...typography.subtitle,
     marginTop: spacing.xs,
+  },
+  featuredCta: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.md,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    backgroundColor: colors.orange,
+  },
+  featuredCtaLabel: {
+    ...typography.button,
+    color: colors.white,
+    fontSize: 13,
   },
 });

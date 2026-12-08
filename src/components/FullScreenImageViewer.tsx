@@ -20,7 +20,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {colors, spacing, typography} from '../theme';
+import {colors, radii, spacing, typography} from '../theme';
 import {Icon} from './Icon';
 
 type FullScreenImageViewerProps = {
@@ -291,6 +291,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.pill,
     borderColor: colors.glassBorder,
   },
   errorCloseLabel: {

@@ -7,6 +7,7 @@ import {
   EmptyState,
   ErrorState,
   ProgressSkeleton,
+  ProgressRing,
   AchievementsSection,
   ReputationSection,
   Screen,
@@ -14,7 +15,7 @@ import {
 import {useCachedMyProgress} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
 import {MembershipLevelInfo} from '../../types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyProgress'>;
 
@@ -117,70 +118,59 @@ export function MyProgressScreen({navigation}: Props) {
         await query.refetch();
       }}>
       <BackHeader />
-      <Text style={[styles.kicker, {color: theme.textMuted}]}>
-        Driver Progression
-      </Text>
       <Text style={[styles.title, {color: theme.text}]}>My Progress</Text>
-      <Text style={[styles.sub, {color: theme.textMuted}]}>
-        Each driving rank has Stages 1–3 (3 / 6 / 15 completed drives). Club
-        Ranger roles stay separate.
-      </Text>
 
-      <View
-        style={[
-          styles.heroCard,
-          {borderColor: theme.border, backgroundColor: theme.surface},
-        ]}>
-        <Text style={[styles.heroLabel, {color: theme.textMuted}]}>
-          Current driving level
-        </Text>
-        <Text style={[styles.heroLevel, {color: theme.text}]}>
-          {progression.stageLabel ||
-            progression.currentLevel?.stageLabel ||
-            progression.currentLevel?.displayName ||
-            progression.currentLevel?.name ||
-            data.membership?.name ||
-            'Member'}
-        </Text>
-        <Text style={[styles.heroMeta, {color: theme.textMuted}]}>
-          {progression.rankGroupLabel
-            ? `${progression.rankGroupLabel} rank`
-            : null}
-          {progression.stageNumber != null
-            ? ` · Stage ${progression.stageNumber} of 3`
-            : null}
-          {position != null ? ` · Path ${position}/${totalLevels}` : null}
-        </Text>
-        {progression.dateAchieved ? (
-          <Text style={[styles.heroMeta, {color: theme.textMuted}]}>
-            Achieved {formatDate(progression.dateAchieved)}
-          </Text>
-        ) : null}
-        <Text style={[styles.heroMeta, {color: theme.textMuted, marginTop: 6}]}>
-          {upgradeLabel(progression.upgradeStatus)}
-        </Text>
-        {next ? (
-          <Text style={[styles.heroNext, {color: theme.text}]}>
-            Next · {next.stageLabel || next.displayName || next.name}
-          </Text>
-        ) : (
-          <Text style={[styles.heroNext, {color: theme.textMuted}]}>
-            Highest driving level reached
-          </Text>
-        )}
-        {progressPct != null ? (
-          <View style={styles.barTrack}>
-            <View
-              style={[
-                styles.barFill,
-                {
-                  width: `${progressPct}%`,
-                  backgroundColor: theme.inverse,
-                },
-              ]}
-            />
+      <View style={[surfaces.glassPanel, styles.heroCard]}>
+        <View style={styles.heroHud}>
+          <ProgressRing
+            progress={(progressPct ?? 0) / 100}
+            size={132}
+            stroke={9}
+            label={
+              progression.stageNumber != null
+                ? `S${progression.stageNumber}`
+                : position != null
+                  ? String(position)
+                  : '—'
+            }
+            caption={progressPct != null ? `${progressPct}%` : 'MAX'}
+          />
+          <View style={styles.heroCopy}>
+            <Text style={[styles.heroLabel, {color: theme.textMuted}]}>
+              Current level
+            </Text>
+            <Text style={[styles.heroLevel, {color: theme.text}]}>
+              {progression.stageLabel ||
+                progression.currentLevel?.stageLabel ||
+                progression.currentLevel?.displayName ||
+                progression.currentLevel?.name ||
+                data.membership?.name ||
+                'Member'}
+            </Text>
+            <Text style={[styles.heroMeta, {color: theme.textMuted}]}>
+              {[
+                progression.rankGroupLabel
+                  ? `${progression.rankGroupLabel}`
+                  : null,
+                position != null ? `${position}/${totalLevels}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+            {next ? (
+              <Text style={[styles.heroNext, {color: theme.accent}]}>
+                Next · {next.stageLabel || next.displayName || next.name}
+              </Text>
+            ) : (
+              <Text style={[styles.heroNext, {color: theme.textMuted}]}>
+                Highest level reached
+              </Text>
+            )}
+            <Text style={[styles.heroMeta, {color: theme.textMuted}]}>
+              {upgradeLabel(progression.upgradeStatus)}
+            </Text>
           </View>
-        ) : null}
+        </View>
         {progression.nextStageTarget != null || next?.minCompletedTrips != null ? (
           <Text style={[styles.barCaption, {color: theme.textMuted}]}>
             {stats.completedTrips} /{' '}
@@ -217,12 +207,15 @@ export function MyProgressScreen({navigation}: Props) {
                   style={[
                     styles.levelChip,
                     {
-                      borderColor: theme.border,
+                      borderColor:
+                        isCurrent || isPending
+                          ? colors.orange
+                          : theme.border,
                       backgroundColor:
                         isCurrent || isPending
-                          ? theme.inverse
+                          ? 'rgba(255,107,0,0.18)'
                           : isDone
-                            ? theme.surface
+                            ? 'rgba(255,255,255,0.04)'
                             : 'transparent',
                       opacity: state === 'locked' ? 0.45 : 1,
                     },
@@ -233,7 +226,7 @@ export function MyProgressScreen({navigation}: Props) {
                       {
                         color:
                           isCurrent || isPending
-                            ? theme.onInverse
+                            ? colors.orange
                             : theme.textMuted,
                       },
                     ]}>
@@ -245,7 +238,7 @@ export function MyProgressScreen({navigation}: Props) {
                       {
                         color:
                           isCurrent || isPending
-                            ? theme.onInverse
+                            ? colors.orange
                             : theme.textMuted,
                       },
                     ]}
@@ -322,8 +315,12 @@ export function MyProgressScreen({navigation}: Props) {
       {progression.requirements.map(req => (
         <View
           key={req.code}
-          style={[styles.reqRow, {borderColor: theme.border}]}>
-          <Text style={[styles.reqMark, {color: theme.text}]}>
+          style={[surfaces.glass, styles.reqRow]}>
+          <Text
+            style={[
+              styles.reqMark,
+              {color: req.met ? colors.orange : theme.textMuted},
+            ]}>
             {req.met ? '✓' : '○'}
           </Text>
           <View style={{flex: 1}}>
@@ -342,11 +339,7 @@ export function MyProgressScreen({navigation}: Props) {
       <Text style={[styles.section, {color: theme.textMuted}]}>
         Promotion status
       </Text>
-      <View
-        style={[
-          styles.statusCard,
-          {borderColor: theme.border, backgroundColor: theme.surface},
-        ]}>
+      <View style={[surfaces.glassPanel, styles.statusCard]}>
         <Text style={[styles.rowLabel, {color: theme.text}]}>
           {upgradeLabel(progression.upgradeStatus)}
         </Text>
@@ -443,12 +436,8 @@ function Stat({
   theme: ReturnType<typeof useThemeColors>;
 }) {
   return (
-    <View
-      style={[
-        styles.stat,
-        {borderColor: theme.border, backgroundColor: theme.surface},
-      ]}>
-      <Text style={[styles.statValue, {color: theme.text}]}>{value}</Text>
+    <View style={[surfaces.glass, styles.stat]}>
+      <Text style={[styles.statValue, {color: theme.accent}]}>{value}</Text>
       <Text style={[styles.statLabel, {color: theme.textMuted}]}>{label}</Text>
     </View>
   );
@@ -466,36 +455,31 @@ function formatDate(value?: string | null) {
 }
 
 const styles = StyleSheet.create({
-  kicker: {...typography.label},
-  title: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
-  sub: {
-    ...typography.subtitle,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
-  },
+  title: {...typography.hero, marginBottom: spacing.md},
   heroCard: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
-  heroLabel: {...typography.label},
-  heroLevel: {...typography.title, fontSize: 26, marginTop: spacing.xs},
-  heroMeta: {...typography.caption, marginTop: spacing.xs},
-  heroNext: {...typography.body, marginTop: spacing.sm},
-  barTrack: {
-    height: 6,
-    backgroundColor: 'rgba(0,0,0,0.08)',
-    marginTop: spacing.md,
-    overflow: 'hidden',
+  heroHud: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
-  barFill: {height: '100%'},
-  barCaption: {...typography.caption, marginTop: spacing.sm},
+  heroCopy: {
+    flex: 1,
+  },
+  heroLabel: {...typography.label},
+  heroLevel: {...typography.title, fontSize: 22, marginTop: 4},
+  heroMeta: {...typography.caption, marginTop: 4},
+  heroNext: {...typography.body, marginTop: spacing.sm, fontWeight: '600'},
+  barCaption: {...typography.caption, marginTop: spacing.md},
   rankBlock: {marginBottom: spacing.md},
   rankTitle: {...typography.title, fontSize: 16, marginBottom: spacing.xs},
   levelRow: {flexDirection: 'row', gap: spacing.xs},
   levelChip: {
     flex: 1,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 14,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.xs,
     alignItems: 'center',
@@ -513,10 +497,9 @@ const styles = StyleSheet.create({
   stat: {
     width: '47%',
     flexGrow: 1,
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
   },
-  statValue: {...typography.title, fontSize: 22},
+  statValue: {...typography.title, fontSize: 22, color: colors.orange},
   statLabel: {...typography.label, marginTop: 4},
   section: {
     ...typography.section,
@@ -538,13 +521,11 @@ const styles = StyleSheet.create({
   reqRow: {
     flexDirection: 'row',
     gap: spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.sm,
     marginBottom: spacing.xs,
   },
   reqMark: {...typography.title, fontSize: 16, width: 20},
   statusCard: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
   },
 });

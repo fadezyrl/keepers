@@ -9,7 +9,7 @@ import {STORAGE_KEYS} from '../../config/api';
 import {images} from '../../data/images';
 import {useApp} from '../../context/AppContext';
 import {AuthStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {FieldErrors, validateLogin} from '../../utils/validation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
@@ -95,7 +95,12 @@ export function LoginScreen({navigation}: Props) {
 
   return (
     <Screen scroll refreshable={false} padded={false}>
-      <View style={[styles.hero, keyboardOpen && styles.heroCompact]}>
+      <View
+        style={[
+          surfaces.media,
+          styles.hero,
+          keyboardOpen && styles.heroCompact,
+        ]}>
         <RemoteImage uri={heroUri} style={StyleSheet.absoluteFill} />
         <View style={styles.heroOverlay} />
         <BrandLogo
@@ -106,51 +111,53 @@ export function LoginScreen({navigation}: Props) {
       </View>
 
       <View style={styles.form}>
-        <Text style={[styles.kicker, {color: theme.textMuted}]}>Welcome</Text>
-        <Text style={[styles.heading, {color: theme.text}]}>Sign in</Text>
+        <View style={[surfaces.glassPanel, styles.formPanel]}>
+          <Text style={[styles.kicker, {color: theme.textMuted}]}>Welcome</Text>
+          <Text style={[styles.heading, {color: theme.text}]}>Sign in</Text>
 
-        <Input
-          label="Email"
-          icon="mail"
-          required
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={value => {
-            setEmail(value);
-            if (errors.email) {
-              setErrors(prev => {
-                const next = {...prev};
-                delete next.email;
-                return next;
-              });
-            }
-          }}
-          error={errors.email}
-          placeholder="you@domain.com"
-          returnKeyType="next"
-        />
-        <Input
-          label="Password"
-          icon="lock"
-          required
-          isPassword
-          value={password}
-          onChangeText={value => {
-            setPassword(value);
-            if (errors.password) {
-              setErrors(prev => {
-                const next = {...prev};
-                delete next.password;
-                return next;
-              });
-            }
-          }}
-          error={errors.password}
-          placeholder="Password"
-          returnKeyType="done"
-          onSubmitEditing={onSubmit}
-        />
+          <Input
+            label="Email"
+            icon="mail"
+            required
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={value => {
+              setEmail(value);
+              if (errors.email) {
+                setErrors(prev => {
+                  const next = {...prev};
+                  delete next.email;
+                  return next;
+                });
+              }
+            }}
+            error={errors.email}
+            placeholder="you@domain.com"
+            returnKeyType="next"
+          />
+          <Input
+            label="Password"
+            icon="lock"
+            required
+            isPassword
+            value={password}
+            onChangeText={value => {
+              setPassword(value);
+              if (errors.password) {
+                setErrors(prev => {
+                  const next = {...prev};
+                  delete next.password;
+                  return next;
+                });
+              }
+            }}
+            error={errors.password}
+            placeholder="Password"
+            returnKeyType="done"
+            onSubmitEditing={onSubmit}
+          />
+        </View>
 
         <Button label="Sign in" onPress={onSubmit} loading={loading} />
         <Button
@@ -179,7 +186,8 @@ const styles = StyleSheet.create({
     height: 220,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#111110',
+    borderRadius: 0,
+    borderWidth: 0,
   },
   heroCompact: {
     height: 96,
@@ -193,7 +201,11 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     paddingBottom: spacing.xxl,
   },
+  formPanel: {
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+  },
   kicker: {...typography.label},
-  heading: {...typography.hero, fontSize: 32, marginBottom: spacing.lg},
+  heading: {...typography.hero, fontSize: 28, marginBottom: spacing.md},
   link: {marginTop: spacing.sm},
 });

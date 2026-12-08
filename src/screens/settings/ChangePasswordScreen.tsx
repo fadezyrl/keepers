@@ -1,12 +1,12 @@
 import React, {useState} from 'react';
-import {StyleSheet, Text} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {showAlert} from '../../alerts';
 import {BackHeader, Button, Input, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {
   FieldErrors,
   isValidPassword,
@@ -66,30 +66,32 @@ export function ChangePasswordScreen({navigation}: Props) {
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Security</Text>
       <Text style={[styles.title, {color: theme.text}]}>Change password</Text>
-      <Input
-        label="Current password"
-        icon="lock"
-        isPassword
-        value={currentPassword}
-        onChangeText={setCurrentPassword}
-        error={errors.currentPassword}
-      />
-      <Input
-        label="New password"
-        icon="lock"
-        isPassword
-        value={password}
-        onChangeText={setPassword}
-        error={errors.password}
-      />
-      <Input
-        label="Confirm new password"
-        icon="lock"
-        isPassword
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        error={errors.confirmPassword}
-      />
+      <View style={[surfaces.glassPanel, styles.formPanel]}>
+        <Input
+          label="Current password"
+          icon="lock"
+          isPassword
+          value={currentPassword}
+          onChangeText={setCurrentPassword}
+          error={errors.currentPassword}
+        />
+        <Input
+          label="New password"
+          icon="lock"
+          isPassword
+          value={password}
+          onChangeText={setPassword}
+          error={errors.password}
+        />
+        <Input
+          label="Confirm new password"
+          icon="lock"
+          isPassword
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          error={errors.confirmPassword}
+        />
+      </View>
       <Button label="Update password" onPress={onSave} loading={saving} />
       <Button
         label="Cancel"
@@ -109,6 +111,10 @@ const styles = StyleSheet.create({
     ...typography.hero,
     fontSize: 24,
     marginTop: spacing.xs,
+    marginBottom: spacing.lg,
+  },
+  formPanel: {
+    padding: spacing.md,
     marginBottom: spacing.lg,
   },
 });

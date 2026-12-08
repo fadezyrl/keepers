@@ -6,7 +6,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import {radii, spacing, typography, useThemeColors} from '../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../theme';
 
 /**
  * Blocks interaction and shows a clear in-progress state for uploads
@@ -34,23 +34,20 @@ export function BusyOverlay({
       onRequestClose={() => undefined}>
       <View style={[styles.backdrop, {backgroundColor: 'rgba(17, 17, 16, 0.55)'}]}>
         <View
-          style={[
-            styles.card,
-            {backgroundColor: theme.surface, borderColor: theme.border},
-          ]}
+          style={[surfaces.glassPanel, styles.card]}
           accessibilityRole="progressbar"
           accessibilityLabel={message}>
-          <ActivityIndicator size="large" color={theme.text} />
+          <ActivityIndicator size="large" color={theme.accent} />
           <Text style={[styles.message, {color: theme.text}]}>{message}</Text>
           {showPct ? (
             <>
               <View
-                style={[styles.track, {backgroundColor: theme.bgMuted}]}>
+                style={[styles.track, {backgroundColor: 'rgba(255,255,255,0.08)'}]}>
                 <View
                   style={[
                     styles.fill,
                     {
-                      backgroundColor: theme.text,
+                      backgroundColor: colors.orange,
                       width: `${Math.min(100, Math.max(0, progress))}%`,
                     },
                   ]}
@@ -84,8 +81,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radii.md,
     gap: spacing.sm,
   },
   message: {

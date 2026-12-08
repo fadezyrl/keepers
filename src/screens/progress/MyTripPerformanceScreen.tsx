@@ -11,7 +11,7 @@ import {
 } from '../../components';
 import {useCachedMyTripPerformance} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyTripPerformance'>;
 
@@ -132,30 +132,34 @@ export function MyTripPerformanceScreen({navigation, route}: Props) {
       </Text>
 
       {trip.coverImage ? (
-        <RemoteImage uri={trip.coverImage} style={styles.cover} />
+        <View style={[surfaces.media, styles.coverWrap]}>
+          <RemoteImage uri={trip.coverImage} style={styles.cover} />
+        </View>
       ) : null}
 
-      <Text style={[styles.section, {color: theme.textMuted}]}>Drive</Text>
-      <Info label="Status" value={trip.status} theme={theme} />
-      <Info
-        label="Organizer"
-        value={trip.organizerName || '—'}
-        theme={theme}
-      />
-      <Info
-        label="Meeting point"
-        value={trip.meetingPoint || '—'}
-        theme={theme}
-      />
-      {trip.requiredMembership ? (
+      <View style={[surfaces.glass, styles.module]}>
+        <Text style={[styles.section, {color: theme.textMuted}]}>Drive</Text>
+        <Info label="Status" value={trip.status} theme={theme} />
         <Info
-          label="Required level"
-          value={trip.requiredMembership}
+          label="Organizer"
+          value={trip.organizerName || '—'}
           theme={theme}
         />
-      ) : trip.difficulty ? (
-        <Info label="Difficulty" value={trip.difficulty} theme={theme} />
-      ) : null}
+        <Info
+          label="Meeting point"
+          value={trip.meetingPoint || '—'}
+          theme={theme}
+        />
+        {trip.requiredMembership ? (
+          <Info
+            label="Required level"
+            value={trip.requiredMembership}
+            theme={theme}
+          />
+        ) : trip.difficulty ? (
+          <Info label="Difficulty" value={trip.difficulty} theme={theme} />
+        ) : null}
+      </View>
 
       {trip.status === 'completed' && attendance.attended === true ? (
         <Button
@@ -170,92 +174,92 @@ export function MyTripPerformanceScreen({navigation, route}: Props) {
         />
       ) : null}
 
-      <Text style={[styles.section, {color: theme.textMuted}]}>Attendance</Text>
-      <Info
-        label="Your status"
-        value={
-          attendance.statusLabel ||
-          attendance.attendanceStatus ||
-          (attendance.attended === true
-            ? 'Attended'
-            : attendance.attended === false
-              ? 'Absent'
-              : attendance.status)
-        }
-        theme={theme}
-      />
-      <Info
-        label="Marked"
-        value={attendance.markedAt ? formatDate(attendance.markedAt) : '—'}
-        theme={theme}
-      />
-      {attendance.notes ? (
-        <Info label="Notes" value={attendance.notes} theme={theme} />
-      ) : null}
+      <View style={[surfaces.glass, styles.module]}>
+        <Text style={[styles.section, {color: theme.textMuted}]}>Attendance</Text>
+        <Info
+          label="Your status"
+          value={
+            attendance.statusLabel ||
+            attendance.attendanceStatus ||
+            (attendance.attended === true
+              ? 'Attended'
+              : attendance.attended === false
+                ? 'Absent'
+                : attendance.status)
+          }
+          theme={theme}
+        />
+        <Info
+          label="Marked"
+          value={attendance.markedAt ? formatDate(attendance.markedAt) : '—'}
+          theme={theme}
+        />
+        {attendance.notes ? (
+          <Info label="Notes" value={attendance.notes} theme={theme} />
+        ) : null}
+      </View>
 
-      <Text style={[styles.section, {color: theme.textMuted}]}>Rating</Text>
-      {!rating ? (
-        <View
-          style={[
-            styles.notice,
-            {borderColor: theme.border, backgroundColor: theme.surface},
-          ]}>
-          <Text style={[styles.noticeTitle, {color: theme.text}]}>
-            Not rated yet
-          </Text>
-          <Text style={[styles.noticeBody, {color: theme.textMuted}]}>
-            A Ranger has not submitted a rating for this drive. Scores are
-            never invented when missing.
-          </Text>
-        </View>
-      ) : (
-        <>
-          <Info
-            label="Overall"
-            value={
-              rating.overall != null ? rating.overall.toFixed(1) : '—'
-            }
-            theme={theme}
-          />
-          <Info label="Ranger" value={rating.marshallName} theme={theme} />
-          <Info label="Rated on" value={formatDate(rating.ratedAt)} theme={theme} />
+      <View style={[surfaces.glassPanel, styles.module]}>
+        <Text style={[styles.section, {color: theme.textMuted}]}>Rating</Text>
+        {!rating ? (
+          <View style={styles.notice}>
+            <Text style={[styles.noticeTitle, {color: theme.text}]}>
+              Not rated yet
+            </Text>
+            <Text style={[styles.noticeBody, {color: theme.textMuted}]}>
+              A Ranger has not submitted a rating for this drive. Scores are
+              never invented when missing.
+            </Text>
+          </View>
+        ) : (
+          <>
+            <Info
+              label="Overall"
+              value={
+                rating.overall != null ? rating.overall.toFixed(1) : '—'
+              }
+              theme={theme}
+            />
+            <Info label="Ranger" value={rating.marshallName} theme={theme} />
+            <Info label="Rated on" value={formatDate(rating.ratedAt)} theme={theme} />
 
-          {scoreGroups.map(group => (
-            <View key={group.code}>
-              <Text
-                style={[
-                  styles.section,
-                  {color: theme.textMuted, marginTop: spacing.md},
-                ]}>
-                {group.label}
-              </Text>
-              {group.items.map(score => (
-                <View
-                  key={score.criterionId}
-                  style={[styles.scoreRow, {borderBottomColor: theme.border}]}>
-                  <Text style={[styles.scoreName, {color: theme.text}]}>
-                    {score.name}
-                  </Text>
-                  <Text style={[styles.scoreValue, {color: theme.text}]}>
-                    {score.score}/{score.maxScore}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          ))}
+            {scoreGroups.map(group => (
+              <View key={group.code}>
+                <Text
+                  style={[
+                    styles.section,
+                    {color: theme.textMuted, marginTop: spacing.md},
+                  ]}>
+                  {group.label}
+                </Text>
+                {group.items.map(score => (
+                  <View
+                    key={score.criterionId}
+                    style={[styles.scoreRow, {borderBottomColor: theme.border}]}>
+                    <Text style={[styles.scoreName, {color: theme.text}]}>
+                      {score.name}
+                    </Text>
+                    <Text style={[styles.scoreValue, {color: theme.text}]}>
+                      {score.score}/{score.maxScore}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ))}
 
-          {rating.feedback ? (
-            <>
-              <Text style={[styles.section, {color: theme.textMuted}]}>
-                Ranger feedback
-              </Text>
-              <Text style={[styles.feedback, {color: theme.text}]}>
-                {rating.feedback}
-              </Text>
-            </>
-          ) : null}
-        </>
-      )}
+            {rating.feedback ? (
+              <>
+                <Text style={[styles.section, {color: theme.textMuted}]}>
+                  Ranger feedback
+                </Text>
+                <Text style={[styles.feedback, {color: theme.text}]}>
+                  {rating.feedback}
+                </Text>
+              </>
+            ) : null}
+          </>
+        )}
+      </View>
     </Screen>
   );
 }
@@ -285,14 +289,19 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
   },
+  coverWrap: {
+    marginBottom: spacing.md,
+  },
   cover: {
     width: '100%',
     height: 180,
+  },
+  module: {
+    padding: spacing.md,
     marginBottom: spacing.md,
   },
   section: {
     ...typography.section,
-    marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
   infoRow: {
@@ -302,8 +311,7 @@ const styles = StyleSheet.create({
   infoLabel: {...typography.label},
   infoValue: {...typography.body, marginTop: 4},
   notice: {
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: spacing.md,
+    paddingTop: spacing.xs,
   },
   noticeTitle: {...typography.title, fontSize: 16},
   noticeBody: {...typography.body, marginTop: spacing.xs},
@@ -315,5 +323,5 @@ const styles = StyleSheet.create({
   },
   scoreName: {...typography.body},
   scoreValue: {...typography.title, fontSize: 16},
-  feedback: {...typography.body, marginBottom: spacing.xxl},
+  feedback: {...typography.body},
 });

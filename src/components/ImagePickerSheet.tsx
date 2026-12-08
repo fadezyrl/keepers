@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import {launchCamera, launchImageLibrary} from 'react-native-image-picker';
 import {showAlert, showConfirm} from '../alerts';
-import {spacing, typography, useThemeColors} from '../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../theme';
 import {Button} from './Button';
 
 interface ImagePickerSheetProps {
@@ -224,10 +224,7 @@ export function ImagePickerSheet({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={locked ? undefined : onClose}>
         <Pressable
-          style={[
-            styles.sheet,
-            {backgroundColor: theme.surface, borderColor: theme.border},
-          ]}
+          style={[surfaces.sheet, styles.sheet]}
           onPress={e => e.stopPropagation()}>
           <Text style={[styles.title, {color: theme.text}]}>{title}</Text>
           <Text style={[styles.sub, {color: theme.textMuted}]}>{helpText}</Text>
@@ -276,7 +273,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopWidth: StyleSheet.hairlineWidth,
     padding: spacing.lg,
     paddingBottom: spacing.xl,
   },

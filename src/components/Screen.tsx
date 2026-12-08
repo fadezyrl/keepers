@@ -296,3 +296,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
 });
+
+/** Extra bottom space so content clears the floating glass tab bar. */
+export const TAB_BAR_SCROLL_INSET = 96;
+

@@ -9,7 +9,14 @@ import {useApp} from '../../context/AppContext';
 import {useCachedRatingCriteria} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {
+  colors,
+  radii,
+  spacing,
+  surfaces,
+  typography,
+  useThemeColors,
+} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RateMember'>;
 
@@ -164,10 +171,7 @@ export function RateMemberScreen({navigation, route}: Props) {
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
       <Text style={[styles.title, {color: theme.text}]}>Rate member</Text>
-      <Text style={[styles.sub, {color: theme.textMuted}]}>
-        Score {memberName} across Driving Skills and Respect & Behaviour.
-        Attendance punctuality is recorded separately and is not rated here.
-      </Text>
+      <Text style={[styles.sub, {color: theme.textMuted}]}>{memberName}</Text>
 
       {loading ? (
         <Text style={[styles.sub, {color: theme.textMuted}]}>
@@ -180,9 +184,7 @@ export function RateMemberScreen({navigation, route}: Props) {
               {group.label}
             </Text>
             {group.items.map(item => (
-              <View
-                key={item.id}
-                style={[styles.block, {borderColor: theme.border}]}>
+              <View key={item.id} style={[surfaces.glass, styles.block]}>
                 <Text style={[styles.criterion, {color: theme.text}]}>
                   {item.name}
                 </Text>
@@ -203,16 +205,16 @@ export function RateMemberScreen({navigation, route}: Props) {
                         style={[
                           styles.scoreBtn,
                           {
-                            borderColor: theme.border,
+                            borderColor: active ? colors.orange : theme.border,
                             backgroundColor: active
-                              ? theme.inverse
-                              : theme.surface,
+                              ? 'rgba(255,107,0,0.18)'
+                              : 'rgba(255,255,255,0.04)',
                           },
                         ]}>
                         <Text
                           style={[
                             styles.scoreLabel,
-                            {color: active ? theme.onInverse : theme.text},
+                            {color: active ? colors.orange : theme.text},
                           ]}>
                           {n}
                         </Text>
@@ -227,12 +229,11 @@ export function RateMemberScreen({navigation, route}: Props) {
       )}
 
       <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>
-        Recommend next driving level (optional)
+        Recommend next driving level
       </Text>
       <Text
         style={[styles.desc, {color: theme.textMuted, marginBottom: spacing.sm}]}>
-        Only the next sequential level can be recommended. Admin approval is
-        required. Club roles are never granted automatically.
+        Optional · Admin approval required
       </Text>
       <View style={styles.chips}>
         {[
@@ -247,14 +248,16 @@ export function RateMemberScreen({navigation, route}: Props) {
               style={[
                 styles.chip,
                 {
-                  borderColor: theme.border,
-                  backgroundColor: active ? theme.inverse : theme.surface,
+                  borderColor: active ? colors.orange : theme.border,
+                  backgroundColor: active
+                    ? 'rgba(255,107,0,0.18)'
+                    : 'rgba(255,255,255,0.04)',
                 },
               ]}>
               <Text
                 style={[
                   styles.chipLabel,
-                  {color: active ? theme.onInverse : theme.textMuted},
+                  {color: active ? colors.orange : theme.textMuted},
                 ]}>
                 {option.label}
               </Text>
@@ -281,11 +284,11 @@ export function RateMemberScreen({navigation, route}: Props) {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
+  title: {...typography.hero, fontSize: 24, marginTop: spacing.xs},
   sub: {
-    ...typography.subtitle,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
+    ...typography.caption,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
   },
   group: {
     marginBottom: spacing.md,
@@ -298,9 +301,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   block: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingBottom: spacing.md,
-    marginBottom: spacing.md,
+    padding: spacing.md,
+    marginBottom: spacing.sm,
   },
   criterion: {...typography.title, fontSize: 16},
   desc: {...typography.caption, marginTop: 4},
@@ -314,7 +316,8 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
+    borderRadius: radii.sm,
   },
   scoreLabel: {...typography.title, fontSize: 15},
   fieldLabel: {
@@ -329,7 +332,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   chip: {
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
+    borderRadius: radii.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },

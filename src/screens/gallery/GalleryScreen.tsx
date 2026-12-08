@@ -21,7 +21,7 @@ import {
   MainTabParamList,
   RootStackParamList,
 } from '../../navigation/types';
-import {colors, spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Nav = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'Gallery'>,
@@ -82,9 +82,6 @@ export function GalleryScreen() {
       <View style={[styles.pad, {paddingBottom: tabClearance}]}>
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Media</Text>
         <Text style={[styles.title, {color: theme.text}]}>Gallery</Text>
-        <Text style={[styles.sub, {color: theme.textMuted}]}>
-          Authorised club photography and trip memories from Keepers Adventures.
-        </Text>
 
         {items.length === 0 ? (
           <EmptyState
@@ -100,6 +97,7 @@ export function GalleryScreen() {
                   navigation.navigate('GalleryViewer', {images, index})
                 }
                 style={({pressed}) => [
+                  surfaces.media,
                   styles.tile,
                   pressed && {opacity: 0.88},
                 ]}>
@@ -128,13 +126,9 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.hero,
-    fontSize: 30,
+    fontSize: 24,
     marginTop: spacing.xs,
-  },
-  sub: {
-    ...typography.subtitle,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   grid: {
     flexDirection: 'row',
@@ -144,8 +138,6 @@ const styles = StyleSheet.create({
   tile: {
     width: TILE,
     height: TILE * 1.25,
-    overflow: 'hidden',
-    backgroundColor: colors.black,
   },
   image: {
     ...StyleSheet.absoluteFill,

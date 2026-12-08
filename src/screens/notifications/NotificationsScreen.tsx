@@ -3,7 +3,13 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {BackHeader, Button, EmptyState, Icon, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
 import {navigateFromNotification} from '../../notifications/navigationFromPush';
-import {radii, spacing, typography, useThemeColors} from '../../theme';
+import {
+  colors,
+  spacing,
+  surfaces,
+  typography,
+  useThemeColors,
+} from '../../theme';
 import {NotificationType} from '../../types';
 
 const typeIcon: Record<
@@ -61,6 +67,7 @@ export function NotificationsScreen() {
   return (
     <Screen scroll onRefresh={onRefresh}>
       <BackHeader />
+      <Text style={[styles.kicker, {color: theme.textMuted}]}>Inbox</Text>
       <Text style={[styles.title, {color: theme.text}]}>Notifications</Text>
 
       {error ? (
@@ -82,46 +89,56 @@ export function NotificationsScreen() {
           message="Trip alerts, registration updates and club news show up here."
         />
       ) : (
-        notifications.map(item => (
-          <Pressable
-            key={item.id}
-            style={[
-              styles.row,
-              {borderBottomColor: theme.border},
-              !item.read && {backgroundColor: theme.bgMuted},
-            ]}
-            onPress={() => onOpen(item.id, item.data, item.type)}>
-            <View style={[styles.iconWrap, {borderColor: theme.border}]}>
-              <Icon
-                name={typeIcon[item.type] || 'bell'}
-                size={18}
-                color={theme.text}
-              />
-            </View>
-            <View style={styles.body}>
-              <Text style={[styles.itemTitle, {color: theme.text}]}>
-                {item.title}
-              </Text>
-              <Text style={[styles.itemBody, {color: theme.text}]}>
-                {item.body}
-              </Text>
-              <Text style={[styles.time, {color: theme.textMuted}]}>
-                {formatTimestamp(item.timestamp)}
-              </Text>
-            </View>
-            {!item.read ? (
-              <View style={[styles.dot, {backgroundColor: theme.text}]} />
-            ) : null}
-          </Pressable>
-        ))
+        <View style={[surfaces.glass, styles.list]}>
+          {notifications.map((item, index) => (
+            <Pressable
+              key={item.id}
+              style={[
+                styles.row,
+                index < notifications.length - 1 && {
+                  borderBottomWidth: StyleSheet.hairlineWidth,
+                  borderBottomColor: theme.border,
+                },
+                !item.read && {backgroundColor: 'rgba(255,107,0,0.08)'},
+              ]}
+              onPress={() => onOpen(item.id, item.data, item.type)}>
+              <View style={[surfaces.iconBtn, styles.iconWrap]}>
+                <Icon
+                  name={typeIcon[item.type] || 'bell'}
+                  size={18}
+                  color={!item.read ? colors.orange : theme.text}
+                />
+              </View>
+              <View style={styles.body}>
+                <Text style={[styles.itemTitle, {color: theme.text}]}>
+                  {item.title}
+                </Text>
+                <Text style={[styles.itemBody, {color: theme.textMuted}]}>
+                  {item.body}
+                </Text>
+                <Text style={[styles.time, {color: theme.textMuted}]}>
+                  {formatTimestamp(item.timestamp)}
+                </Text>
+              </View>
+              {!item.read ? (
+                <View style={[styles.dot, {backgroundColor: colors.orange}]} />
+              ) : null}
+            </Pressable>
+          ))}
+        </View>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  kicker: {
+    ...typography.label,
+  },
   title: {
-    ...typography.title,
+    ...typography.hero,
+    fontSize: 24,
+    marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
   markAll: {
@@ -133,21 +150,18 @@ const styles = StyleSheet.create({
     ...typography.caption,
     marginBottom: spacing.sm,
   },
+  list: {
+    marginBottom: spacing.lg,
+  },
   row: {
     flexDirection: 'row',
     gap: spacing.md,
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    marginHorizontal: -spacing.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.md,
   },
   iconWrap: {
     width: 40,
     height: 40,
-    borderRadius: radii.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   body: {flex: 1},
   itemTitle: {
@@ -155,7 +169,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   itemBody: {
-    ...typography.subtitle,
+    ...typography.caption,
     marginTop: 4,
   },
   time: {

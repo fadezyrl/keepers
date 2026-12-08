@@ -26,20 +26,24 @@ export function StatusPill({
 const styles = StyleSheet.create({
   pill: {
     alignSelf: 'flex-start',
-    paddingVertical: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.black,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0,0,0,0.2)',
+    backgroundColor: 'rgba(245,245,245,0.92)',
   },
   pillDark: {
-    borderBottomColor: colors.ivory,
+    borderColor: 'rgba(255,107,0,0.45)',
+    backgroundColor: 'rgba(18,18,18,0.72)',
   },
   text: {
     ...typography.label,
     fontSize: 10,
     color: colors.black,
-    letterSpacing: 2,
+    letterSpacing: 1.6,
   },
   textDark: {
-    color: colors.ivory,
+    color: colors.orange,
   },
 });

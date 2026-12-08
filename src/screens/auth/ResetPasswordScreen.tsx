@@ -7,7 +7,7 @@ import {BackHeader, Button, Input, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {AuthStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {FieldErrors, validateResetPassword} from '../../utils/validation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'ResetPassword'>;
@@ -91,24 +91,26 @@ export function ResetPasswordScreen({navigation, route}: Props) {
         </Text>
       </View>
 
-      <Input
-        label="New password"
-        icon="lock"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-        error={errors.password}
-        placeholder="At least 8 characters"
-      />
-      <Input
-        label="Confirm password"
-        icon="lock"
-        secureTextEntry
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-        error={errors.confirmPassword}
-        placeholder="Repeat password"
-      />
+      <View style={[surfaces.glassPanel, styles.formPanel]}>
+        <Input
+          label="New password"
+          icon="lock"
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+          error={errors.password}
+          placeholder="At least 8 characters"
+        />
+        <Input
+          label="Confirm password"
+          icon="lock"
+          secureTextEntry
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          error={errors.confirmPassword}
+          placeholder="Repeat password"
+        />
+      </View>
 
       <Button label="Update password" onPress={onSubmit} loading={loading} />
       <Button
@@ -127,7 +129,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   kicker: {...typography.label},
-  heading: {...typography.hero, fontSize: 30, marginTop: spacing.xs},
+  heading: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
   sub: {...typography.body, marginTop: spacing.sm, lineHeight: 22},
+  formPanel: {
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+  },
   back: {marginTop: spacing.sm},
 });

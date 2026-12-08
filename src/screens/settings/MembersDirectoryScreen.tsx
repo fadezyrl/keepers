@@ -28,7 +28,7 @@ import {
 } from '../../api/keepersApi';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
-import {radii, spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {ClubMember} from '../../types';
 import type {MarshallSpecialization} from '../../utils/marshallSpecializations';
 
@@ -266,12 +266,8 @@ export function MembersDirectoryScreen() {
           specialty.
         </Text>
 
-        <View
-          style={[
-            styles.search,
-            {borderColor: theme.border, backgroundColor: theme.surface},
-          ]}>
-          <Icon name="search" size={18} color={theme.textMuted} />
+        <View style={[surfaces.glass, styles.search]}>
+          <Icon name="search" size={18} color={theme.text} />
           <TextInput
             value={query}
             onChangeText={onChangeQuery}
@@ -288,7 +284,7 @@ export function MembersDirectoryScreen() {
               hitSlop={10}
               accessibilityRole="button"
               accessibilityLabel="Clear search">
-              <Icon name="close" size={18} color={theme.textMuted} />
+              <Icon name="close" size={18} color={theme.text} />
             </Pressable>
           ) : null}
         </View>
@@ -383,12 +379,9 @@ export function MembersDirectoryScreen() {
                   navigation.navigate('MemberProfile', {memberId: member.id})
                 }
                 style={({pressed}) => [
+                  surfaces.glass,
                   styles.banner,
-                  {
-                    borderColor: theme.border,
-                    backgroundColor: theme.surface,
-                    opacity: pressed ? 0.88 : 1,
-                  },
+                  {opacity: pressed ? 0.88 : 1},
                 ]}>
                 <Avatar uri={member.avatar} size={64} />
                 <View style={styles.bannerCopy}>
@@ -437,8 +430,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderWidth: 1,
-    borderRadius: radii.sm,
     paddingHorizontal: spacing.md,
     minHeight: 48,
     marginBottom: spacing.md,
@@ -453,6 +444,7 @@ const styles = StyleSheet.create({
   },
   filterChip: {
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 999,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
   },
@@ -462,7 +454,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
-    borderWidth: StyleSheet.hairlineWidth,
     marginBottom: spacing.sm,
   },
   bannerCopy: {flex: 1},

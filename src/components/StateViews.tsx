@@ -1,6 +1,6 @@
 import React from 'react';
 import {ActivityIndicator, StyleSheet, Text, View} from 'react-native';
-import {colors, spacing, typography} from '../theme';
+import {colors, spacing, typography, useThemeColors} from '../theme';
 import {Button} from './Button';
 import {Icon, IconName} from './Icon';
 
@@ -19,13 +19,26 @@ function StateBase({
   actionLabel,
   onAction,
 }: StateProps) {
+  const theme = useThemeColors();
+
   return (
     <View style={styles.wrap}>
-      <View style={styles.iconRing}>
-        <Icon name={icon} size={28} color={colors.black} />
+      <View
+        style={[
+          styles.iconRing,
+          {
+            borderColor: theme.border,
+            backgroundColor: theme.dark
+              ? 'rgba(255,255,255,0.06)'
+              : theme.bgMuted,
+          },
+        ]}>
+        <Icon name={icon} size={28} color={theme.text} />
       </View>
-      <Text style={styles.title}>{title}</Text>
-      {message ? <Text style={styles.message}>{message}</Text> : null}
+      <Text style={[styles.title, {color: theme.text}]}>{title}</Text>
+      {message ? (
+        <Text style={[styles.message, {color: theme.textMuted}]}>{message}</Text>
+      ) : null}
       {actionLabel && onAction ? (
         <Button
           label={actionLabel}
@@ -39,10 +52,14 @@ function StateBase({
 }
 
 export function LoadingState({label = 'Loading experience...'}: {label?: string}) {
+  const theme = useThemeColors();
   return (
     <View style={styles.wrap}>
-      <ActivityIndicator size="large" color={colors.black} />
-      <Text style={[styles.message, {marginTop: spacing.md}]}>{label}</Text>
+      <ActivityIndicator size="large" color={theme.accent} />
+      <Text
+        style={[styles.message, {color: theme.textMuted, marginTop: spacing.md}]}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -82,11 +99,9 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     borderWidth: 1,
-    borderColor: colors.greige,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
-    backgroundColor: colors.cream,
   },
   title: {
     ...typography.title,

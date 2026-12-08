@@ -63,14 +63,14 @@ export function RemoteImage({uri, style}: RemoteImageProps) {
 const styles = StyleSheet.create({
   wrap: {
     overflow: 'hidden',
-    backgroundColor: colors.cream,
+    backgroundColor: colors.charcoal,
   },
   loader: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(243,240,234,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
   fallback: {
-    backgroundColor: colors.greige,
+    backgroundColor: colors.charcoal,
   },
 });

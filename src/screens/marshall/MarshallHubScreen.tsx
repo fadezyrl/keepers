@@ -16,7 +16,7 @@ import {
   useCachedOrganizedTrips,
 } from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {Trip} from '../../types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MarshallHub'>;
@@ -77,11 +77,6 @@ export function MarshallHubScreen({navigation}: Props) {
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Operations</Text>
       <Text style={[styles.title, {color: theme.text}]}>Ranger</Text>
-      <Text style={[styles.sub, {color: theme.textMuted}]}>
-        {canCreateDrive
-          ? 'Create drives, manage attendance, and rate members after each expedition.'
-          : 'View assigned drive information. Drive creation, attendance, and ratings require Ranger or Admin authority.'}
-      </Text>
 
       <View style={styles.actions}>
         {canCreateDrive ? (
@@ -100,7 +95,7 @@ export function MarshallHubScreen({navigation}: Props) {
         ) : null}
       </View>
 
-      <Text style={[styles.section, {color: theme.text}]}>My drives</Text>
+      <Text style={[styles.section, {color: theme.textMuted}]}>My drives</Text>
 
       {loading ? <MarshallHubSkeleton /> : null}
       {!loading && error ? (
@@ -136,10 +131,7 @@ export function MarshallHubScreen({navigation}: Props) {
             onPress={() =>
               navigation.navigate('DriveParticipants', {tripId: trip.id})
             }
-            style={[
-              styles.card,
-              {borderColor: theme.border, backgroundColor: theme.surface},
-            ]}>
+            style={[surfaces.glass, styles.card]}>
             <View style={styles.row}>
               <Text style={[styles.cardTitle, {color: theme.text}]} numberOfLines={2}>
                 {trip.title}
@@ -161,16 +153,15 @@ export function MarshallHubScreen({navigation}: Props) {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
-  sub: {
-    ...typography.subtitle,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
+  title: {
+    ...typography.hero,
+    fontSize: 24,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
   },
-  actions: {marginBottom: spacing.xl},
-  section: {...typography.title, fontSize: 16, marginBottom: spacing.md},
+  actions: {marginBottom: spacing.lg},
+  section: {...typography.label, marginBottom: spacing.sm},
   card: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.sm,
   },

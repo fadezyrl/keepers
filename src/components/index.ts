@@ -12,6 +12,7 @@ export {BrandLogo} from './BrandLogo';
 export {BusyOverlay} from './BusyOverlay';
 export {Button} from './Button';
 export {CapacityRing} from './CapacityRing';
+export {ProgressRing} from './ProgressRing';
 export {CategoryBadges} from './CategoryBadges';
 export {ConfirmModal} from './ConfirmModal';
 export {ConvoyManager} from './ConvoyManager';

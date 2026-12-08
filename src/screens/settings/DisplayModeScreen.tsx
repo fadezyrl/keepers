@@ -2,19 +2,19 @@ import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {BackHeader, Icon, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {colors, radii, spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {DisplayMode} from '../../types';
 
 const modes: {key: DisplayMode; label: string; description: string}[] = [
   {
     key: 'light',
     label: 'Light Mode',
-    description: 'Warm ivory surfaces with deep black typography.',
+    description: 'Warm sand surfaces with Keepers orange accents.',
   },
   {
     key: 'dark',
     label: 'Dark Mode',
-    description: 'Deep black canvas with ivory editorial type.',
+    description: 'Charcoal canvas with safety orange accents — Keepers brand.',
   },
 ];
 
@@ -32,7 +32,7 @@ export function DisplayModeScreen() {
         is saved on this device.
       </Text>
 
-      <View style={[styles.list, {borderColor: theme.border}]}>
+      <View style={[surfaces.glass, styles.list]}>
         {modes.map((mode, index) => {
           const active = displayMode === mode.key;
           return (
@@ -50,7 +50,11 @@ export function DisplayModeScreen() {
                 pressed && {opacity: 0.75},
               ]}>
               <View style={{flex: 1}}>
-                <Text style={[styles.label, {color: theme.text}]}>
+                <Text
+                  style={[
+                    styles.label,
+                    {color: active ? colors.orange : theme.text},
+                  ]}>
                   {mode.label}
                 </Text>
                 <Text style={[styles.desc, {color: theme.textMuted}]}>
@@ -61,12 +65,12 @@ export function DisplayModeScreen() {
                 style={[
                   styles.check,
                   {
-                    borderColor: theme.border,
-                    backgroundColor: active ? theme.inverse : 'transparent',
+                    borderColor: active ? colors.orange : theme.border,
+                    backgroundColor: active ? colors.orange : 'transparent',
                   },
                 ]}>
                 {active ? (
-                  <Icon name="check" size={14} color={theme.onInverse} />
+                  <Icon name="check" size={14} color={theme.white} />
                 ) : null}
               </View>
             </Pressable>
@@ -79,21 +83,20 @@ export function DisplayModeScreen() {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, marginTop: spacing.xs},
+  title: {...typography.hero, fontSize: 28, marginTop: spacing.xs},
   sub: {
     ...typography.subtitle,
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
   },
   list: {
-    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: spacing.md,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
   },
   label: {...typography.title, fontSize: 16},
   desc: {...typography.caption, marginTop: 4},
@@ -101,6 +104,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderWidth: 1,
+    borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

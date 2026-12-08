@@ -23,7 +23,7 @@ import {invalidateAfterMarshallMutation, useCacheSession} from '../../cache';
 import {useApp} from '../../context/AppContext';
 import {useCachedTrip} from '../../hooks/useCachedQueries';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {TripMediaItem} from '../../types';
 import {uploadTripMedia} from '../../utils/mediaUpload';
 
@@ -231,18 +231,18 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
       <Text style={[styles.title, {color: theme.text}]}>Trip media</Text>
-      <Text style={[styles.sub, {color: theme.textMuted}]}>{trip.title}</Text>
+      <Text style={[styles.sub, {color: theme.textMuted}]} numberOfLines={1}>
+        {trip.title}
+      </Text>
 
-      <View
-        style={[
-          styles.section,
-          {borderColor: theme.border, backgroundColor: theme.surface},
-        ]}>
-        <Text style={[styles.sectionTitle, {color: theme.text}]}>
+      <View style={[surfaces.glass, styles.section]}>
+        <Text style={[styles.sectionTitle, {color: theme.textMuted}]}>
           Cover photo
         </Text>
         {trip.coverImage ? (
-          <RemoteImage uri={trip.coverImage} style={styles.cover} />
+          <View style={[surfaces.media, styles.cover]}>
+            <RemoteImage uri={trip.coverImage} style={styles.coverImage} />
+          </View>
         ) : (
           <EmptyState
             title="No cover photo"
@@ -256,13 +256,9 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
         />
       </View>
 
-      <View
-        style={[
-          styles.section,
-          {borderColor: theme.border, backgroundColor: theme.surface},
-        ]}>
+      <View style={[surfaces.glass, styles.section]}>
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, {color: theme.text}]}>
+          <Text style={[styles.sectionTitle, {color: theme.textMuted}]}>
             Gallery
           </Text>
           <Button
@@ -287,7 +283,9 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
                     index: galleryItems.findIndex(g => g.id === item.id),
                   })
                 }>
-                <RemoteImage uri={item.url} style={styles.thumb} />
+                <View style={[surfaces.media, styles.thumb]}>
+                  <RemoteImage uri={item.url} style={styles.thumbImage} />
+                </View>
               </Pressable>
               <Button
                 label="Delete"
@@ -301,13 +299,9 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
         )}
       </View>
 
-      <View
-        style={[
-          styles.section,
-          {borderColor: theme.border, backgroundColor: theme.surface},
-        ]}>
+      <View style={[surfaces.glass, styles.section]}>
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, {color: theme.text}]}>
+          <Text style={[styles.sectionTitle, {color: theme.textMuted}]}>
             Highlight videos
           </Text>
           <Button
@@ -371,14 +365,13 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
 
 const styles = StyleSheet.create({
   kicker: {...typography.label},
-  title: {...typography.hero, fontSize: 26, marginTop: spacing.xs},
+  title: {...typography.hero, fontSize: 24, marginTop: spacing.xs},
   sub: {
-    ...typography.subtitle,
-    marginTop: spacing.sm,
-    marginBottom: spacing.lg,
+    ...typography.caption,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
   },
   section: {
-    borderWidth: StyleSheet.hairlineWidth,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -389,8 +382,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.sm,
   },
-  sectionTitle: {...typography.title, fontSize: 16},
+  sectionTitle: {...typography.label},
   cover: {width: '100%', height: 180, marginTop: spacing.sm},
+  coverImage: {width: '100%', height: '100%'},
   mediaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -399,6 +393,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   thumb: {width: 96, height: 72},
+  thumbImage: {width: '100%', height: '100%'},
   compactBtn: {minWidth: 96},
   videoBlock: {marginTop: spacing.md},
 });

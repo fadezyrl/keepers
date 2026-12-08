@@ -12,7 +12,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import {colors, spacing, typography, useThemeColors} from '../theme';
+import {colors, radii, spacing, surfaces, typography, useThemeColors} from '../theme';
 import {Trip} from '../types';
 import {
   CALENDAR_LEGEND,
@@ -44,9 +44,9 @@ import {CalendarDaySkeleton} from './skeletons/Skeleton';
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 const DOT_COLORS: Record<CalendarDotKind, string> = {
-  upcoming: '#111110',
+  upcoming: '#FF6B00',
   joined: '#3D5A45',
-  completed: '#A9A49B',
+  completed: '#8A8A8A',
   cancelled: '#8B3A2F',
 };
 
@@ -172,11 +172,7 @@ export function AdventureCalendar({
         ))}
       </View>
 
-      <View
-        style={[
-          styles.grid,
-          {borderColor: theme.border, backgroundColor: theme.surface},
-        ]}>
+      <View style={[surfaces.glass, styles.grid]}>
         {cells.map((ymd, index) => {
           if (!ymd) {
             return <View key={`empty-${index}`} style={styles.cell} />;
@@ -233,10 +229,7 @@ export function AdventureCalendar({
       <View
         ref={scheduleRef}
         collapsable={false}
-        style={[
-          styles.schedulePanel,
-          {borderColor: theme.border, backgroundColor: theme.surface},
-        ]}>
+        style={[surfaces.glassPanel, styles.schedulePanel]}>
         <View style={styles.scheduleHeader}>
           <View style={{flex: 1}}>
             <Text style={[styles.scheduleKicker, {color: theme.textMuted}]}>
@@ -300,8 +293,8 @@ export function AdventureCalendar({
                 key={trip.id}
                 onPress={() => onOpenTrip(trip.id)}
                 style={({pressed}) => [
+                  surfaces.glass,
                   styles.dayCard,
-                  {borderColor: theme.border, backgroundColor: theme.bg},
                   pressed && {opacity: 0.92},
                 ]}
                 accessibilityRole="button"
@@ -405,6 +398,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
+    overflow: 'hidden',
   },
   cell: {
     width: '14.2857%',
@@ -436,6 +431,7 @@ const styles = StyleSheet.create({
   schedulePanel: {
     marginTop: spacing.sm,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
     padding: spacing.md,
   },
   scheduleHeader: {
@@ -493,6 +489,7 @@ const styles = StyleSheet.create({
   dayCard: {
     flexDirection: 'row',
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
     overflow: 'hidden',
     minHeight: 96,
   },

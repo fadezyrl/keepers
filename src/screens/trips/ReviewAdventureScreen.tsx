@@ -21,7 +21,7 @@ import {invalidateAfterTripMutation, useCacheSession} from '../../cache';
 import {useApp} from '../../context/AppContext';
 import {RootStackParamList} from '../../navigation/types';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ReviewAdventure'>;
 
@@ -265,7 +265,7 @@ export function ReviewAdventureScreen({navigation, route}: Props) {
       </Text>
 
       {step === 'trip' ? (
-        <View>
+        <View style={[surfaces.glassPanel, styles.module]}>
           <StarRating
             label="Overall experience"
             value={tripRating}
@@ -310,7 +310,7 @@ export function ReviewAdventureScreen({navigation, route}: Props) {
       ) : null}
 
       {step === 'marshall' && activeMarshall ? (
-        <View>
+        <View style={[surfaces.glassPanel, styles.module]}>
           <Text style={[styles.marshallName, {color: theme.text}]}>
             {activeMarshall.name}
           </Text>
@@ -344,13 +344,13 @@ export function ReviewAdventureScreen({navigation, route}: Props) {
             label="Submit Ranger review"
             onPress={submitMarshall}
             loading={saving}
-            style={{marginTop: spacing.md, marginBottom: spacing.xxl}}
+            style={{marginTop: spacing.md}}
           />
         </View>
       ) : null}
 
       {step === 'done' && canReviewTrip ? (
-        <View>
+        <View style={[surfaces.glass, styles.module]}>
           <Text style={[styles.doneTitle, {color: theme.text}]}>
             You’re all set
           </Text>
@@ -380,7 +380,11 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
   },
+  module: {
+    padding: spacing.md,
+    marginBottom: spacing.xxl,
+  },
   marshallName: {...typography.title, fontSize: 20},
-  doneTitle: {...typography.title, fontSize: 22, marginTop: spacing.md},
+  doneTitle: {...typography.title, fontSize: 22},
   error: {...typography.caption, marginTop: spacing.sm},
 });

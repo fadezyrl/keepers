@@ -9,7 +9,7 @@ import {GalleryScreen} from '../screens/gallery/GalleryScreen';
 import {HomeScreen} from '../screens/home/HomeScreen';
 import {MembersDirectoryScreen} from '../screens/settings/MembersDirectoryScreen';
 import {SettingsScreen} from '../screens/settings/SettingsScreen';
-import {colors, spacing, useThemeColors} from '../theme';
+import {colors, radii, shadows, spacing, useThemeColors} from '../theme';
 import {useTabRootDoubleBack} from './backNavigation';
 import {MainTabParamList} from './types';
 
@@ -40,13 +40,13 @@ export function MainTabNavigator() {
       screenOptions={({route}) => ({
         headerShown: false,
         tabBarShowLabel: true,
-        tabBarActiveTintColor: theme.dark ? colors.ivory : colors.ivory,
+        tabBarActiveTintColor: theme.accent,
         tabBarInactiveTintColor: theme.dark ? colors.greige : colors.stone,
         tabBarLabelStyle: {
-          fontSize: 9,
-          letterSpacing: 1.6,
-          textTransform: 'uppercase',
-          fontWeight: '500',
+          fontSize: 10,
+          letterSpacing: 0.4,
+          textTransform: 'none',
+          fontWeight: '600',
           marginBottom: 4,
         },
         tabBarStyle: {
@@ -54,20 +54,28 @@ export function MainTabNavigator() {
           left: spacing.md,
           right: spacing.md,
           bottom: Math.max(insets.bottom, 10),
-          height: 64,
-          borderRadius: 2,
-          backgroundColor: colors.black,
+          height: 68,
+          borderRadius: radii.xl,
+          backgroundColor: theme.dark
+            ? 'rgba(18,18,18,0.78)'
+            : 'rgba(18,18,18,0.92)',
           borderTopWidth: 0,
           borderWidth: StyleSheet.hairlineWidth,
-          borderColor: theme.dark
-            ? 'rgba(243,240,234,0.22)'
-            : 'rgba(243,240,234,0.14)',
-          elevation: 0,
+          borderColor: 'rgba(255,255,255,0.14)',
+          ...shadows.float,
           paddingTop: 8,
           paddingBottom: 8,
+          elevation: 12,
         },
         tabBarIcon: ({color, focused}) => (
-          <View style={[styles.iconWrap, focused && styles.iconActive]}>
+          <View
+            style={[
+              styles.iconWrap,
+              focused && {
+                backgroundColor: 'rgba(255,107,0,0.18)',
+                borderColor: 'rgba(255,107,0,0.35)',
+              },
+            ]}>
             <Icon name={icons[route.name]} size={18} color={color} />
           </View>
         ),
@@ -98,10 +106,12 @@ export function MainTabNavigator() {
 
 const styles = StyleSheet.create({
   iconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconActive: {
-    opacity: 1,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
   },
 });

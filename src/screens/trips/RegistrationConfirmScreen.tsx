@@ -7,7 +7,7 @@ import {useApp} from '../../context/AppContext';
 import {useCachedTrip} from '../../hooks/useCachedQueries';
 import {goBackSafely, parentsFor} from '../../navigation/backNavigation';
 import {RootStackParamList} from '../../navigation/types';
-import {radii, spacing, typography, useThemeColors} from '../../theme';
+import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 import {openTripInCalendar} from '../../utils/calendar';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RegistrationConfirm'>;
@@ -57,12 +57,8 @@ export function RegistrationConfirmScreen({navigation, route}: Props) {
     <Screen scroll>
       <BackHeader title="Trip" />
       <View style={styles.wrap}>
-        <View
-          style={[
-            styles.icon,
-            {borderColor: theme.border, backgroundColor: theme.bgMuted},
-          ]}>
-          <Icon name="check" size={32} color={theme.text} />
+        <View style={[surfaces.glass, styles.icon]}>
+          <Icon name="check" size={32} color={colors.orange} />
         </View>
         <Text style={[styles.title, {color: theme.text}]}>
           {route.params.status === 'waitlist'
@@ -73,11 +69,7 @@ export function RegistrationConfirmScreen({navigation, route}: Props) {
           {route.params.message}
         </Text>
         {trip ? (
-          <View
-            style={[
-              styles.card,
-              {borderColor: theme.border, backgroundColor: theme.surface},
-            ]}>
+          <View style={[surfaces.glassPanel, styles.card]}>
             <Text style={[styles.cardLabel, {color: theme.textMuted}]}>
               Adventure
             </Text>
@@ -125,7 +117,6 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
@@ -140,8 +131,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   card: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radii.md,
     padding: spacing.md,
     marginBottom: spacing.lg,
   },

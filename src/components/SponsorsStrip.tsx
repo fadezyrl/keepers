@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import {spacing, typography, useThemeColors} from '../theme';
+import {radii, spacing, surfaces, typography, useThemeColors} from '../theme';
 import {Sponsor} from '../types';
 import {brandLogoPaths} from '../data/brandLogoPaths';
 import {SponsorBrandMark} from './SponsorBrandMark';
@@ -51,10 +51,9 @@ export function SponsorsStrip({sponsors}: SponsorsStripProps) {
               disabled={!tappable}
               onPress={() => openSponsor(sponsor)}
               style={({pressed}) => [
+                surfaces.glass,
                 styles.cell,
                 {
-                  borderColor: theme.border,
-                  backgroundColor: theme.surface,
                   opacity: pressed && tappable ? 0.78 : 1,
                 },
               ]}
@@ -103,6 +102,7 @@ const styles = StyleSheet.create({
     width: '48.5%',
     height: 92,
     borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,

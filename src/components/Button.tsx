@@ -6,7 +6,7 @@ import {
   Text,
   ViewStyle,
 } from 'react-native';
-import {colors, spacing, typography, useThemeColors} from '../theme';
+import {colors, radii, spacing, typography, useThemeColors} from '../theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'onDark';
 
@@ -30,9 +30,9 @@ export function Button({
   const theme = useThemeColors();
   const isDisabled = disabled || loading;
 
-  const primaryBg = theme.dark ? colors.ivory : colors.black;
-  const primaryText = theme.dark ? colors.black : colors.ivory;
-  const secondaryBorder = theme.dark ? colors.ivory : colors.black;
+  const primaryBg = theme.accent;
+  const primaryText = colors.white;
+  const secondaryBorder = theme.dark ? 'rgba(255,255,255,0.22)' : colors.black;
   const secondaryText = theme.dark ? colors.ivory : colors.black;
 
   return (
@@ -44,7 +44,7 @@ export function Button({
         styles.base,
         variant === 'primary' && {backgroundColor: primaryBg},
         variant === 'secondary' && {
-          backgroundColor: colors.transparent,
+          backgroundColor: theme.dark ? 'rgba(255,255,255,0.04)' : colors.transparent,
           borderWidth: 1,
           borderColor: secondaryBorder,
         },
@@ -88,16 +88,18 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 54,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+    borderRadius: radii.pill,
   },
   ghost: {
     backgroundColor: colors.transparent,
   },
   onDark: {
     backgroundColor: colors.ivory,
+    borderRadius: radii.pill,
   },
   pressed: {
     opacity: 0.82,
@@ -107,6 +109,10 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.button,
+    letterSpacing: 1.2,
+    textTransform: 'none',
+    fontWeight: '600',
+    fontSize: 15,
   },
   labelOnDark: {
     color: colors.black,

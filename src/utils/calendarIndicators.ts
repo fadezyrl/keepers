@@ -16,9 +16,9 @@ export const CALENDAR_LEGEND: Array<{
   label: string;
   color: string;
 }> = [
-  {kind: 'upcoming', label: 'Upcoming', color: '#111110'},
+  {kind: 'upcoming', label: 'Upcoming', color: '#FF6B00'},
   {kind: 'joined', label: 'Joined', color: '#3D5A45'},
-  {kind: 'completed', label: 'Completed', color: '#A9A49B'},
+  {kind: 'completed', label: 'Completed', color: '#8A8A8A'},
   {kind: 'cancelled', label: 'Cancelled', color: '#8B3A2F'},
 ];
 

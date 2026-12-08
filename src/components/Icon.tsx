@@ -54,7 +54,7 @@ interface IconProps {
 export function Icon({
   name,
   size = 22,
-  color = colors.black,
+  color = colors.ivory,
   strokeWidth = 1.6,
 }: IconProps) {
   const common = {
