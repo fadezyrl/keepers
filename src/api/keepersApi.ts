@@ -552,6 +552,24 @@ export async function fetchTrips(
   return (data.items || []).map(mapApiTrip);
 }
 
+export type TripCategoryCatalogItem = {
+  id?: string | null;
+  code: string;
+  name: string;
+  description?: string;
+  eyebrow?: string;
+  imageUrl?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+};
+
+export async function fetchTripCategories(): Promise<TripCategoryCatalogItem[]> {
+  const data = await apiRequest<{items: TripCategoryCatalogItem[]}>(
+    '/trips/categories',
+  );
+  return Array.isArray(data.items) ? data.items : [];
+}
+
 export async function fetchTripWeather(tripId: string) {
   return apiRequest<{
     available: boolean;

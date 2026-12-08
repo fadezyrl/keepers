@@ -1,15 +1,32 @@
 import React from 'react';
-import {Linking, Pressable, StyleSheet, View} from 'react-native';
-import {spacing, useThemeColors} from '../theme';
+import {
+  Image,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {spacing, typography, useThemeColors} from '../theme';
 import {Sponsor} from '../types';
+import {brandLogoPaths} from '../data/brandLogoPaths';
 import {SponsorBrandMark} from './SponsorBrandMark';
 
 interface SponsorsStripProps {
   sponsors: Sponsor[];
 }
 
+function isRemoteLogo(logo: string | undefined): boolean {
+  if (!logo) return false;
+  return /^https?:\/\//i.test(logo) || logo.startsWith('/');
+}
+
 export function SponsorsStrip({sponsors}: SponsorsStripProps) {
   const theme = useThemeColors();
+
+  if (!sponsors.length) {
+    return null;
+  }
 
   const openSponsor = async (sponsor: Sponsor) => {
     if (!sponsor.url) {
@@ -23,6 +40,11 @@ export function SponsorsStrip({sponsors}: SponsorsStripProps) {
       <View style={styles.grid}>
         {sponsors.map(sponsor => {
           const tappable = Boolean(sponsor.url);
+          const logo = sponsor.logo?.trim() || '';
+          const remote = isRemoteLogo(logo);
+          const slug = logo.toLowerCase();
+          const hasBrandPath = Boolean(brandLogoPaths[slug]);
+
           return (
             <Pressable
               key={sponsor.id}
@@ -38,12 +60,27 @@ export function SponsorsStrip({sponsors}: SponsorsStripProps) {
               ]}
               accessibilityRole={tappable ? 'link' : 'text'}
               accessibilityLabel={sponsor.name}>
-              <SponsorBrandMark
-                slug={sponsor.logo}
-                color={theme.text}
-                width={118}
-                height={42}
-              />
+              {remote ? (
+                <Image
+                  source={{uri: logo, cache: 'force-cache'}}
+                  style={styles.logoImage}
+                  resizeMode="contain"
+                  accessibilityIgnoresInvertColors
+                />
+              ) : hasBrandPath ? (
+                <SponsorBrandMark
+                  slug={slug}
+                  color={theme.text}
+                  width={118}
+                  height={42}
+                />
+              ) : (
+                <Text
+                  style={[styles.nameFallback, {color: theme.text}]}
+                  numberOfLines={2}>
+                  {sponsor.name}
+                </Text>
+              )}
             </Pressable>
           );
         })}
@@ -70,5 +107,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
+  },
+  logoImage: {
+    width: '100%',
+    height: 56,
+  },
+  nameFallback: {
+    ...typography.label,
+    textAlign: 'center',
+    letterSpacing: 0.6,
   },
 });

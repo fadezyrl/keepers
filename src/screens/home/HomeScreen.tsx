@@ -1,5 +1,7 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
+  ImageBackground,
+  ImageSourcePropType,
   Pressable,
   StyleSheet,
   Text,
@@ -23,12 +25,18 @@ import {
   RemoteImage,
   Screen,
   SectionHeader,
+  SponsorsStrip,
 } from '../../components';
-import {fetchTrips} from '../../api/keepersApi';
 import {
+  fetchTripCategories,
+  fetchTrips,
+  TripCategoryCatalogItem,
+} from '../../api/keepersApi';
+import {
+  ALL_TRIPS_CATEGORY_VISUAL,
   TRIP_CATEGORIES,
   TRIP_CATEGORY_VISUAL,
-  TripCategory,
+  fallbackImageForCategoryCode,
 } from '../../constants/tripCategories';
 import {useApp} from '../../context/AppContext';
 import {
@@ -41,6 +49,15 @@ import {
   formatTripCardDate,
   isUpcomingDiscoverable,
 } from '../../utils/tripPresentation';
+
+type DiscoverCategory = {
+  key: string;
+  code: string | null;
+  name: string;
+  eyebrow: string;
+  imageSource: ImageSourcePropType;
+  remoteUrl?: string | null;
+};
 
 type HomeNavigation = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'Discover'>,
@@ -60,54 +77,144 @@ export function HomeScreen() {
   const {
     trips,
     heroSlides,
+    sponsors,
     tripsReady,
     heroReady,
     homeError,
     retryHomeData,
   } = useApp();
 
-  const initialCategory = (route.params?.category as TripCategory | undefined) || null;
-  const [activeCategory, setActiveCategory] = useState<TripCategory | null>(
+  const initialCategory = route.params?.category || null;
+  const [activeCategory, setActiveCategory] = useState<string | null>(
     initialCategory,
   );
+  const [activeCategoryCode, setActiveCategoryCode] = useState<string | null>(
+    null,
+  );
+  const [catalog, setCatalog] = useState<TripCategoryCatalogItem[]>([]);
   const [filteredTrips, setFilteredTrips] = useState<Trip[] | null>(null);
   const [filterLoading, setFilterLoading] = useState(false);
   const [filterError, setFilterError] = useState<string | null>(null);
 
   useEffect(() => {
     if (route.params?.category) {
-      setActiveCategory(route.params.category as TripCategory);
+      setActiveCategory(route.params.category);
     }
   }, [route.params?.category]);
 
-  const loadCategory = useCallback(async (category: TripCategory | null) => {
-    if (!category) {
-      setFilteredTrips(null);
-      setFilterError(null);
-      return;
-    }
-    setFilterLoading(true);
-    setFilterError(null);
-    try {
-      const items = await fetchTrips({category});
-      setFilteredTrips(items);
-    } catch (err) {
-      setFilterError(
-        err instanceof Error ? err.message : 'Unable to filter drives.',
-      );
-      setFilteredTrips(null);
-    } finally {
-      setFilterLoading(false);
-    }
+  useEffect(() => {
+    let cancelled = false;
+    void fetchTripCategories()
+      .then(items => {
+        if (!cancelled) setCatalog(items);
+      })
+      .catch(() => {
+        if (!cancelled) setCatalog([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  const discoverCategories = useMemo<DiscoverCategory[]>(() => {
+    if (catalog.length > 0) {
+      return catalog.map(item => {
+        const fallbackName = item.name as keyof typeof TRIP_CATEGORY_VISUAL;
+        const local = TRIP_CATEGORY_VISUAL[fallbackName];
+        return {
+          key: item.code || item.name,
+          code: item.code || null,
+          name: item.name,
+          eyebrow:
+            item.eyebrow ||
+            local?.eyebrow ||
+            item.code?.replace(/_/g, ' ') ||
+            'Category',
+          imageSource:
+            local?.image || fallbackImageForCategoryCode(item.code),
+          remoteUrl: item.imageUrl || null,
+        };
+      });
+    }
+    return TRIP_CATEGORIES.map(name => {
+      const visual = TRIP_CATEGORY_VISUAL[name];
+      return {
+        key: visual.code || name,
+        code: visual.code || null,
+        name,
+        eyebrow: visual.eyebrow,
+        imageSource: visual.image,
+        remoteUrl: null,
+      };
+    });
+  }, [catalog]);
+
+  const loadCategory = useCallback(
+    async (categoryName: string | null, categoryCode?: string | null) => {
+      if (!categoryName) {
+        setFilteredTrips(null);
+        setFilterError(null);
+        return;
+      }
+      setFilterLoading(true);
+      setFilterError(null);
+      try {
+        const items = await fetchTrips({
+          category: categoryCode || categoryName,
+        });
+        setFilteredTrips(items);
+      } catch (err) {
+        setFilterError(
+          err instanceof Error ? err.message : 'Unable to filter drives.',
+        );
+        setFilteredTrips(null);
+      } finally {
+        setFilterLoading(false);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
-    void loadCategory(activeCategory);
-  }, [activeCategory, loadCategory]);
+    void loadCategory(activeCategory, activeCategoryCode);
+  }, [activeCategory, activeCategoryCode, loadCategory]);
 
   const upcoming = useMemo(() => {
-    const source = activeCategory ? filteredTrips || [] : trips;
-    return source.filter(trip => isUpcomingDiscoverable(trip));
+    if (!activeCategory) {
+      return trips.filter(trip => isUpcomingDiscoverable(trip));
+    }
+
+    const matchesCategory = (trip: Trip) => {
+      const cats =
+        trip.categories?.length > 0
+          ? trip.categories
+          : trip.category
+            ? [trip.category]
+            : [];
+      return (
+        cats.includes(activeCategory) ||
+        (activeCategoryCode
+          ? cats.some(c =>
+              String(c).toLowerCase().includes(activeCategoryCode),
+            )
+          : false)
+      );
+    };
+
+    // Prefer API category results, but also include locally cached trips that
+    // already carry this category (covers denormalized / assignment gaps).
+    const byId = new Map<string, Trip>();
+    for (const trip of filteredTrips || []) {
+      byId.set(trip.id, trip);
+    }
+    for (const trip of trips) {
+      if (matchesCategory(trip) && !byId.has(trip.id)) {
+        byId.set(trip.id, trip);
+      }
+    }
+    return Array.from(byId.values()).filter(trip =>
+      isUpcomingDiscoverable(trip),
+    );
   }, [activeCategory, filteredTrips, trips]);
 
   const featured = upcoming[0] || null;
@@ -154,61 +261,71 @@ export function HomeScreen() {
 
       <View style={styles.sectionPad}>
         <SectionHeader title="Browse categories" />
-        <View style={styles.categoryRail}>
+        <View style={styles.categoryGrid}>
           <Pressable
-            onPress={() => setActiveCategory(null)}
+            onPress={() => {
+              setActiveCategory(null);
+              setActiveCategoryCode(null);
+            }}
             style={({pressed}) => [
-              styles.categoryChip,
-              {
-                borderColor: !activeCategory ? colors.black : theme.border,
-                backgroundColor: !activeCategory ? colors.black : theme.surface,
-                opacity: pressed ? 0.88 : 1,
-              },
+              styles.categoryTile,
+              styles.categoryTileWide,
+              pressed && styles.categoryTilePressed,
+              !activeCategory && styles.categoryTileActive,
             ]}>
-            <Text
-              style={[
-                styles.categoryEyebrow,
-                {color: !activeCategory ? colors.stone : theme.textMuted},
-              ]}>
-              Full catalogue
-            </Text>
-            <Text
-              style={[
-                styles.categoryLabel,
-                {color: !activeCategory ? colors.ivory : theme.text},
-              ]}>
-              All Trips
-            </Text>
+            <ImageBackground
+              source={ALL_TRIPS_CATEGORY_VISUAL.image}
+              style={styles.categoryImageFill}
+              imageStyle={styles.categoryImageCover}
+              resizeMode="cover">
+              <View style={styles.categoryVeil} />
+              <View style={styles.categoryScrim} />
+              <View style={styles.categoryCopy}>
+                <Text style={styles.categoryEyebrow}>
+                  {ALL_TRIPS_CATEGORY_VISUAL.eyebrow}
+                </Text>
+                <Text style={styles.categoryLabel}>
+                  {ALL_TRIPS_CATEGORY_VISUAL.label}
+                </Text>
+              </View>
+              {!activeCategory ? (
+                <View style={styles.categoryActiveMark} />
+              ) : null}
+            </ImageBackground>
           </Pressable>
-          {TRIP_CATEGORIES.map(category => {
-            const visual = TRIP_CATEGORY_VISUAL[category];
-            const active = activeCategory === category;
+
+          {discoverCategories.map(category => {
+            const active = activeCategory === category.name;
+            const source = category.remoteUrl
+              ? {uri: category.remoteUrl}
+              : category.imageSource;
             return (
               <Pressable
-                key={category}
-                onPress={() => setActiveCategory(category)}
+                key={category.key}
+                onPress={() => {
+                  setActiveCategory(category.name);
+                  setActiveCategoryCode(category.code);
+                }}
                 style={({pressed}) => [
-                  styles.categoryChip,
-                  {
-                    borderColor: active ? colors.black : theme.border,
-                    backgroundColor: active ? colors.black : theme.surface,
-                    opacity: pressed ? 0.88 : 1,
-                  },
+                  styles.categoryTile,
+                  pressed && styles.categoryTilePressed,
+                  active && styles.categoryTileActive,
                 ]}>
-                <Text
-                  style={[
-                    styles.categoryEyebrow,
-                    {color: active ? colors.stone : theme.textMuted},
-                  ]}>
-                  {visual.eyebrow}
-                </Text>
-                <Text
-                  style={[
-                    styles.categoryLabel,
-                    {color: active ? colors.ivory : theme.text},
-                  ]}>
-                  {category}
-                </Text>
+                <ImageBackground
+                  source={source}
+                  style={styles.categoryImageFill}
+                  imageStyle={styles.categoryImageCover}
+                  resizeMode="cover">
+                  <View style={styles.categoryVeil} />
+                  <View style={styles.categoryScrim} />
+                  <View style={styles.categoryCopy}>
+                    <Text style={styles.categoryEyebrow}>
+                      {category.eyebrow}
+                    </Text>
+                    <Text style={styles.categoryLabel}>{category.name}</Text>
+                  </View>
+                  {active ? <View style={styles.categoryActiveMark} /> : null}
+                </ImageBackground>
               </Pressable>
             );
           })}
@@ -233,7 +350,9 @@ export function HomeScreen() {
             title="Could not load category"
             message={filterError}
             actionLabel="Retry"
-            onAction={() => void loadCategory(activeCategory)}
+            onAction={() =>
+              void loadCategory(activeCategory, activeCategoryCode)
+            }
           />
         </View>
       ) : showDefaultTripsLoading ? (
@@ -304,6 +423,15 @@ export function HomeScreen() {
         />
       ) : null}
 
+      {sponsors.length > 0 ? (
+        <View style={styles.sponsorsBlock}>
+          <View style={styles.sectionPad}>
+            <SectionHeader title="Our sponsors" />
+          </View>
+          <SponsorsStrip sponsors={sponsors} />
+        </View>
+      ) : null}
+
       <View style={{height: tabClearance}} />
     </Screen>
   );
@@ -331,30 +459,89 @@ const styles = StyleSheet.create({
   sectionPad: {
     paddingHorizontal: spacing.lg,
   },
-  categoryRail: {
+  sponsorsBlock: {
+    marginTop: spacing.lg,
+  },
+  categoryGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
-  categoryChip: {
+  categoryTile: {
     width: '48%',
     flexGrow: 1,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    minHeight: 72,
+    height: 156,
+    overflow: 'hidden',
+    backgroundColor: colors.black,
+  },
+  categoryTileWide: {
+    width: '100%',
+    height: 176,
+  },
+  categoryTilePressed: {
+    opacity: 0.92,
+    transform: [{scale: 0.985}],
+  },
+  categoryTileActive: {
+    borderWidth: 1.5,
+    borderColor: colors.ivory,
+  },
+  categoryImageFill: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
     justifyContent: 'flex-end',
   },
+  categoryImageCover: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  categoryVeil: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(17,17,16,0.28)',
+  },
+  categoryScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '68%',
+    backgroundColor: 'rgba(17,17,16,0.72)',
+  },
+  categoryCopy: {
+    zIndex: 2,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
   categoryEyebrow: {
-    ...typography.caption,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    marginBottom: 4,
+    ...typography.label,
+    color: colors.cream,
+    letterSpacing: 1.8,
+    marginBottom: 6,
+    textShadowColor: 'rgba(0,0,0,0.75)',
+    textShadowOffset: {width: 0, height: 1},
+    textShadowRadius: 4,
   },
   categoryLabel: {
-    ...typography.title,
-    fontSize: 15,
+    ...typography.hero,
+    color: colors.ivory,
+    fontSize: 18,
+    lineHeight: 22,
+    letterSpacing: 1.1,
+    textShadowColor: 'rgba(0,0,0,0.85)',
+    textShadowOffset: {width: 0, height: 1},
+    textShadowRadius: 5,
+  },
+  categoryActiveMark: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    zIndex: 3,
+    width: 8,
+    height: 8,
+    backgroundColor: colors.ivory,
   },
   clearFilter: {
     ...typography.caption,
