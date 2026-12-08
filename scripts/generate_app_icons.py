@@ -1,10 +1,11 @@
 """
-Generate Keepers Adventures launcher icons from the client wordmark.
+Generate Keepers Adventures launcher icons from assets/brand/app-icon.png.
 Produces Android mipmaps + adaptive layers and iOS AppIcon assets.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -13,39 +14,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 BLACK = (17, 17, 16, 255)  # #111110
 TRANSPARENT = (0, 0, 0, 0)
+MASTER_PATH = ROOT / "assets" / "brand" / "app-icon.png"
+AT = chr(64)  # avoid tooling mangling "@2x" literals in some environments
 
 
-def load_client_mark() -> Image.Image:
-    """Official Keepers emblem (white on transparent), tightly cropped."""
-    path = ROOT / "assets" / "brand" / "logo-emblem-light.png"
-    mark = Image.open(path).convert("RGBA")
-    bbox = mark.getbbox()
-    if bbox:
-        mark = mark.crop(bbox)
-    return mark
+def icon_file(base: str, scale: str) -> str:
+    return f"Icon-App-{base}{AT}{scale}.png"
 
 
-def render_emblem(
-    size: int,
-    *,
-    background: tuple[int, int, int, int] | None,
-    emblem_scale: float = 0.72,
-) -> Image.Image:
-    """
-    Place the official Keepers emblem on a square canvas.
-    emblem_scale = max edge relative to canvas (safe zone for adaptive icons).
-    """
-    img = Image.new("RGBA", (size, size), background or TRANSPARENT)
-    mark = load_client_mark()
-    max_edge = max(1, int(size * emblem_scale))
-    scale = min(max_edge / mark.width, max_edge / mark.height)
-    target_w = max(1, int(mark.width * scale))
-    target_h = max(1, int(mark.height * scale))
-    mark = mark.resize((target_w, target_h), Image.Resampling.LANCZOS)
-    x = (size - target_w) // 2
-    y = (size - target_h) // 2
-    img.paste(mark, (x, y), mark)
-    return img
+def load_master() -> Image.Image:
+    if not MASTER_PATH.exists():
+        raise FileNotFoundError(f"Missing master icon: {MASTER_PATH}")
+    return Image.open(MASTER_PATH).convert("RGBA")
+
+
+def resize_master(size: int) -> Image.Image:
+    master = load_master()
+    return master.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def make_round_mask(size: int) -> Image.Image:
@@ -56,24 +41,26 @@ def make_round_mask(size: int) -> Image.Image:
 
 
 def composite_launcher(size: int, round_mask: bool = False) -> Image.Image:
-    base = Image.new("RGBA", (size, size), BLACK)
-    # Fill the square with the official wordmark (same asset as in-app BrandLogo).
-    emblem = render_emblem(size, background=None, emblem_scale=0.92)
-    out = Image.alpha_composite(base, emblem)
+    out = resize_master(size)
     if round_mask:
         rounded = Image.new("RGBA", (size, size), TRANSPARENT)
         rounded.paste(out, (0, 0), make_round_mask(size))
         return rounded
-    return out.convert("RGBA")
+    return out
+
+
+def to_rgb(img: Image.Image, size: int | None = None) -> Image.Image:
+    size = size or img.size[0]
+    rgb = Image.new("RGB", (size, size), BLACK[:3])
+    rgba = img.convert("RGBA")
+    rgb.paste(rgba, mask=rgba.split()[-1])
+    return rgb
 
 
 def save_png(img: Image.Image, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Flatten to RGB with black for non-transparent launcher icons when needed
     if path.name.startswith("ic_launcher") and "foreground" not in path.name and "monochrome" not in path.name:
-        bg = Image.new("RGB", img.size, BLACK[:3])
-        bg.paste(img, mask=img.split()[-1])
-        bg.save(path, format="PNG", optimize=True)
+        to_rgb(img).save(path, format="PNG", optimize=True)
     else:
         img.save(path, format="PNG", optimize=True)
     print(f"wrote {path.relative_to(ROOT)} ({img.size[0]}x{img.size[1]})")
@@ -90,12 +77,9 @@ def generate_android() -> None:
     }
 
     for folder, size in densities.items():
-        square = composite_launcher(size, round_mask=False)
-        round_icon = composite_launcher(size, round_mask=True)
-        save_png(square, res / folder / "ic_launcher.png")
-        save_png(round_icon, res / folder / "ic_launcher_round.png")
+        save_png(composite_launcher(size, round_mask=False), res / folder / "ic_launcher.png")
+        save_png(composite_launcher(size, round_mask=True), res / folder / "ic_launcher_round.png")
 
-    # Adaptive layers — 108dp baseline; xxxhdpi = 432px
     adaptive_sizes = {
         "mipmap-mdpi": 108,
         "mipmap-hdpi": 162,
@@ -104,15 +88,11 @@ def generate_android() -> None:
         "mipmap-xxxhdpi": 432,
     }
     for folder, size in adaptive_sizes.items():
-        # Foreground: transparent canvas, emblem inside adaptive safe zone (~72%)
-        foreground = render_emblem(size, background=None, emblem_scale=0.72)
-        save_png(foreground, res / folder / "ic_launcher_foreground.png")
+        # Keep full-bleed master; adaptive XML uses solid background color.
+        fg = resize_master(size)
+        save_png(fg, res / folder / "ic_launcher_foreground.png")
+        save_png(fg, res / folder / "ic_launcher_monochrome.png")
 
-        # Monochrome: ivory mark on transparent for Android themed icons
-        mono = render_emblem(size, background=None, emblem_scale=0.72)
-        save_png(mono, res / folder / "ic_launcher_monochrome.png")
-
-    # Solid background color resource
     values = res / "values"
     values.mkdir(parents=True, exist_ok=True)
     (values / "ic_launcher_background.xml").write_text(
@@ -141,79 +121,78 @@ def generate_android() -> None:
 
 def generate_ios() -> None:
     appicon = ROOT / "ios" / "keepers" / "Images.xcassets" / "AppIcon.appiconset"
-    # Remove legacy default icon if present without filename entries
-    for existing in appicon.glob("*.png"):
-        existing.unlink()
-        print(f"removed {existing.relative_to(ROOT)}")
+    appicon.mkdir(parents=True, exist_ok=True)
 
-    specs = [
-        ("fiona.g@example.net", 40),
-        ("grace.l@example.com", 60),
-        ("aaron.s@example.org", 58),
-        ("nina.v@example.com", 87),
-        ("paula.r@example.org", 80),
-        ("paula.r@example.org", 120),
-        ("laura.c@example.net", 120),
-        ("james.b@example.com", 180),
-        ("Icon-App-1024x1024@1x.png", 1024),
+    for existing in list(appicon.iterdir()):
+        if existing.name == "Contents.json":
+            continue
+        if existing.is_file():
+            existing.unlink()
+            print(f"removed {existing.relative_to(ROOT)}")
+
+    # (filename, pixels, idiom, scale, point_size)
+    specs: list[tuple[str, int, str, str, str]] = [
+        (icon_file("20x20", "2x"), 40, "iphone", "2x", "20x20"),
+        (icon_file("20x20", "3x"), 60, "iphone", "3x", "20x20"),
+        (icon_file("29x29", "2x"), 58, "iphone", "2x", "29x29"),
+        (icon_file("29x29", "3x"), 87, "iphone", "3x", "29x29"),
+        (icon_file("40x40", "2x"), 80, "iphone", "2x", "40x40"),
+        (icon_file("40x40", "3x"), 120, "iphone", "3x", "40x40"),
+        (icon_file("60x60", "2x"), 120, "iphone", "2x", "60x60"),
+        (icon_file("60x60", "3x"), 180, "iphone", "3x", "60x60"),
+        (icon_file("20x20", "1x"), 20, "ipad", "1x", "20x20"),
+        (icon_file("20x20", "2x"), 40, "ipad", "2x", "20x20"),
+        (icon_file("29x29", "1x"), 29, "ipad", "1x", "29x29"),
+        (icon_file("29x29", "2x"), 58, "ipad", "2x", "29x29"),
+        (icon_file("40x40", "1x"), 40, "ipad", "1x", "40x40"),
+        (icon_file("40x40", "2x"), 80, "ipad", "2x", "40x40"),
+        (icon_file("76x76", "1x"), 76, "ipad", "1x", "76x76"),
+        (icon_file("76x76", "2x"), 152, "ipad", "2x", "76x76"),
+        (icon_file("83.5x83.5", "2x"), 167, "ipad", "2x", "83.5x83.5"),
+        (icon_file("1024x1024", "1x"), 1024, "ios-marketing", "1x", "1024x1024"),
     ]
 
-    contents = {
-        "images": [
-            {"filename": "fiona.g@example.net", "idiom": "iphone", "scale": "2x", "size": "20x20"},
-            {"filename": "grace.l@example.com", "idiom": "iphone", "scale": "3x", "size": "20x20"},
-            {"filename": "aaron.s@example.org", "idiom": "iphone", "scale": "2x", "size": "29x29"},
-            {"filename": "nina.v@example.com", "idiom": "iphone", "scale": "3x", "size": "29x29"},
-            {"filename": "paula.r@example.org", "idiom": "iphone", "scale": "2x", "size": "40x40"},
-            {"filename": "paula.r@example.org", "idiom": "iphone", "scale": "3x", "size": "40x40"},
-            {"filename": "laura.c@example.net", "idiom": "iphone", "scale": "2x", "size": "60x60"},
-            {"filename": "james.b@example.com", "idiom": "iphone", "scale": "3x", "size": "60x60"},
+    written: set[str] = set()
+    images_json: list[dict] = []
+
+    for filename, size, idiom, scale, point in specs:
+        if filename not in written:
+            rgb = to_rgb(resize_master(size), size)
+            out = appicon / filename
+            rgb.save(out, format="PNG", optimize=True)
+            written.add(filename)
+            print(f"wrote {out.relative_to(ROOT)} ({size}x{size})")
+
+        images_json.append(
             {
-                "filename": "Icon-App-1024x1024@1x.png",
-                "idiom": "ios-marketing",
-                "scale": "1x",
-                "size": "1024x1024",
-            },
-        ],
-        "info": {"author": "xcode", "version": 1},
-    }
-
-    import json
-
-    for filename, size in specs:
-        icon = composite_launcher(size, round_mask=False)
-        # App Store requires no alpha on 1024 marketing icon
-        rgb = Image.new("RGB", (size, size), BLACK[:3])
-        rgb.paste(icon, mask=icon.split()[-1])
-        out = appicon / filename
-        rgb.save(out, format="PNG", optimize=True)
-        print(f"wrote {out.relative_to(ROOT)} ({size}x{size})")
+                "filename": filename,
+                "idiom": idiom,
+                "scale": scale,
+                "size": point,
+            }
+        )
 
     (appicon / "Contents.json").write_text(
-        json.dumps(contents, indent=2) + "\n", encoding="utf-8"
+        json.dumps({"images": images_json, "info": {"author": "xcode", "version": 1}}, indent=2)
+        + "\n",
+        encoding="utf-8",
     )
     print("updated AppIcon Contents.json")
 
 
-def generate_master() -> None:
+def generate_foreground_master() -> None:
+    """Refresh transparent/adaptive foreground from the locked app-icon master."""
     brand = ROOT / "assets" / "brand"
     brand.mkdir(parents=True, exist_ok=True)
-    master = composite_launcher(1024, round_mask=False)
-    path = brand / "app-icon.png"
-    rgb = Image.new("RGB", master.size, BLACK[:3])
-    rgb.paste(master, mask=master.split()[-1])
-    rgb.save(path, format="PNG", optimize=True)
-    print(f"wrote {path.relative_to(ROOT)}")
-
-    # Transparent foreground master for future edits
-    fg = render_emblem(1024, background=None, emblem_scale=0.72)
+    fg = resize_master(1024)
     fg_path = brand / "app-icon-foreground.png"
     fg.save(fg_path, format="PNG", optimize=True)
-    print(f"wrote {fg_path.relative_to(ROOT)}")
+    print(f"wrote {fg_path.relative_to(ROOT)} (from existing app-icon.png)")
 
 
 def main() -> None:
-    generate_master()
+    # Do NOT overwrite assets/brand/app-icon.png — that file is the source of truth.
+    generate_foreground_master()
     generate_android()
     generate_ios()
     print("done")
