@@ -23,16 +23,20 @@ function asMembership(value?: string | null): MembershipLevel {
   if (lower === 'junior') return 'Junior 1';
   if (lower === 'intermediate') return 'Intermediate 1';
   if (lower === 'advanced') return 'Advanced 1';
-  // Already a display name or code like junior_2
+  // Already a display name or code like junior_2 / marshall_1
   if (/^[a-z_]+_\d$/.test(lower)) {
     return raw
       .replace(/_/g, ' ')
       .replace(/\bplus\b/gi, '+')
-      .replace(/\bpre marshall\b/gi, 'Pre-Marshall')
+      .replace(/\bpre marshall\b/gi, 'Pre-Ranger')
+      .replace(/\bpre ranger\b/gi, 'Pre-Ranger')
+      .replace(/\bmarshall\b/gi, 'Ranger')
       .replace(/\b(\w)/g, c => c.toUpperCase())
       .replace(/\+\s/g, '+ ');
   }
-  return raw;
+  return raw
+    .replace(/\bPre-Marshall\b/gi, 'Pre-Ranger')
+    .replace(/\bMarshall\b/gi, 'Ranger');
 }
 
 export function mapMeToProfile(me: any): UserProfile {
@@ -182,7 +186,7 @@ export function mapApiTrip(t: any): Trip {
     })(),
     organizer: {
       name: t.organizer?.name || 'Organizer',
-      role: t.organizer?.role || 'Marshall',
+      role: t.organizer?.role || 'Ranger',
       avatar: t.organizer?.avatar || '',
       phone: t.organizer?.phone || '',
     },

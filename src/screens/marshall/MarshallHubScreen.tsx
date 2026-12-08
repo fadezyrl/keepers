@@ -76,11 +76,11 @@ export function MarshallHubScreen({navigation}: Props) {
     <Screen scroll onRefresh={load}>
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Operations</Text>
-      <Text style={[styles.title, {color: theme.text}]}>Marshall</Text>
+      <Text style={[styles.title, {color: theme.text}]}>Ranger</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
         {canCreateDrive
           ? 'Create drives, manage attendance, and rate members after each expedition.'
-          : 'View assigned drive information. Drive creation, attendance, and ratings require Marshall or Admin authority.'}
+          : 'View assigned drive information. Drive creation, attendance, and ratings require Ranger or Admin authority.'}
       </Text>
 
       <View style={styles.actions}>
@@ -117,7 +117,7 @@ export function MarshallHubScreen({navigation}: Props) {
           message={
             canCreateDrive
               ? 'Publish a drive to start managing participants and ratings.'
-              : 'No drives are assigned to you yet. Ask an Admin to assign you as Pre-Marshall.'
+              : 'No drives are assigned to you yet. Ask an Admin to assign you as Pre-Ranger.'
           }
           actionLabel={canCreateDrive ? 'Create Drive' : undefined}
           onAction={

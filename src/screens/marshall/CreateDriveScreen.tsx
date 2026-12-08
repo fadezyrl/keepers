@@ -223,7 +223,7 @@ export function CreateDriveScreen({navigation}: Props) {
         <BackHeader />
         <Text style={[styles.title, {color: theme.text}]}>Not authorized</Text>
         <Text style={[styles.sub, {color: theme.textMuted}]}>
-          Only Marshalls and Admins can create drives.
+          Only Rangers and Admins can create drives.
         </Text>
       </Screen>
     );
@@ -328,7 +328,7 @@ export function CreateDriveScreen({navigation}: Props) {
   return (
     <Screen scroll>
       <BackHeader />
-      <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
+      <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
       <Text style={[styles.title, {color: theme.text}]}>Create drive</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
         Publish an expedition for Keepers members.

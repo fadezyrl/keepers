@@ -28,7 +28,7 @@ function upgradeLabel(status: string) {
     case 'pending_admin':
       return 'Pending Admin review';
     case 'awaiting_recommendation':
-      return 'Ready for Marshall recommendation';
+      return 'Ready for Ranger recommendation';
     case 'approved':
       return 'Promotion approved';
     case 'rejected':
@@ -122,8 +122,8 @@ export function MyProgressScreen({navigation}: Props) {
       </Text>
       <Text style={[styles.title, {color: theme.text}]}>My Progress</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
-        Your path through 7 ranks and 21 driving levels — separate from club
-        roles.
+        Each driving rank has Stages 1–3 (3 / 6 / 15 completed drives). Club
+        Ranger roles stay separate.
       </Text>
 
       <View
@@ -132,10 +132,12 @@ export function MyProgressScreen({navigation}: Props) {
           {borderColor: theme.border, backgroundColor: theme.surface},
         ]}>
         <Text style={[styles.heroLabel, {color: theme.textMuted}]}>
-          Current rank · level
+          Current driving level
         </Text>
         <Text style={[styles.heroLevel, {color: theme.text}]}>
-          {progression.currentLevel?.displayName ||
+          {progression.stageLabel ||
+            progression.currentLevel?.stageLabel ||
+            progression.currentLevel?.displayName ||
             progression.currentLevel?.name ||
             data.membership?.name ||
             'Member'}
@@ -144,7 +146,10 @@ export function MyProgressScreen({navigation}: Props) {
           {progression.rankGroupLabel
             ? `${progression.rankGroupLabel} rank`
             : null}
-          {position != null ? ` · ${position} of ${totalLevels}` : null}
+          {progression.stageNumber != null
+            ? ` · Stage ${progression.stageNumber} of 3`
+            : null}
+          {position != null ? ` · Path ${position}/${totalLevels}` : null}
         </Text>
         {progression.dateAchieved ? (
           <Text style={[styles.heroMeta, {color: theme.textMuted}]}>
@@ -154,14 +159,9 @@ export function MyProgressScreen({navigation}: Props) {
         <Text style={[styles.heroMeta, {color: theme.textMuted, marginTop: 6}]}>
           {upgradeLabel(progression.upgradeStatus)}
         </Text>
-        {progression.currentLevel?.description ? (
-          <Text style={[styles.heroNext, {color: theme.textMuted}]}>
-            {progression.currentLevel.description}
-          </Text>
-        ) : null}
         {next ? (
           <Text style={[styles.heroNext, {color: theme.text}]}>
-            Next · {next.displayName || next.name}
+            Next · {next.stageLabel || next.displayName || next.name}
           </Text>
         ) : (
           <Text style={[styles.heroNext, {color: theme.textMuted}]}>
@@ -181,16 +181,18 @@ export function MyProgressScreen({navigation}: Props) {
             />
           </View>
         ) : null}
-        {progression.remainingDrives != null && next?.minCompletedTrips ? (
+        {progression.nextStageTarget != null || next?.minCompletedTrips != null ? (
           <Text style={[styles.barCaption, {color: theme.textMuted}]}>
-            {stats.completedTrips} / {next.minCompletedTrips} completed drives
-            {progression.remainingDrives > 0
+            {stats.completedTrips} /{' '}
+            {progression.nextStageTarget ?? next?.minCompletedTrips} completed
+            drives
+            {progression.remainingDrives != null && progression.remainingDrives > 0
               ? ` · ${progression.remainingDrives} remaining`
               : ' · drive count met'}
           </Text>
         ) : (
           <Text style={[styles.barCaption, {color: theme.textMuted}]}>
-            Promotions require Marshall recommendation and Admin approval.
+            Promotions require Ranger recommendation and Admin approval.
           </Text>
         )}
       </View>
@@ -255,7 +257,9 @@ export function MyProgressScreen({navigation}: Props) {
             })}
           </View>
           <Text style={[styles.rankCaption, {color: theme.textMuted}]}>
-            {group.levels.map(l => l.displayName || l.name).join(' · ')}
+            {group.levels
+              .map(l => l.stageLabel || l.displayName || l.name)
+              .join(' · ')}
           </Text>
         </View>
       ))}
@@ -364,7 +368,7 @@ export function MyProgressScreen({navigation}: Props) {
         ) : null}
         {progression.upgradeHistory.length === 0 ? (
           <Text style={[styles.body, {color: theme.textMuted, marginTop: 6}]}>
-            No Marshall recommendation has been submitted for you yet.
+            No Ranger recommendation has been submitted for you yet.
           </Text>
         ) : null}
       </View>
@@ -417,8 +421,8 @@ function groupLevels(levels: MembershipLevelInfo[]) {
     intermediate_plus: 'Intermediate+',
     advanced: 'Advanced',
     advanced_plus: 'Advanced+',
-    pre_marshall: 'Pre-Marshall',
-    marshall: 'Marshall',
+    pre_marshall: 'Pre-Ranger',
+    marshall: 'Ranger',
   };
   return order
     .map(code => ({

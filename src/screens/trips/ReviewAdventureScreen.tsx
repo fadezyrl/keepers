@@ -221,7 +221,7 @@ export function ReviewAdventureScreen({navigation, route}: Props) {
       const message =
         err && typeof err === 'object' && 'message' in err
           ? String((err as {message: string}).message)
-          : 'Unable to submit Marshall review.';
+          : 'Unable to submit Ranger review.';
       setError(message);
     } finally {
       setSaving(false);
@@ -258,7 +258,7 @@ export function ReviewAdventureScreen({navigation, route}: Props) {
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>After the drive</Text>
       <Text style={[styles.title, {color: theme.text}]}>
-        {step === 'marshall' ? 'Review Marshall' : 'Review adventure'}
+        {step === 'marshall' ? 'Review Ranger' : 'Review adventure'}
       </Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
         {tripTitle || 'Completed adventure'}
@@ -297,7 +297,7 @@ export function ReviewAdventureScreen({navigation, route}: Props) {
           />
           {pendingMarshalls.length > 0 ? (
             <Button
-              label="Skip to Marshall review"
+              label="Skip to Ranger review"
               variant="ghost"
               onPress={() => {
                 setActiveMarshallId(pendingMarshalls[0].id);
@@ -315,7 +315,7 @@ export function ReviewAdventureScreen({navigation, route}: Props) {
             {activeMarshall.name}
           </Text>
           <Text style={[styles.sub, {color: theme.textMuted, marginBottom: spacing.md}]}>
-            {activeMarshall.roleLabel || 'Marshall'}
+            {activeMarshall.roleLabel || 'Ranger'}
           </Text>
           {MARSHALL_DIMS.map(dim => (
             <StarRating
@@ -341,7 +341,7 @@ export function ReviewAdventureScreen({navigation, route}: Props) {
             <Text style={[styles.error, {color: theme.text}]}>{error}</Text>
           ) : null}
           <Button
-            label="Submit Marshall review"
+            label="Submit Ranger review"
             onPress={submitMarshall}
             loading={saving}
             style={{marginTop: spacing.md, marginBottom: spacing.xxl}}

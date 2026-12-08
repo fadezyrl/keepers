@@ -122,7 +122,7 @@ export function ChatInboxScreen({navigation}: Props) {
       {!showInitialLoading && items.length === 0 ? (
         <EmptyState
           title="No conversations yet"
-          message="Join a trip and get confirmed to open group and private Marshall chats."
+          message="Join a trip and get confirmed to open group and private Ranger chats."
         />
       ) : items.length > 0 ? (
         items.map(item => (

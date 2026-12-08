@@ -17,7 +17,7 @@ export type TripsTab = 'upcoming' | 'calendar' | 'mine';
 
 export type DisplayMode = 'light' | 'dark';
 
-/** Driving level display name (e.g. Junior 1, Intermediate+ 2, Marshall 3). */
+/** Driving level display name (e.g. Junior 1, Intermediate+ 2, Ranger 3). */
 export type MembershipLevel = string;
 
 export interface HeroSlide {
@@ -202,7 +202,7 @@ export interface Trip {
     registeredAt?: string;
   } | null;
   routeSummary: string;
-  /** organizer = Marshall-owned drive; assigned = Pre-Marshall view-only */
+  /** organizer = Ranger-owned drive; assigned = Pre-Ranger view-only */
   accessMode?: 'organizer' | 'assigned';
 }
 
@@ -234,7 +234,7 @@ export interface Participant {
   attendanceStatusLabel?: string | null;
   attendanceMarkedAt?: string | null;
   attendanceNotes?: string | null;
-  /** Present for Marshall (own drives) / Admin viewers */
+  /** Present for Ranger (own drives) / Admin viewers */
   readinessChecklist?: ReadinessChecklistItem[];
 }
 
@@ -349,10 +349,12 @@ export type MembershipLevelInfo = {
   code: string;
   name: string;
   displayName?: string;
+  stageLabel?: string | null;
   rank: number;
   rankGroup?: string | null;
   rankGroupLabel?: string | null;
   levelNumber?: number | null;
+  stageNumber?: number | null;
   description?: string | null;
   minCompletedTrips?: number;
   minAverageRating?: number | null;
@@ -443,8 +445,11 @@ export type MemberProgress = {
     position?: number | null;
     totalLevels?: number | null;
     rankGroupLabel?: string | null;
+    stageNumber?: number | null;
+    stageLabel?: string | null;
     dateAchieved?: string | null;
     completedTrips: number;
+    nextStageTarget?: number | null;
     remainingDrives: number | null;
     progressRatio: number | null;
     eligibleForRecommendation: boolean;

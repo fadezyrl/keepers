@@ -50,7 +50,7 @@ export function SettingsScreen() {
   const tabClearance =
     TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.lg;
 
-  const showMarshall =
+  const showRanger =
     hasRole('marshall') ||
     hasRole('pre_marshall') ||
     hasRole('admin') ||
@@ -113,7 +113,7 @@ export function SettingsScreen() {
       label: 'My Trips',
       onPress: () => navigation.navigate('Trips', {tab: 'mine'}),
     },
-    ...(showMarshall
+    ...(showRanger
       ? [
           {
             icon: 'star' as IconName,

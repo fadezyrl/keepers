@@ -229,7 +229,7 @@ export function ManageTripMediaScreen({navigation, route}: Props) {
   return (
     <Screen scroll onRefresh={refresh}>
       <BackHeader />
-      <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
+      <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
       <Text style={[styles.title, {color: theme.text}]}>Trip media</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>{trip.title}</Text>
 

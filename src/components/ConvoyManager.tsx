@@ -362,7 +362,7 @@ export function ConvoyManager({
               Assign Support
             </Text>
             <Text style={[styles.hint, {color: theme.textMuted}]}>
-              Eligible Pre-Marshall or Marshall with an active registration.
+              Eligible Pre-Ranger or Ranger with an active registration.
             </Text>
             {(convoy?.supportCandidates || []).length === 0 ? (
               <Text style={[styles.hint, {color: theme.textMuted, marginTop: spacing.md}]}>

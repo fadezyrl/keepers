@@ -158,7 +158,7 @@ export function ReputationSection({
       <View style={styles.wrap}>
         <Text style={[styles.title, {color: theme.textMuted}]}>{title}</Text>
         <Text style={[styles.empty, {color: theme.textMuted}]}>
-          Performance appears after Marshall ratings and attendance marks.
+          Performance appears after Ranger ratings and attendance marks.
         </Text>
       </View>
     );
@@ -168,7 +168,7 @@ export function ReputationSection({
     <View style={styles.wrap}>
       <Text style={[styles.title, {color: theme.textMuted}]}>{title}</Text>
       <Text style={[styles.hint, {color: theme.textMuted}]}>
-        Driving and respect come from Marshall trip ratings. Punctuality is
+        Driving and respect come from Ranger trip ratings. Punctuality is
         derived from attendance — excused absences do not count toward completed
         drives.
       </Text>

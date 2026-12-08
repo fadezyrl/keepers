@@ -35,7 +35,7 @@ export function MarshallUpgradesScreen() {
         await upgradesQuery.refetch();
       }}>
       <BackHeader />
-      <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
+      <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
       <Text style={[styles.title, {color: theme.text}]}>Upgrade requests</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
         Membership upgrade recommendations you have submitted, with Admin decision status.

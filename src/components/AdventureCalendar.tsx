@@ -326,7 +326,7 @@ export function AdventureCalendar({
                     <Text
                       style={[styles.dayMeta, {color: theme.textMuted}]}
                       numberOfLines={1}>
-                      Marshall · {trip.organizer.name}
+                      Ranger · {trip.organizer.name}
                     </Text>
                   ) : null}
                   {status !== 'completed' && status !== 'cancelled' ? (

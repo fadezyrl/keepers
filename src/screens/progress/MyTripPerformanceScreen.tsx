@@ -204,7 +204,7 @@ export function MyTripPerformanceScreen({navigation, route}: Props) {
             Not rated yet
           </Text>
           <Text style={[styles.noticeBody, {color: theme.textMuted}]}>
-            A Marshall has not submitted a rating for this drive. Scores are
+            A Ranger has not submitted a rating for this drive. Scores are
             never invented when missing.
           </Text>
         </View>
@@ -217,7 +217,7 @@ export function MyTripPerformanceScreen({navigation, route}: Props) {
             }
             theme={theme}
           />
-          <Info label="Marshall" value={rating.marshallName} theme={theme} />
+          <Info label="Ranger" value={rating.marshallName} theme={theme} />
           <Info label="Rated on" value={formatDate(rating.ratedAt)} theme={theme} />
 
           {scoreGroups.map(group => (
@@ -247,7 +247,7 @@ export function MyTripPerformanceScreen({navigation, route}: Props) {
           {rating.feedback ? (
             <>
               <Text style={[styles.section, {color: theme.textMuted}]}>
-                Marshall feedback
+                Ranger feedback
               </Text>
               <Text style={[styles.feedback, {color: theme.text}]}>
                 {rating.feedback}

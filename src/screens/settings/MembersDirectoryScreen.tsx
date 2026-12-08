@@ -45,10 +45,18 @@ function roleLabel(member: ClubMember): string {
     .filter(Boolean);
   if (roles.some(r => /super.?admin/i.test(String(r)))) return 'Super Admin';
   if (roles.some(r => /^admin$/i.test(String(r)))) return 'Admin';
-  if (roles.some(r => /marshall/i.test(String(r)) && !/pre/i.test(String(r)))) {
-    return 'Marshall';
+  if (
+    roles.some(
+      r =>
+        /^(marshall|ranger)$/i.test(String(r).trim()) ||
+        (/marshall|ranger/i.test(String(r)) && !/pre/i.test(String(r))),
+    )
+  ) {
+    return 'Ranger';
   }
-  if (roles.some(r => /pre.?marshall/i.test(String(r)))) return 'Pre-Marshall';
+  if (roles.some(r => /pre.?marshall|pre.?ranger/i.test(String(r)))) {
+    return 'Pre-Ranger';
+  }
   return member.membership || 'Member';
 }
 
@@ -254,7 +262,8 @@ export function MembersDirectoryScreen() {
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Community</Text>
         <Text style={[styles.title, {color: theme.text}]}>Members</Text>
         <Text style={[styles.sub, {color: theme.textMuted}]}>
-          Search Keepers members — name, driving level, or Marshall specialty.
+          Search Keepers members — name, Ranger rank, driving level, or Ranger
+          specialty.
         </Text>
 
         <View

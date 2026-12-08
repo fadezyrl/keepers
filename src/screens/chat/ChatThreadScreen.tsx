@@ -1101,7 +1101,7 @@ export function ChatThreadScreen({navigation, route}: Props) {
           {!mine ? (
             <Text style={[styles.sender, {color: theme.textMuted}]}>
               {item.sender?.name}
-              {item.sender?.id === organizer?.id ? ' · Marshall' : ''}
+              {item.sender?.id === organizer?.id ? ' · Ranger' : ''}
             </Text>
           ) : null}
           {deleted ? (

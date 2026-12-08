@@ -602,7 +602,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
                 trip.organizerId &&
                 trip.organizerId !== user.id ? (
                   <Button
-                    label="Message Marshall"
+                    label="Message Ranger"
                     variant="secondary"
                     onPress={async () => {
                       try {
@@ -674,7 +674,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
 
           <View style={[styles.infoPanel, {backgroundColor: theme.bg, paddingTop: 0}]}>
             <Text style={[styles.sectionEyebrow, {color: theme.textMuted}]}>
-              Organising Marshall
+              Organising Ranger
             </Text>
             <View
               style={[
@@ -684,7 +684,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
               <Avatar uri={trip.organizer.avatar} size={52} />
               <View style={styles.organizerCopy}>
                 <Text style={[styles.organizerLabel, {color: theme.textMuted}]}>
-                  {trip.organizer.role || 'Marshall'}
+                  {trip.organizer.role || 'Ranger'}
                 </Text>
                 <Text style={[styles.organizerName, {color: theme.text}]}>
                   {trip.organizer.name}
@@ -723,17 +723,17 @@ export function TripDetailsScreen({navigation, route}: Props) {
                 ]}>
                 <Text style={[styles.reviewInviteTitle, {color: theme.text}]}>
                   {reviewInvite.myTripReview
-                    ? 'Finish your Marshall review'
+                    ? 'Finish your Ranger review'
                     : 'How was this adventure?'}
                 </Text>
                 <Text style={[styles.reviewInviteBody, {color: theme.textMuted}]}>
-                  Share a trip rating and optional Marshall feedback. Only
+                  Share a trip rating and optional Ranger feedback. Only
                   attending members can review.
                 </Text>
                 <Button
                   label={
                     reviewInvite.myTripReview
-                      ? 'Review Marshall'
+                      ? 'Review Ranger'
                       : 'Leave a review'
                   }
                   onPress={() =>
@@ -886,7 +886,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
                 label={
                   reviewInvite.myTripReview
                     ? reviewInvite.pendingMarshalls > 0
-                      ? 'Review Marshall'
+                      ? 'Review Ranger'
                       : 'Update review'
                     : 'Leave a review'
                 }

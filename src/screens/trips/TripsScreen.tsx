@@ -66,7 +66,7 @@ type TripsRoute = RouteProp<RootStackParamList, 'Trips'>;
 function organizerLabel(trip: Trip): string {
   const name = trip.organizer?.name?.trim();
   if (!name) return '';
-  const role = (trip.organizer?.role || 'Marshall').trim();
+  const role = (trip.organizer?.role || 'Ranger').trim();
   return `${role} · ${name}`;
 }
 

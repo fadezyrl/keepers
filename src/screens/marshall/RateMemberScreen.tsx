@@ -162,7 +162,7 @@ export function RateMemberScreen({navigation, route}: Props) {
   return (
     <Screen scroll>
       <BackHeader />
-      <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
+      <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
       <Text style={[styles.title, {color: theme.text}]}>Rate member</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
         Score {memberName} across Driving Skills and Respect & Behaviour.

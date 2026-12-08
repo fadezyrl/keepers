@@ -452,7 +452,7 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
               styles.meta,
               {color: theme.textMuted, marginTop: spacing.sm},
             ]}>
-            View only — attendance and ratings require Marshall authority.
+            View only — attendance and ratings require Ranger authority.
           </Text>
         ) : null}
       </View>
@@ -464,7 +464,7 @@ export function DriveParticipantsScreen({navigation, route}: Props) {
   return (
     <Screen scroll onRefresh={load}>
       <BackHeader />
-      <Text style={[styles.kicker, {color: theme.textMuted}]}>Marshall</Text>
+      <Text style={[styles.kicker, {color: theme.textMuted}]}>Ranger</Text>
       <Text style={[styles.title, {color: theme.text}]}>{trip.title}</Text>
       <Text style={[styles.sub, {color: theme.textMuted}]}>
         {trip.date} · {trip.registeredCount}/{trip.maxParticipants} confirmed

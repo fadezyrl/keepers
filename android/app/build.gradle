@@ -88,6 +88,11 @@ android {
         // Placeholder kept for RN tooling; cleartext also forced in AndroidManifest for local API.
         manifestPlaceholders = [usesCleartextTraffic: "true"]
     }
+
+    buildFeatures {
+    buildConfig = true
+}
+
     signingConfigs {
         debug {
             storeFile file('debug.keystore')

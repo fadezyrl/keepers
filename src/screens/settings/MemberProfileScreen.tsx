@@ -385,7 +385,7 @@ function MarshallReviewsSection({
   ] as Array<[string, number | null]>;
 
   return (
-    <Section title="Marshall reviews" theme={theme}>
+    <Section title="Ranger reviews" theme={theme}>
       <Text style={[styles.marshallAvg, {color: theme.text}]}>
         {reviews.averageScore == null ? '—' : reviews.averageScore.toFixed(1)}
         <Text style={[styles.emptyCopy, {color: theme.textMuted}]}>
@@ -423,7 +423,7 @@ function RatingSection({
     <Section title="Rating" theme={theme}>
       {!hasRatings ? (
         <Text style={[styles.emptyCopy, {color: theme.textMuted}]}>
-          No Marshall ratings yet. Averages appear after verified drive ratings
+          No Ranger ratings yet. Averages appear after verified drive ratings
           are recorded.
         </Text>
       ) : (
@@ -470,11 +470,11 @@ function ProgressionHistorySection({
       value: String(history?.advanced ?? 0),
     },
     {
-      label: 'Pre-Marshall',
+      label: 'Pre-Ranger',
       value: String(history?.preMarshall ?? 0),
     },
     {
-      label: 'Marshall',
+      label: 'Ranger',
       value: String(history?.marshall ?? 0),
     },
   ];
