@@ -35,7 +35,9 @@
 		<true/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string>Keepers uses your location for route recording, adventure Radar conditions, opt-in live convoy sharing, and recovery assist when you use those features.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Background location is reserved for future opt-in live convoy support and is not enabled by default.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Keepers needs camera access to update your profile and vehicle photos.</string>
 	<key>NSMicrophoneUsageDescription</key>

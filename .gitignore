@@ -43,10 +43,12 @@ node_modules/
 npm-debug.log
 yarn-error.log
 
-# Env (keep .env.example)
+# Env (keep .env.example and .env.staging.example)
 .env
 .env.local
 .env.*.local
+.env.staging
+.env.production.local.bak
 
 # Firebase Admin / Apple signing secrets (never commit)
 **/firebase-service-account*.json

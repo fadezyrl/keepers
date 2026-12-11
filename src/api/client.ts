@@ -1,5 +1,10 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import {API_BASE_URL, STORAGE_KEYS} from '../config/api';
+import {API_BASE_URL} from '../config/api';
+import {
+  migrateLegacyTokensIfNeeded,
+  secureClearTokens,
+  secureGetToken,
+  secureSetToken,
+} from './secureTokenStore';
 
 export type ApiError = {
   code: string;
@@ -20,46 +25,57 @@ type ApiFailure = {
 };
 
 let memoryAccessToken: string | null = null;
+let migrationPromise: Promise<void> | null = null;
 
-export async function setTokens(accessToken: string | null, refreshToken?: string | null) {
-  memoryAccessToken = accessToken;
-  if (accessToken) {
-    await AsyncStorage.setItem(STORAGE_KEYS.accessToken, accessToken);
-  } else {
-    await AsyncStorage.removeItem(STORAGE_KEYS.accessToken);
+async function ensureTokenMigration(): Promise<void> {
+  if (!migrationPromise) {
+    migrationPromise = migrateLegacyTokensIfNeeded();
   }
+  await migrationPromise;
+}
+
+export async function setTokens(
+  accessToken: string | null,
+  refreshToken?: string | null,
+) {
+  await ensureTokenMigration();
+  memoryAccessToken = accessToken;
+  await secureSetToken('access', accessToken);
   if (refreshToken !== undefined) {
-    if (refreshToken) {
-      await AsyncStorage.setItem(STORAGE_KEYS.refreshToken, refreshToken);
-    } else {
-      await AsyncStorage.removeItem(STORAGE_KEYS.refreshToken);
-    }
+    await secureSetToken('refresh', refreshToken);
   }
 }
 
 export async function loadStoredAccessToken() {
   if (memoryAccessToken) return memoryAccessToken;
-  memoryAccessToken = await AsyncStorage.getItem(STORAGE_KEYS.accessToken);
+  await ensureTokenMigration();
+  memoryAccessToken = await secureGetToken('access');
   return memoryAccessToken;
 }
 
 export async function clearTokens() {
   memoryAccessToken = null;
-  await AsyncStorage.removeItem(STORAGE_KEYS.accessToken);
-  await AsyncStorage.removeItem(STORAGE_KEYS.refreshToken);
+  await ensureTokenMigration();
+  await secureClearTokens();
 }
 
 async function refreshAccessToken(): Promise<string | null> {
-  const refreshToken = await AsyncStorage.getItem(STORAGE_KEYS.refreshToken);
+  await ensureTokenMigration();
+  const refreshToken = await secureGetToken('refresh');
   if (!refreshToken) return null;
   const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({refreshToken}),
   });
-  const json = (await res.json()) as ApiSuccess<{session: {access_token: string; refresh_token: string}}> | ApiFailure;
+  const json = (await res.json()) as
+    | ApiSuccess<{session: {access_token: string; refresh_token: string}}>
+    | ApiFailure;
   if (!res.ok || !json.success) return null;
-  await setTokens(json.data.session.access_token, json.data.session.refresh_token);
+  await setTokens(
+    json.data.session.access_token,
+    json.data.session.refresh_token,
+  );
   return json.data.session.access_token;
 }
 
@@ -160,17 +176,22 @@ export type UploadProgress = {
   percent: number;
 };
 
+export type UploadCancelHandle = {
+  current: (() => void) | null;
+};
+
 export async function apiUpload<T>(
   path: string,
   file: {uri: string; name: string; type: string},
   fields: Record<string, string> = {},
   onProgress?: (progress: UploadProgress) => void,
+  cancelHandle?: UploadCancelHandle,
 ): Promise<T> {
   const form = new FormData();
   form.append('file', file as unknown as Blob);
   Object.entries(fields).forEach(([k, v]) => form.append(k, v));
 
-  if (!onProgress) {
+  if (!onProgress && !cancelHandle) {
     return apiRequest<T>(path, {
       method: 'POST',
       body: form,
@@ -183,13 +204,18 @@ export async function apiUpload<T>(
   const attempt = (authHeader: string | null, allowRetry: boolean) =>
     new Promise<T>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
+      if (cancelHandle) {
+        cancelHandle.current = () => {
+          xhr.abort();
+        };
+      }
       xhr.open('POST', url);
       xhr.setRequestHeader('Accept', 'application/json');
       if (authHeader) {
         xhr.setRequestHeader('Authorization', authHeader);
       }
       xhr.upload.onprogress = event => {
-        if (!event.lengthComputable || event.total <= 0) return;
+        if (!onProgress || !event.lengthComputable || event.total <= 0) return;
         const percent = Math.min(
           100,
           Math.round((event.loaded / event.total) * 100),
@@ -197,6 +223,7 @@ export async function apiUpload<T>(
         onProgress({loaded: event.loaded, total: event.total, percent});
       };
       xhr.onload = () => {
+        if (cancelHandle) cancelHandle.current = null;
         void (async () => {
           if (xhr.status === 401 && allowRetry) {
             const next = await refreshAccessToken();
@@ -231,9 +258,17 @@ export async function apiUpload<T>(
         })();
       };
       xhr.onerror = () => {
+        if (cancelHandle) cancelHandle.current = null;
         reject({
           code: 'NETWORK_ERROR',
           message: 'Network request failed',
+        } as ApiError);
+      };
+      xhr.onabort = () => {
+        if (cancelHandle) cancelHandle.current = null;
+        reject({
+          code: 'UPLOAD_CANCELLED',
+          message: 'Upload cancelled',
         } as ApiError);
       };
       xhr.send(form);

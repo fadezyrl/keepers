@@ -28,10 +28,12 @@ import {
   SponsorsStrip,
 } from '../../components';
 import {
+  fetchHome,
   fetchTripCategories,
   fetchTrips,
   TripCategoryCatalogItem,
 } from '../../api/keepersApi';
+import {HomeAnnouncement} from '../../types';
 import {
   ALL_TRIPS_CATEGORY_VISUAL,
   TRIP_CATEGORIES,
@@ -82,7 +84,20 @@ export function HomeScreen() {
     heroReady,
     homeError,
     retryHomeData,
+    user,
   } = useApp();
+
+  const [welcomeLine, setWelcomeLine] = useState<string | null>(null);
+  const [membershipNumber, setMembershipNumber] = useState<string | null>(null);
+  const [announcements, setAnnouncements] = useState<HomeAnnouncement[]>([]);
+  const [stats, setStats] = useState<{
+    completedTrips: number;
+    upcomingRegistrations: number;
+  } | null>(null);
+  const [showAnnouncements, setShowAnnouncements] = useState(true);
+  const [showSponsors, setShowSponsors] = useState(true);
+  const [showStats, setShowStats] = useState(true);
+  const [showFeatured, setShowFeatured] = useState(true);
 
   const initialCategory = route.params?.category || null;
   const [activeCategory, setActiveCategory] = useState<string | null>(
@@ -115,6 +130,46 @@ export function HomeScreen() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchHome()
+      .then(home => {
+        if (cancelled) return;
+        const greeting = home.welcome?.greeting || 'Welcome';
+        const name =
+          home.welcome?.firstName || user.firstName || user.username || '';
+        setWelcomeLine(name ? `${greeting}, ${name}` : greeting);
+        setMembershipNumber(home.welcome?.membershipNumber || null);
+        setAnnouncements(home.announcements || []);
+        setStats({
+          completedTrips: home.stats?.completedTrips ?? user.completedTrips ?? 0,
+          upcomingRegistrations: home.stats?.upcomingRegistrations ?? 0,
+        });
+        setShowAnnouncements(home.sectionVisibility?.showAnnouncements !== false);
+        setShowSponsors(home.sectionVisibility?.showSponsors !== false);
+        setShowStats(home.sectionVisibility?.showStats !== false);
+        setShowFeatured(home.sectionVisibility?.showFeatured !== false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          const hour = new Date().getHours();
+          const greeting =
+            hour < 12
+              ? 'Good morning'
+              : hour < 18
+                ? 'Good afternoon'
+                : 'Good evening';
+          setWelcomeLine(
+            user.firstName ? `${greeting}, ${user.firstName}` : greeting,
+          );
+          setMembershipNumber(user.membershipNumber || null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user.firstName, user.username, user.completedTrips, user.membershipNumber]);
 
   const discoverCategories = useMemo<DiscoverCategory[]>(() => {
     if (catalog.length > 0) {
@@ -217,7 +272,7 @@ export function HomeScreen() {
     );
   }, [activeCategory, filteredTrips, trips]);
 
-  const featured = upcoming[0] || null;
+  const featured = showFeatured ? upcoming[0] || null : null;
   const rest = featured ? upcoming.slice(1) : upcoming;
 
   const onSlidePress = (slide: HeroSlide) => {
@@ -243,14 +298,126 @@ export function HomeScreen() {
     <Screen scroll padded={false} edges={['top']}>
       <AppHeader />
 
+      <View style={styles.introPad}>
+        <Text style={[styles.welcome, {color: theme.textMuted}]}>
+          {welcomeLine || 'Welcome'}
+        </Text>
+        <Text style={[styles.headline, {color: theme.text}]}>
+          Keepers Adventures
+        </Text>
+        {membershipNumber ? (
+          <Text style={[styles.memberNo, {color: theme.textMuted}]}>
+            Member {membershipNumber}
+            {user.membership ? ` · ${user.membership}` : ''}
+          </Text>
+        ) : user.membership ? (
+          <Text style={[styles.memberNo, {color: theme.textMuted}]}>
+            {user.membership}
+          </Text>
+        ) : null}
+        <View style={styles.quickActions}>
+          <Pressable
+            onPress={() => navigation.navigate('Trips')}
+            style={({pressed}) => [
+              styles.quickChip,
+              pressed && {opacity: 0.85},
+            ]}>
+            <Text style={styles.quickChipLabel}>Adventures</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => navigation.navigate('Garage')}
+            style={({pressed}) => [
+              styles.quickChip,
+              pressed && {opacity: 0.85},
+            ]}>
+            <Text style={styles.quickChipLabel}>My Garage</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => navigation.navigate('ExplorerMap')}
+            style={({pressed}) => [
+              styles.quickChip,
+              pressed && {opacity: 0.85},
+            ]}>
+            <Text style={styles.quickChipLabel}>Explorer Map</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => navigation.navigate('AdventureRadar')}
+            style={({pressed}) => [
+              styles.quickChip,
+              pressed && {opacity: 0.85},
+            ]}>
+            <Text style={styles.quickChipLabel}>Radar</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => navigation.navigate('Sponsors')}
+            style={({pressed}) => [
+              styles.quickChip,
+              pressed && {opacity: 0.85},
+            ]}>
+            <Text style={styles.quickChipLabel}>Sponsors</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => navigation.navigate('CommunityFeed')}
+            style={({pressed}) => [
+              styles.quickChip,
+              pressed && {opacity: 0.85},
+            ]}>
+            <Text style={styles.quickChipLabel}>Community</Text>
+          </Pressable>
+        </View>
+      </View>
+
       {showHeroSkeleton ? <HeroCarouselSkeleton /> : null}
       {showHero ? (
         <HeroCarousel slides={heroSlides} onPressSlide={onSlidePress} />
-      ) : (
-        <View style={styles.introPad}>
-          <Text style={[styles.headline, {color: theme.text}]}>Discover</Text>
+      ) : null}
+
+      {showStats && stats ? (
+        <View style={styles.sectionPad}>
+          <View style={styles.statsRow}>
+            <View style={styles.statCard}>
+              <Text style={styles.statValue}>{stats.completedTrips}</Text>
+              <Text style={[styles.statLabel, {color: theme.textMuted}]}>
+                Completed
+              </Text>
+            </View>
+            <View style={styles.statCard}>
+              <Text style={styles.statValue}>
+                {stats.upcomingRegistrations}
+              </Text>
+              <Text style={[styles.statLabel, {color: theme.textMuted}]}>
+                Upcoming
+              </Text>
+            </View>
+            <Pressable
+              style={styles.statCard}
+              onPress={() => navigation.navigate('MyProgress')}>
+              <Text style={styles.statValue}>Level</Text>
+              <Text style={[styles.statLabel, {color: theme.textMuted}]}>
+                Progress
+              </Text>
+            </Pressable>
+          </View>
         </View>
-      )}
+      ) : null}
+
+      {showAnnouncements && announcements.length > 0 ? (
+        <View style={styles.sectionPad}>
+          <SectionHeader title="Announcements" />
+          {announcements.slice(0, 3).map(item => (
+            <View key={item.id} style={styles.announceCard}>
+              <Text style={[styles.announceTitle, {color: theme.text}]}>
+                {item.title}
+              </Text>
+              <Text
+                style={[styles.announceBody, {color: theme.textMuted}]}
+                numberOfLines={3}>
+                {item.body}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
       <View style={styles.sectionPad}>
         <SectionHeader title="Categories" />
@@ -422,10 +589,14 @@ export function HomeScreen() {
         />
       ) : null}
 
-      {sponsors.length > 0 ? (
+      {showSponsors && sponsors.length > 0 ? (
         <View style={styles.sponsorsBlock}>
           <View style={styles.sectionPad}>
-            <SectionHeader title="Our sponsors" />
+            <SectionHeader
+              title="Our sponsors"
+              actionLabel="View all"
+              onAction={() => navigation.navigate('Sponsors')}
+            />
           </View>
           <SponsorsStrip sponsors={sponsors} />
         </View>
@@ -442,9 +613,75 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingBottom: spacing.sm,
   },
+  welcome: {
+    ...typography.caption,
+    marginBottom: 4,
+  },
   headline: {
     ...typography.hero,
     fontSize: 28,
+  },
+  memberNo: {
+    ...typography.caption,
+    marginTop: 4,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  quickChip: {
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,107,0,0.45)',
+    backgroundColor: 'rgba(255,107,0,0.12)',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  quickChipLabel: {
+    color: '#FF6B00',
+    fontWeight: '700',
+    fontSize: 12,
+    letterSpacing: 0.4,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  statCard: {
+    flex: 1,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    padding: spacing.md,
+  },
+  statValue: {
+    color: '#FF6B00',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  statLabel: {
+    ...typography.caption,
+    marginTop: 4,
+  },
+  announceCard: {
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  announceTitle: {
+    ...typography.title,
+    marginBottom: 4,
+  },
+  announceBody: {
+    ...typography.caption,
+    lineHeight: 18,
   },
   sectionPad: {
     paddingHorizontal: spacing.lg,

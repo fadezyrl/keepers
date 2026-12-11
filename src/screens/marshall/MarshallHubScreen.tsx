@@ -23,7 +23,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'MarshallHub'>;
 
 export function MarshallHubScreen({navigation}: Props) {
   const theme = useThemeColors();
-  const {hasPermission} = useApp();
+  const {hasPermission, user} = useApp();
   const canCreateDrive = hasPermission('trips.create');
   const canRecommend = hasPermission('upgrades.recommend');
   const canListOrganized =
@@ -77,6 +77,47 @@ export function MarshallHubScreen({navigation}: Props) {
       <BackHeader />
       <Text style={[styles.kicker, {color: theme.textMuted}]}>Operations</Text>
       <Text style={[styles.title, {color: theme.text}]}>Ranger</Text>
+      <Text style={[styles.sub, {color: theme.textMuted}]}>
+        {[user.firstName, user.lastName].filter(Boolean).join(' ') ||
+          user.username}
+        {user.membership ? ` · ${user.membership}` : ''}
+        {user.membershipNumber ? ` · ${user.membershipNumber}` : ''}
+      </Text>
+
+      <View style={styles.summaryRow}>
+        <Pressable
+          style={[surfaces.card, styles.summaryCard]}
+          onPress={() => navigation.navigate('MyProgress')}>
+          <Text style={styles.summaryValue}>{user.completedTrips || 0}</Text>
+          <Text style={[styles.summaryLabel, {color: theme.textMuted}]}>
+            Adventures
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[surfaces.card, styles.summaryCard]}
+          onPress={() => navigation.navigate('Garage')}>
+          <Text style={styles.summaryValue}>Garage</Text>
+          <Text style={[styles.summaryLabel, {color: theme.textMuted}]}>
+            Vehicles
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[surfaces.card, styles.summaryCard]}
+          onPress={() => navigation.navigate('AcademyHub')}>
+          <Text style={styles.summaryValue}>Academy</Text>
+          <Text style={[styles.summaryLabel, {color: theme.textMuted}]}>
+            Training
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[surfaces.card, styles.summaryCard]}
+          onPress={() => navigation.navigate('Notifications')}>
+          <Text style={styles.summaryValue}>Alerts</Text>
+          <Text style={[styles.summaryLabel, {color: theme.textMuted}]}>
+            Inbox
+          </Text>
+        </Pressable>
+      </View>
 
       <View style={styles.actions}>
         {canCreateDrive ? (
@@ -157,7 +198,31 @@ const styles = StyleSheet.create({
     ...typography.hero,
     fontSize: 24,
     marginTop: spacing.xs,
+  },
+  sub: {
+    ...typography.caption,
+    marginTop: spacing.xs,
     marginBottom: spacing.md,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  summaryCard: {
+    width: '47%',
+    flexGrow: 1,
+    padding: spacing.md,
+  },
+  summaryValue: {
+    color: '#FF6B00',
+    fontWeight: '700',
+    fontSize: 16,
+  },
+  summaryLabel: {
+    ...typography.caption,
+    marginTop: 4,
   },
   actions: {marginBottom: spacing.lg},
   section: {...typography.label, marginBottom: spacing.sm},

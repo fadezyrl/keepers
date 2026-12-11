@@ -372,9 +372,24 @@ export function TripDetailsScreen({navigation, route}: Props) {
     });
   };
 
-  const onJoinContinue = async (requirementIds: string[]) => {
+  const onJoinContinue = async (payload: {
+    requirementIds?: string[];
+    vehicleId?: string | null;
+    passengersCount?: number;
+    childrenCount?: number;
+    petsCount?: number;
+    campingMode?: 'day' | 'camping' | 'overnight' | null;
+    meetingPointNote?: string | null;
+    safetyAccepted?: boolean;
+    emergencyConfirmed?: boolean;
+  }) => {
+    const requirementIds = payload.requirementIds || [];
     setReadinessSelectedIds(requirementIds);
     setActionError(null);
+    if (!payload.safetyAccepted || !payload.emergencyConfirmed) {
+      setActionError('Confirm safety and emergency details to continue.');
+      return;
+    }
     if (!eligibility.eligible) {
       setActionError(eligibility.message);
       return;
@@ -386,7 +401,7 @@ export function TripDetailsScreen({navigation, route}: Props) {
     if (busy) return;
     setBusy(true);
     try {
-      const result = await joinTrip(trip.id, requirementIds);
+      const result = await joinTrip(trip.id, payload);
       if (!result.ok) {
         // Keep sheet open and preserve selections on failure
         setActionError(result.message);
@@ -710,6 +725,15 @@ export function TripDetailsScreen({navigation, route}: Props) {
               currentUserId={user.id}
             />
 
+            <Button
+              label="Live convoy tracking"
+              variant="secondary"
+              onPress={() =>
+                navigation.navigate('LiveConvoy', {tripId: trip.id})
+              }
+              style={{marginTop: spacing.sm}}
+            />
+
             {isPast && reviewInvite?.canReviewTrip ? (
               <View style={[surfaces.glass, styles.reviewInvite]}>
                 <Text style={[styles.reviewInviteTitle, {color: theme.text}]}>
@@ -732,6 +756,14 @@ export function TripDetailsScreen({navigation, route}: Props) {
                       tripId: trip.id,
                       tripTitle: trip.title,
                     })
+                  }
+                  style={{marginTop: spacing.sm}}
+                />
+                <Button
+                  label="Share to Community"
+                  variant="secondary"
+                  onPress={() =>
+                    navigation.navigate('CommunityCompose', {tripId: trip.id})
                   }
                   style={{marginTop: spacing.sm}}
                 />

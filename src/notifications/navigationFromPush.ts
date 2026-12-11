@@ -100,6 +100,63 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
       return true;
     }
 
+    if (link.includes('/community/posts/')) {
+      const postId = link.split('/community/posts/')[1]?.split(/[?#]/)[0];
+      if (postId) {
+        navigationRef.navigate('CommunityPostDetail', {postId});
+        return true;
+      }
+    }
+    if (link.includes('/community') || link.endsWith('community')) {
+      navigationRef.navigate('CommunityFeed');
+      return true;
+    }
+    if (link.includes('/passport')) {
+      navigationRef.navigate('AdventurePassport', undefined);
+      return true;
+    }
+    if (link.includes('/rewards')) {
+      navigationRef.navigate('RewardsHub');
+      return true;
+    }
+    if (link.includes('/marketplace/listings/')) {
+      const listingId = link
+        .split('/marketplace/listings/')[1]
+        ?.split(/[?#]/)[0];
+      if (listingId) {
+        navigationRef.navigate('MarketplaceListingDetail', {listingId});
+        return true;
+      }
+    }
+    if (link.includes('/marketplace')) {
+      navigationRef.navigate('MarketplaceHome');
+      return true;
+    }
+    if (link.includes('/academy/certificates')) {
+      navigationRef.navigate('AcademyCertificates');
+      return true;
+    }
+    if (link.includes('/academy')) {
+      navigationRef.navigate('AcademyHub');
+      return true;
+    }
+    if (link.includes('/adventure/recovery')) {
+      navigationRef.navigate('RecoveryAssist');
+      return true;
+    }
+    if (link.includes('/adventure/map')) {
+      navigationRef.navigate('ExplorerMap');
+      return true;
+    }
+    if (link.includes('/adventure/gps')) {
+      navigationRef.navigate('GpsRecorder');
+      return true;
+    }
+    if (link.includes('/adventure')) {
+      navigationRef.navigate('AdventureIntelligenceHub');
+      return true;
+    }
+
     if (link.includes('/home')) {
       navigationRef.navigate('Main', {screen: 'Discover'});
       return true;
@@ -147,6 +204,10 @@ function deepLinkFromNotificationData(
   if (kind === 'trip' || kind === 'registration' || kind === 'reminder') {
     return 'keepers://home';
   }
+  if (kind === 'community' || kind === 'passport') return 'keepers://community';
+  if (kind === 'academy') return 'keepers://academy';
+  if (kind === 'rewards') return 'keepers://rewards';
+  if (kind === 'marketplace') return 'keepers://marketplace';
   return 'keepers://notifications';
 }
 

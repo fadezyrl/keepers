@@ -31,12 +31,41 @@ import {RateMemberScreen} from '../screens/marshall/RateMemberScreen';
 import {NotificationsScreen} from '../screens/notifications/NotificationsScreen';
 import {ChangePasswordScreen} from '../screens/settings/ChangePasswordScreen';
 import {DisplayModeScreen} from '../screens/settings/DisplayModeScreen';
+import {GarageScreen} from '../screens/garage/GarageScreen';
+import {GarageVehicleFormScreen} from '../screens/garage/GarageVehicleFormScreen';
+import {SponsorsScreen} from '../screens/sponsors/SponsorsScreen';
 import {EditProfileScreen} from '../screens/settings/EditProfileScreen';
+import {HomepagePreferencesScreen} from '../screens/settings/HomepagePreferencesScreen';
 import {NotificationPreferencesScreen} from '../screens/settings/NotificationPreferencesScreen';
 import {MemberProfileScreen} from '../screens/settings/MemberProfileScreen';
 import {MembersDirectoryScreen} from '../screens/settings/MembersDirectoryScreen';
 import {AcademyHubScreen} from '../screens/academy/AcademyHubScreen';
 import {AcademyLessonScreen} from '../screens/academy/AcademyLessonScreen';
+import {AdventureIntelligenceHubScreen} from '../screens/adventure/AdventureIntelligenceHubScreen';
+import {ExplorerMapScreen} from '../screens/adventure/ExplorerMapScreen';
+import {AdventureRouteDetailScreen} from '../screens/adventure/AdventureRouteDetailScreen';
+import {GpsRecorderScreen} from '../screens/adventure/GpsRecorderScreen';
+import {ScoutSubmitScreen} from '../screens/adventure/ScoutSubmitScreen';
+import {OfflinePacksScreen} from '../screens/adventure/OfflinePacksScreen';
+import {OfflinePackDetailScreen} from '../screens/adventure/OfflinePackDetailScreen';
+import {AdventureRadarScreen} from '../screens/adventure/AdventureRadarScreen';
+import {RecoveryAssistScreen} from '../screens/adventure/RecoveryAssistScreen';
+import {RecoveryRequestDetailScreen} from '../screens/adventure/RecoveryRequestDetailScreen';
+import {LiveConvoyScreen} from '../screens/adventure/LiveConvoyScreen';
+import {CommunityFeedScreen} from '../screens/community/CommunityFeedScreen';
+import {CommunityPostDetailScreen} from '../screens/community/CommunityPostDetailScreen';
+import {CommunityComposeScreen} from '../screens/community/CommunityComposeScreen';
+import {CommunityMemberDiscoveryScreen} from '../screens/community/CommunityMemberDiscoveryScreen';
+import {AdventurePassportScreen} from '../screens/passport/AdventurePassportScreen';
+import {RewardsHubScreen} from '../screens/rewards/RewardsHubScreen';
+import {MarketplaceHomeScreen} from '../screens/marketplace/MarketplaceHomeScreen';
+import {MarketplaceSellerListingsScreen} from '../screens/marketplace/MarketplaceSellerListingsScreen';
+import {MarketplaceListingEditorScreen} from '../screens/marketplace/MarketplaceListingEditorScreen';
+import {MarketplaceListingDetailScreen} from '../screens/marketplace/MarketplaceListingDetailScreen';
+import {MarketplaceCartScreen} from '../screens/marketplace/MarketplaceCartScreen';
+import {MarketplaceOrdersScreen} from '../screens/marketplace/MarketplaceOrdersScreen';
+import {AcademyAssessmentScreen} from '../screens/academy/AcademyAssessmentScreen';
+import {AcademyCertificatesScreen} from '../screens/academy/AcademyCertificatesScreen';
 import {MyAdventureHistoryScreen} from '../screens/progress/MyAdventureHistoryScreen';
 import {MyProgressScreen} from '../screens/progress/MyProgressScreen';
 import {MyTripPerformanceScreen} from '../screens/progress/MyTripPerformanceScreen';
@@ -73,7 +102,17 @@ function AppStack() {
         name="NotificationPreferences"
         component={NotificationPreferencesScreen}
       />
+      <Stack.Screen
+        name="HomepagePreferences"
+        component={HomepagePreferencesScreen}
+      />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen name="Garage" component={GarageScreen} />
+      <Stack.Screen
+        name="GarageVehicleForm"
+        component={GarageVehicleFormScreen}
+      />
+      <Stack.Screen name="Sponsors" component={SponsorsScreen} />
       <Stack.Screen
         name="GalleryViewer"
         component={GalleryViewerScreen}
@@ -117,6 +156,64 @@ function AppStack() {
       />
       <Stack.Screen name="AcademyHub" component={AcademyHubScreen} />
       <Stack.Screen name="AcademyLesson" component={AcademyLessonScreen} />
+      <Stack.Screen
+        name="AdventureIntelligenceHub"
+        component={AdventureIntelligenceHubScreen}
+      />
+      <Stack.Screen name="ExplorerMap" component={ExplorerMapScreen} />
+      <Stack.Screen
+        name="AdventureRouteDetail"
+        component={AdventureRouteDetailScreen}
+      />
+      <Stack.Screen name="GpsRecorder" component={GpsRecorderScreen} />
+      <Stack.Screen name="ScoutSubmit" component={ScoutSubmitScreen} />
+      <Stack.Screen name="OfflinePacks" component={OfflinePacksScreen} />
+      <Stack.Screen
+        name="OfflinePackDetail"
+        component={OfflinePackDetailScreen}
+      />
+      <Stack.Screen name="AdventureRadar" component={AdventureRadarScreen} />
+      <Stack.Screen name="RecoveryAssist" component={RecoveryAssistScreen} />
+      <Stack.Screen
+        name="RecoveryRequestDetail"
+        component={RecoveryRequestDetailScreen}
+      />
+      <Stack.Screen name="LiveConvoy" component={LiveConvoyScreen} />
+      <Stack.Screen name="CommunityFeed" component={CommunityFeedScreen} />
+      <Stack.Screen
+        name="CommunityPostDetail"
+        component={CommunityPostDetailScreen}
+      />
+      <Stack.Screen name="CommunityCompose" component={CommunityComposeScreen} />
+      <Stack.Screen
+        name="CommunityMemberDiscovery"
+        component={CommunityMemberDiscoveryScreen}
+      />
+      <Stack.Screen name="AdventurePassport" component={AdventurePassportScreen} />
+      <Stack.Screen name="RewardsHub" component={RewardsHubScreen} />
+      <Stack.Screen name="MarketplaceHome" component={MarketplaceHomeScreen} />
+      <Stack.Screen
+        name="MarketplaceListingDetail"
+        component={MarketplaceListingDetailScreen}
+      />
+      <Stack.Screen name="MarketplaceCart" component={MarketplaceCartScreen} />
+      <Stack.Screen name="MarketplaceOrders" component={MarketplaceOrdersScreen} />
+      <Stack.Screen
+        name="MarketplaceSellerListings"
+        component={MarketplaceSellerListingsScreen}
+      />
+      <Stack.Screen
+        name="MarketplaceListingEditor"
+        component={MarketplaceListingEditorScreen}
+      />
+      <Stack.Screen
+        name="AcademyAssessment"
+        component={AcademyAssessmentScreen}
+      />
+      <Stack.Screen
+        name="AcademyCertificates"
+        component={AcademyCertificatesScreen}
+      />
     </Stack.Navigator>
   );
 }

@@ -154,7 +154,10 @@ interface AppContextValue {
     query: string,
     date?: string | null,
   ) => Trip[];
-  joinTrip: (id: string, requirementIds?: string[]) => Promise<JoinResult>;
+  joinTrip: (
+    id: string,
+    requirementIdsOrOptions?: string[] | import('../types').JoinTripOptions,
+  ) => Promise<JoinResult>;
   cancelRegistration: (id: string) => Promise<CancelResult>;
   hasPermission: (code: string) => boolean;
   hasRole: (code: string) => boolean;
@@ -920,6 +923,8 @@ export function AppProvider({children}: {children: React.ReactNode}) {
           social: next.social,
           notificationPrefs: next.notificationPrefs,
           privacy: next.privacy,
+          interests: next.interests,
+          homepagePreferences: next.homepagePreferences,
         });
         // PATCH /members/me returns member detail; /auth/me shape is also supported
         const profile = mapMeToProfile({
@@ -1117,9 +1122,12 @@ export function AppProvider({children}: {children: React.ReactNode}) {
   );
 
   const joinTrip = useCallback(
-    async (id: string, requirementIds: string[] = []): Promise<JoinResult> => {
+    async (
+      id: string,
+      requirementIdsOrOptions: string[] | import('../types').JoinTripOptions = [],
+    ): Promise<JoinResult> => {
       try {
-        const trip = await joinTripRequest(id, requirementIds);
+        const trip = await joinTripRequest(id, requirementIdsOrOptions);
         upsertLocalTrip(trip);
         const uid = user.id || activeUserId;
         if (uid) {

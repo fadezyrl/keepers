@@ -4,7 +4,16 @@ import {BackHeader, Screen} from '../../components';
 import {useApp} from '../../context/AppContext';
 import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
-type PrefKey = 'trips' | 'events' | 'club' | 'registrations' | 'ratings';
+type PrefKey =
+  | 'trips'
+  | 'events'
+  | 'club'
+  | 'registrations'
+  | 'ratings'
+  | 'community'
+  | 'rewards'
+  | 'marketplace'
+  | 'academy';
 
 const ROWS: Array<{key: PrefKey; label: string; hint: string}> = [
   {
@@ -32,6 +41,26 @@ const ROWS: Array<{key: PrefKey; label: string; hint: string}> = [
     label: 'Club announcements',
     hint: 'Broadcast news from Keepers',
   },
+  {
+    key: 'community',
+    label: 'Community',
+    hint: 'Follows, reactions and comments on your posts',
+  },
+  {
+    key: 'academy',
+    label: 'Academy',
+    hint: 'Course completion and certificate alerts',
+  },
+  {
+    key: 'rewards',
+    label: 'Rewards',
+    hint: 'Redemption and fulfillment updates',
+  },
+  {
+    key: 'marketplace',
+    label: 'Marketplace',
+    hint: 'Order and listing status updates',
+  },
 ];
 
 export function NotificationPreferencesScreen() {
@@ -44,9 +73,14 @@ export function NotificationPreferencesScreen() {
     club: user.notificationPrefs?.club !== false,
     registrations: user.notificationPrefs?.registrations !== false,
     ratings: user.notificationPrefs?.ratings !== false,
+    community: user.notificationPrefs?.community !== false,
+    rewards: user.notificationPrefs?.rewards !== false,
+    marketplace: user.notificationPrefs?.marketplace !== false,
+    academy: user.notificationPrefs?.academy !== false,
   });
 
   const toggle = async (key: PrefKey, value: boolean) => {
+    const previous = prefs;
     const next = {...prefs, [key]: value};
     setPrefs(next);
     setSaving(true);
@@ -56,7 +90,7 @@ export function NotificationPreferencesScreen() {
         notificationPrefs: next,
       });
     } catch {
-      setPrefs(prefs);
+      setPrefs(previous);
     } finally {
       setSaving(false);
     }

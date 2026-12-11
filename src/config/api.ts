@@ -3,9 +3,12 @@
  *
  * Set `API_BASE_URL` in the project root `.env`:
  * - Production:       https://keepers-admin-portal.onrender.com/api
+ * - Staging (debug):  use `.env.staging` swap — see docs/ops/STAGING_ENVIRONMENT_ESTABLISHMENT.md
  * - Android emulator: http://10.0.2.2:4000/api
  * - iOS simulator:    http://127.0.0.1:4000/api
  * - Physical device:  http://<PC_LAN_IP>:4000/api
+ *
+ * Fallback below is production. Do not change it to staging.
  */
 import {API_BASE_URL as ENV_API_BASE_URL} from '@env';
 

@@ -274,7 +274,44 @@ export interface Sponsor {
   name: string;
   logo: string;
   url?: string;
+  description?: string | null;
+  placement?: 'home' | 'partners' | 'both';
 }
+
+export interface GarageVehicle {
+  id: string;
+  manufacturer: string;
+  model: string;
+  year?: string | null;
+  vin?: string | null;
+  image?: string | null;
+  isPrimary: boolean;
+  color?: string | null;
+  notes?: string | null;
+  driveType?: string | null;
+  tireSize?: string | null;
+  recoveryGear?: string | null;
+  modifications?: string | null;
+}
+
+export interface HomeAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  publishedAt?: string | null;
+}
+
+export type JoinTripOptions = {
+  requirementIds?: string[];
+  vehicleId?: string | null;
+  passengersCount?: number;
+  childrenCount?: number;
+  petsCount?: number;
+  campingMode?: 'day' | 'camping' | 'overnight' | null;
+  meetingPointNote?: string | null;
+  safetyAccepted?: boolean;
+  emergencyConfirmed?: boolean;
+};
 
 export interface GalleryItem {
   id: string;
@@ -315,6 +352,15 @@ export interface UserProfile {
   avatar: string;
   membership: MembershipLevel;
   membershipRank?: number | null;
+  membershipNumber?: string | null;
+  interests?: string[];
+  homepagePreferences?: {
+    showAnnouncements?: boolean;
+    showSponsors?: boolean;
+    showFeatured?: boolean;
+    showStats?: boolean;
+    showGallery?: boolean;
+  };
   completedTrips: number;
   vehicle: {
     manufacturer: string;
@@ -334,6 +380,10 @@ export interface UserProfile {
     club: boolean;
     registrations?: boolean;
     ratings?: boolean;
+    community?: boolean;
+    rewards?: boolean;
+    marketplace?: boolean;
+    academy?: boolean;
   };
   privacy: {
     showVehicle: boolean;

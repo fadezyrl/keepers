@@ -4,7 +4,10 @@ import {
   AppNotification,
   ClubMember,
   GalleryItem,
+  GarageVehicle,
   HeroSlide,
+  HomeAnnouncement,
+  JoinTripOptions,
   MemberProgress,
   MemberTripHistoryPage,
   MemberTripPerformance,
@@ -56,6 +59,9 @@ export function mapMeToProfile(me: any): UserProfile {
     ),
     membershipRank:
       me.membershipRank != null ? Number(me.membershipRank) : null,
+    membershipNumber: me.membershipNumber || null,
+    interests: Array.isArray(me.interests) ? me.interests : [],
+    homepagePreferences: me.homepagePreferences || {},
     completedTrips: me.completedTrips || 0,
     vehicle: {
       manufacturer: me.vehicle?.manufacturer || '',
@@ -75,6 +81,10 @@ export function mapMeToProfile(me: any): UserProfile {
       club: true,
       registrations: true,
       ratings: true,
+      community: true,
+      rewards: true,
+      marketplace: true,
+      academy: true,
     },
     privacy: me.privacy || {showVehicle: true, showSocial: true},
     roles: me.roles || [],
@@ -476,6 +486,32 @@ export async function fetchHome() {
     upcomingTrips: any[];
     sponsors: Sponsor[];
     gallery: GalleryItem[];
+    announcements?: HomeAnnouncement[];
+    welcome?: {
+      greeting?: string;
+      firstName?: string | null;
+      membershipNumber?: string | null;
+      membership?: string | null;
+      interests?: string[];
+    };
+    stats?: {
+      completedTrips?: number;
+      upcomingRegistrations?: number;
+    };
+    myUpcomingRegistrations?: Array<{
+      tripId: string;
+      title: string;
+      tripDate: string;
+      destination?: string;
+      status: string;
+    }>;
+    sectionVisibility?: {
+      showAnnouncements?: boolean;
+      showSponsors?: boolean;
+      showFeatured?: boolean;
+      showStats?: boolean;
+      showGallery?: boolean;
+    };
   }>('/content/home');
 }
 
@@ -505,10 +541,62 @@ export async function fetchContentVersions() {
   return apiRequest<ContentVersionsPayload>('/content/versions');
 }
 
-export async function fetchSponsors(activeOnly = true) {
-  return apiRequest<Sponsor[]>(
-    `/content/sponsors?activeOnly=${activeOnly ? 'true' : 'false'}`,
-  );
+export async function fetchSponsors(
+  activeOnly = true,
+  placement?: 'home' | 'partners' | 'both',
+) {
+  const qs = new URLSearchParams();
+  qs.set('activeOnly', activeOnly ? 'true' : 'false');
+  if (placement) qs.set('placement', placement);
+  return apiRequest<Sponsor[]>(`/content/sponsors?${qs.toString()}`);
+}
+
+function mapGarageVehicle(row: any): GarageVehicle {
+  return {
+    id: String(row.id),
+    manufacturer: String(row.manufacturer || ''),
+    model: String(row.model || ''),
+    year: row.year != null ? String(row.year) : null,
+    vin: row.vin || null,
+    image: row.image || null,
+    isPrimary: Boolean(row.isPrimary ?? row.is_primary),
+    color: row.color || null,
+    notes: row.notes || null,
+    driveType: row.driveType || row.drive_type || null,
+    tireSize: row.tireSize || row.tire_size || null,
+    recoveryGear: row.recoveryGear || row.recovery_gear || null,
+    modifications: row.modifications || null,
+  };
+}
+
+export async function fetchMyVehicles() {
+  const data = await apiRequest<any[]>('/vehicles');
+  return (data || []).map(mapGarageVehicle);
+}
+
+export async function createVehicleRequest(payload: Record<string, unknown>) {
+  const data = await apiRequest<any>('/vehicles', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return mapGarageVehicle(data);
+}
+
+export async function updateVehicleRequest(
+  id: string,
+  payload: Record<string, unknown>,
+) {
+  const data = await apiRequest<any>(`/vehicles/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  return mapGarageVehicle(data);
+}
+
+export async function deleteVehicleRequest(id: string) {
+  return apiRequest<{id: string; deleted: boolean}>(`/vehicles/${id}`, {
+    method: 'DELETE',
+  });
 }
 
 export async function fetchEvents() {
@@ -846,11 +934,24 @@ export async function fetchReadinessRequirements() {
 
 export async function joinTripRequest(
   id: string,
-  requirementIds: string[] = [],
+  requirementIdsOrOptions: string[] | JoinTripOptions = [],
 ) {
+  const options: JoinTripOptions = Array.isArray(requirementIdsOrOptions)
+    ? {requirementIds: requirementIdsOrOptions}
+    : requirementIdsOrOptions || {};
   const data = await apiRequest<any>(`/trips/${id}/join`, {
     method: 'POST',
-    body: JSON.stringify({requirementIds}),
+    body: JSON.stringify({
+      requirementIds: options.requirementIds || [],
+      vehicleId: options.vehicleId || undefined,
+      passengersCount: options.passengersCount ?? 0,
+      childrenCount: options.childrenCount ?? 0,
+      petsCount: options.petsCount ?? 0,
+      campingMode: options.campingMode || undefined,
+      meetingPointNote: options.meetingPointNote || undefined,
+      safetyAccepted: options.safetyAccepted === true,
+      emergencyConfirmed: options.emergencyConfirmed === true,
+    }),
   });
   return mapApiTrip(data);
 }
@@ -1306,11 +1407,13 @@ export async function uploadMediaRequest(
     total: number;
     percent: number;
   }) => void,
+  cancelHandle?: import('./client').UploadCancelHandle,
 ) {
   return apiUpload<{path: string; publicUrl: string; bucket: string}>(
     '/content/media/upload',
     file,
     {bucket},
     onProgress,
+    cancelHandle,
   );
 }

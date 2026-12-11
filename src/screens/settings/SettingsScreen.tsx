@@ -104,9 +104,39 @@ export function SettingsScreen() {
       onPress: () => navigation.navigate('MyProgress'),
     },
     {
+      icon: 'trips',
+      label: 'My Garage',
+      onPress: () => navigation.navigate('Garage'),
+    },
+    {
       icon: 'book',
       label: 'Adventure Academy',
       onPress: () => navigation.navigate('AcademyHub'),
+    },
+    {
+      icon: 'map-pin',
+      label: 'Adventure Intelligence',
+      onPress: () => navigation.navigate('AdventureIntelligenceHub'),
+    },
+    {
+      icon: 'users',
+      label: 'Community',
+      onPress: () => navigation.navigate('CommunityFeed'),
+    },
+    {
+      icon: 'badge',
+      label: 'Adventure Passport',
+      onPress: () => navigation.navigate('AdventurePassport'),
+    },
+    {
+      icon: 'star',
+      label: 'Rewards',
+      onPress: () => navigation.navigate('RewardsHub'),
+    },
+    {
+      icon: 'car',
+      label: 'Marketplace',
+      onPress: () => navigation.navigate('MarketplaceHome'),
     },
     {
       icon: 'trips',
@@ -138,6 +168,11 @@ export function SettingsScreen() {
           icon: 'bell',
           label: 'Notification Preferences',
           onPress: () => navigation.navigate('NotificationPreferences'),
+        },
+        {
+          icon: 'home',
+          label: 'Home Preferences',
+          onPress: () => navigation.navigate('HomepagePreferences'),
         },
         {
           icon: 'eye',
@@ -214,7 +249,9 @@ export function SettingsScreen() {
             <Text
               style={[styles.membership, {color: theme.textMuted}]}
               numberOfLines={1}>
-              {user.membership}
+              {[user.membershipNumber, user.membership]
+                .filter(Boolean)
+                .join(' · ')}
             </Text>
             <Text style={[styles.editHint, {color: theme.text}]}>
               Edit Profile

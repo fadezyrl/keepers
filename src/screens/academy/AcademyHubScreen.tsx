@@ -189,6 +189,21 @@ export function AcademyHubScreen({navigation}: Props) {
               void openPdf();
             }}
           />
+          <Button
+            label="Take assessment"
+            variant="secondary"
+            onPress={() =>
+              navigation.navigate('AcademyAssessment', {
+                manualId: manual.id,
+                manualTitle: manual.title,
+              })
+            }
+          />
+          <Button
+            label="My certificates"
+            variant="secondary"
+            onPress={() => navigation.navigate('AcademyCertificates')}
+          />
         </View>
 
         <View style={[surfaces.glass, styles.disclaimer]}>
