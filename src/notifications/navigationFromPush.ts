@@ -108,7 +108,7 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
       }
     }
     if (link.includes('/community') || link.endsWith('community')) {
-      navigationRef.navigate('CommunityFeed');
+      navigationRef.navigate('Main', {screen: 'Community'});
       return true;
     }
     if (link.includes('/passport')) {
@@ -148,6 +148,10 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
       navigationRef.navigate('ExplorerMap');
       return true;
     }
+    if (link.includes('/explore') || link.endsWith('explore')) {
+      navigationRef.navigate('Main', {screen: 'Explore'});
+      return true;
+    }
     if (link.includes('/adventure/gps')) {
       navigationRef.navigate('GpsRecorder');
       return true;
@@ -158,7 +162,7 @@ export function navigateFromDeepLink(raw: string | null | undefined): boolean {
     }
 
     if (link.includes('/home')) {
-      navigationRef.navigate('Main', {screen: 'Discover'});
+      navigationRef.navigate('Main', {screen: 'Home'});
       return true;
     }
 

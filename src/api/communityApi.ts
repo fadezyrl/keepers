@@ -396,10 +396,23 @@ export type MarketplaceCategory = {
   name: string;
 };
 
+export type MarketplaceSeller = {
+  id: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  displayName: string;
+  username?: string | null;
+  avatarUrl?: string | null;
+  membershipLabel?: string | null;
+  membershipNumber?: string | null;
+  memberSince?: string | null;
+};
+
 export type MarketplaceListing = {
   id: string;
   sellerId: string;
   categoryId?: string | null;
+  categoryName?: string | null;
   title: string;
   description?: string | null;
   listingType: string;
@@ -408,9 +421,18 @@ export type MarketplaceListing = {
   inventory: number;
   images: string[];
   status: string;
+  condition?: 'new' | 'used' | null;
+  locationText?: string | null;
+  showContactPhone?: boolean;
+  /** Present only when seller opted in; never invent. */
+  contactPhone?: string | null;
+  contactAvailable?: boolean;
   isFeatured?: boolean;
   publishedAt?: string | null;
   createdAt: string;
+  updatedAt?: string | null;
+  seller?: MarketplaceSeller | null;
+  favoritedByMe?: boolean;
 };
 
 export type MarketplaceCart = {
@@ -449,6 +471,9 @@ export async function listMarketplaceListingsRequest(params?: {
   cursor?: string;
   limit?: number;
   status?: string;
+  minPriceCents?: number;
+  maxPriceCents?: number;
+  condition?: 'new' | 'used';
 }) {
   const qs = new URLSearchParams();
   if (params?.categoryId) qs.set('categoryId', params.categoryId);
@@ -456,6 +481,13 @@ export async function listMarketplaceListingsRequest(params?: {
   if (params?.cursor) qs.set('cursor', params.cursor);
   if (params?.limit != null) qs.set('limit', String(params.limit));
   if (params?.status) qs.set('status', params.status);
+  if (params?.minPriceCents != null) {
+    qs.set('minPriceCents', String(params.minPriceCents));
+  }
+  if (params?.maxPriceCents != null) {
+    qs.set('maxPriceCents', String(params.maxPriceCents));
+  }
+  if (params?.condition) qs.set('condition', params.condition);
   const q = qs.toString();
   return apiRequest<{items: MarketplaceListing[]; nextCursor: string | null}>(
     `/marketplace/listings${q ? `?${q}` : ''}`,
@@ -466,8 +498,17 @@ export async function getMarketplaceListingRequest(id: string) {
   return apiRequest<MarketplaceListing>(`/marketplace/listings/${id}`);
 }
 
-export async function listMyMarketplaceListingsRequest() {
-  return apiRequest<{items: MarketplaceListing[]}>('/marketplace/listings/mine');
+export async function listMyMarketplaceListingsRequest(params?: {
+  status?: string;
+  limit?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set('status', params.status);
+  if (params?.limit != null) qs.set('limit', String(params.limit));
+  const q = qs.toString();
+  return apiRequest<{items: MarketplaceListing[]}>(
+    `/marketplace/listings/mine${q ? `?${q}` : ''}`,
+  );
 }
 
 export async function createMarketplaceListingRequest(body: {
@@ -480,6 +521,10 @@ export async function createMarketplaceListingRequest(body: {
   inventory?: number;
   images?: string[];
   status?: 'draft' | 'pending_review';
+  condition?: 'new' | 'used' | null;
+  locationText?: string | null;
+  showContactPhone?: boolean;
+  contactPhone?: string | null;
 }) {
   return apiRequest<MarketplaceListing>('/marketplace/listings', {
     method: 'POST',
@@ -498,14 +543,60 @@ export async function updateMarketplaceListingRequest(
     currency?: string;
     inventory?: number;
     images?: string[];
-    status?: 'draft' | 'pending_review';
+    status?: 'draft' | 'pending_review' | 'archived' | 'sold';
     submitForReview?: boolean;
+    condition?: 'new' | 'used' | null;
+    locationText?: string | null;
+    showContactPhone?: boolean;
+    contactPhone?: string | null;
   },
 ) {
   return apiRequest<MarketplaceListing>(`/marketplace/listings/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(body),
   });
+}
+
+export async function toggleMarketplaceFavoriteRequest(listingId: string) {
+  return apiRequest<{listingId: string; favorited: boolean}>(
+    `/marketplace/listings/${listingId}/favorite`,
+    {method: 'POST', body: '{}'},
+  );
+}
+
+export async function removeMarketplaceFavoriteRequest(listingId: string) {
+  return apiRequest<{listingId: string; favorited: boolean}>(
+    `/marketplace/listings/${listingId}/favorite`,
+    {method: 'DELETE'},
+  );
+}
+
+export async function listMarketplaceFavoritesRequest(params?: {
+  cursor?: string;
+  limit?: number;
+}) {
+  const qs = new URLSearchParams();
+  if (params?.cursor) qs.set('cursor', params.cursor);
+  if (params?.limit != null) qs.set('limit', String(params.limit));
+  const q = qs.toString();
+  return apiRequest<{items: MarketplaceListing[]; nextCursor: string | null}>(
+    `/marketplace/favorites${q ? `?${q}` : ''}`,
+  );
+}
+
+export async function listSimilarMarketplaceListingsRequest(
+  listingId: string,
+  limit = 6,
+) {
+  return apiRequest<{items: MarketplaceListing[]}>(
+    `/marketplace/listings/${listingId}/similar?limit=${limit}`,
+  );
+}
+
+export async function getMarketplaceListingContactRequest(listingId: string) {
+  return apiRequest<{available: boolean; phone: string | null}>(
+    `/marketplace/listings/${listingId}/contact`,
+  );
 }
 
 export async function getMarketplaceCartRequest() {

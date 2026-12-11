@@ -8,6 +8,7 @@ export type IconName =
   | 'settings'
   | 'about'
   | 'bell'
+  | 'menu'
   | 'search'
   | 'chevron-right'
   | 'chevron-left'
@@ -42,7 +43,10 @@ export type IconName =
   | 'clock'
   | 'play'
   | 'pause'
-  | 'book';
+  | 'book'
+  | 'heart'
+  | 'heart-fill'
+  | 'more';
 
 interface IconProps {
   name: IconName;
@@ -103,6 +107,14 @@ export function Icon({
         <Svg width={size} height={size} viewBox="0 0 24 24">
           <Path d="M6 9a6 6 0 0112 0c0 7 2 8 2 8H4s2-1 2-8" {...common} />
           <Path d="M10 20a2 2 0 004 0" {...common} />
+        </Svg>
+      );
+    case 'menu':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Line x1="4" y1="7" x2="20" y2="7" {...common} />
+          <Line x1="4" y1="12" x2="20" y2="12" {...common} />
+          <Line x1="4" y1="17" x2="20" y2="17" {...common} />
         </Svg>
       );
     case 'search':
@@ -362,6 +374,36 @@ export function Icon({
           <Path d="M17 7h2a2 2 0 012 2v11.5H17" {...common} />
           <Line x1="8.5" y1="9" x2="13.5" y2="9" {...common} />
           <Line x1="8.5" y1="12.5" x2="13.5" y2="12.5" {...common} />
+        </Svg>
+      );
+    case 'heart':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path
+            d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0112 8.2a3.8 3.8 0 017 2.6C19 15.6 12 20 12 20z"
+            {...common}
+          />
+        </Svg>
+      );
+    case 'heart-fill':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path
+            d="M12 20s-7-4.4-7-9.2A3.8 3.8 0 0112 8.2a3.8 3.8 0 017 2.6C19 15.6 12 20 12 20z"
+            stroke={color}
+            strokeWidth={strokeWidth}
+            fill={color}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </Svg>
+      );
+    case 'more':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Circle cx="6" cy="12" r="1.4" fill={color} stroke="none" />
+          <Circle cx="12" cy="12" r="1.4" fill={color} stroke="none" />
+          <Circle cx="18" cy="12" r="1.4" fill={color} stroke="none" />
         </Svg>
       );
     default:

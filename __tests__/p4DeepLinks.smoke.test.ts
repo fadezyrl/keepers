@@ -9,7 +9,7 @@ describe('P4 / P3 deep link wiring for client demo', () => {
       path.join(root, 'src/config/linking.ts'),
       'utf8',
     );
-    expect(linking).toMatch(/CommunityFeed:\s*'community'/);
+    expect(linking).toMatch(/Community:\s*'community'/);
     expect(linking).toMatch(/AdventurePassport:\s*'passport'/);
     expect(linking).toMatch(/RewardsHub:\s*'rewards'/);
     expect(linking).toMatch(/MarketplaceHome:\s*'marketplace'/);
@@ -26,7 +26,7 @@ describe('P4 / P3 deep link wiring for client demo', () => {
     expect(nav).toMatch(/kind === 'academy'/);
     expect(nav).toMatch(/kind === 'rewards'/);
     expect(nav).toMatch(/kind === 'marketplace'/);
-    expect(nav).toMatch(/navigate\('CommunityFeed'\)/);
+    expect(nav).toMatch(/navigate\('Main',\s*\{\s*screen:\s*'Community'\s*\}\)/);
     expect(nav).toMatch(/navigate\('AdventurePassport'/);
   });
 });

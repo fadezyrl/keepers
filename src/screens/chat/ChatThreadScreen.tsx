@@ -1168,7 +1168,11 @@ export function ChatThreadScreen({navigation, route}: Props) {
           {title}
         </Text>
         <Text style={[styles.metaText, {color: theme.textMuted}]}>
-          {conversation?.type === 'private' ? 'Private' : 'Group'}
+          {conversation?.type === 'listing'
+            ? 'Marketplace'
+            : conversation?.type === 'private'
+              ? 'Private'
+              : 'Group'}
           {organizer ? ` · ${organizer.name}` : ''}
           {conversation?.participants
             ? ` · ${conversation.participants.length}`
@@ -1186,10 +1190,26 @@ export function ChatThreadScreen({navigation, route}: Props) {
         {conversation?.tripId ? (
           <Pressable
             onPress={() =>
-              navigation.navigate('TripDetails', {tripId: conversation.tripId})
+              navigation.navigate('TripDetails', {
+                tripId: conversation.tripId as string,
+              })
             }>
             <Text style={[styles.link, {color: theme.accent}]}>
               Open trip details
+            </Text>
+          </Pressable>
+        ) : null}
+        {conversation?.type === 'listing' &&
+        (conversation.listingId || conversation.listing?.id) ? (
+          <Pressable
+            onPress={() =>
+              navigation.navigate('MarketplaceListingDetail', {
+                listingId: (conversation.listingId ||
+                  conversation.listing?.id) as string,
+              })
+            }>
+            <Text style={[styles.link, {color: theme.accent}]}>
+              Open listing
             </Text>
           </Pressable>
         ) : null}

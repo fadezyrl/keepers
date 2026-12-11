@@ -62,18 +62,18 @@ type DiscoverCategory = {
 };
 
 type HomeNavigation = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, 'Discover'>,
+  BottomTabNavigationProp<MainTabParamList, 'Home'>,
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-type DiscoverRoute = RouteProp<MainTabParamList, 'Discover'>;
+type HomeRoute = RouteProp<MainTabParamList, 'Home'>;
 
 const TAB_BAR_HEIGHT = 64;
 const TAB_BAR_MIN_OFFSET = 10;
 
 export function HomeScreen() {
   const navigation = useNavigation<HomeNavigation>();
-  const route = useRoute<DiscoverRoute>();
+  const route = useRoute<HomeRoute>();
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
   const {
@@ -317,7 +317,7 @@ export function HomeScreen() {
         ) : null}
         <View style={styles.quickActions}>
           <Pressable
-            onPress={() => navigation.navigate('Trips')}
+            onPress={() => navigation.navigate('Explore')}
             style={({pressed}) => [
               styles.quickChip,
               pressed && {opacity: 0.85},
@@ -357,7 +357,7 @@ export function HomeScreen() {
             <Text style={styles.quickChipLabel}>Sponsors</Text>
           </Pressable>
           <Pressable
-            onPress={() => navigation.navigate('CommunityFeed')}
+            onPress={() => navigation.navigate('Community')}
             style={({pressed}) => [
               styles.quickChip,
               pressed && {opacity: 0.85},
@@ -498,7 +498,7 @@ export function HomeScreen() {
         <SectionHeader
           title={activeCategory || 'All Trips'}
           actionLabel="Calendar & my drives"
-          onAction={() => navigation.navigate('Trips')}
+          onAction={() => navigation.navigate('Explore')}
         />
       </View>
 

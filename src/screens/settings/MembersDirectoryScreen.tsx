@@ -134,15 +134,15 @@ export function MembersDirectoryScreen() {
     };
   }, [ensureDirectory, members.length]);
 
-  // Tab roots live in MainTabNavigator (routeNames include Discover).
-  // Stack pushes of this screen (MembersDirectory) use the root stack instead.
+  // Members directory is stack-only after the nav redesign; keep AppHeader only
+  // if somehow remounted as a tab root.
   const navState = navigation.getState?.();
   const parentState = navigation.getParent()?.getState?.();
+  const routeNames = (navState?.routeNames || []) as string[];
+  const parentNames = (parentState?.routeNames || []) as string[];
   const isTab =
-    (Array.isArray(navState?.routeNames) &&
-      navState.routeNames.includes('Discover')) ||
-    (Array.isArray(parentState?.routeNames) &&
-      parentState.routeNames.includes('Discover'));
+    (routeNames.includes('Home') && routeNames.includes('Explore')) ||
+    (parentNames.includes('Home') && parentNames.includes('Explore'));
 
   const clearSearch = useCallback(() => {
     searchGenRef.current += 1;

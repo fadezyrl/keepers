@@ -1,24 +1,55 @@
 import React, {useCallback} from 'react';
-import {StyleSheet, View} from 'react-native';
+import {Pressable, StyleSheet, View} from 'react-native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import {useIsFocused} from '@react-navigation/native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {showToast} from '../alerts';
 import {Icon, IconName} from '../components';
-import {GalleryScreen} from '../screens/gallery/GalleryScreen';
+import {CommunityFeedScreen} from '../screens/community/CommunityFeedScreen';
 import {HomeScreen} from '../screens/home/HomeScreen';
-import {MembersDirectoryScreen} from '../screens/settings/MembersDirectoryScreen';
 import {SettingsScreen} from '../screens/settings/SettingsScreen';
+import {TripsScreen} from '../screens/trips/TripsScreen';
 import {colors, radii, shadows, spacing, useThemeColors} from '../theme';
 import {useTabRootDoubleBack} from './backNavigation';
+import {useAppDrawer} from './DrawerContext';
 import {MainTabParamList} from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-const icons: Record<keyof MainTabParamList, IconName> = {
-  Discover: 'home',
-  Members: 'users',
-  Gallery: 'camera',
+function CreatePlaceholder() {
+  return <View style={{flex: 1}} />;
+}
+
+function CreateTabButton({
+  accessibilityState,
+}: {
+  accessibilityState?: {selected?: boolean};
+}) {
+  const {openCreateSheet} = useAppDrawer();
+  const focused = !!accessibilityState?.selected;
+
+  return (
+    <Pressable
+      onPress={openCreateSheet}
+      accessibilityRole="button"
+      accessibilityLabel="Create"
+      accessibilityState={accessibilityState}
+      style={styles.createHit}>
+      <View
+        style={[
+          styles.createBtn,
+          focused && {borderColor: 'rgba(255,107,0,0.65)'},
+        ]}>
+        <Icon name="plus" size={26} color={colors.ivory} strokeWidth={2} />
+      </View>
+    </Pressable>
+  );
+}
+
+const icons: Partial<Record<keyof MainTabParamList, IconName>> = {
+  Home: 'home',
+  Explore: 'search',
+  Community: 'users',
   Profile: 'user',
 };
 
@@ -39,7 +70,7 @@ export function MainTabNavigator() {
     <Tab.Navigator
       screenOptions={({route}) => ({
         headerShown: false,
-        tabBarShowLabel: true,
+        tabBarShowLabel: route.name !== 'Create',
         tabBarActiveTintColor: theme.accent,
         tabBarInactiveTintColor: theme.dark ? colors.greige : colors.stone,
         tabBarLabelStyle: {
@@ -67,33 +98,53 @@ export function MainTabNavigator() {
           paddingBottom: 8,
           elevation: 12,
         },
-        tabBarIcon: ({color, focused}) => (
-          <View
-            style={[
-              styles.iconWrap,
-              focused && {
-                backgroundColor: 'rgba(255,107,0,0.18)',
-                borderColor: 'rgba(255,107,0,0.35)',
-              },
-            ]}>
-            <Icon name={icons[route.name]} size={18} color={color} />
-          </View>
-        ),
+        tabBarIcon: ({color, focused}) => {
+          if (route.name === 'Create') {
+            return null;
+          }
+          const icon = icons[route.name];
+          if (!icon) return null;
+          return (
+            <View
+              style={[
+                styles.iconWrap,
+                focused && {
+                  backgroundColor: 'rgba(255,107,0,0.18)',
+                  borderColor: 'rgba(255,107,0,0.35)',
+                },
+              ]}>
+              <Icon name={icon} size={18} color={color} />
+            </View>
+          );
+        },
       })}>
       <Tab.Screen
-        name="Discover"
+        name="Home"
         component={HomeScreen}
-        options={{tabBarLabel: 'Discover'}}
+        options={{tabBarLabel: 'Home'}}
       />
       <Tab.Screen
-        name="Members"
-        component={MembersDirectoryScreen}
-        options={{tabBarLabel: 'Members'}}
+        name="Explore"
+        component={TripsScreen}
+        options={{tabBarLabel: 'Explore'}}
       />
       <Tab.Screen
-        name="Gallery"
-        component={GalleryScreen}
-        options={{tabBarLabel: 'Gallery'}}
+        name="Create"
+        component={CreatePlaceholder}
+        options={{
+          tabBarLabel: '',
+          tabBarButton: props => <CreateTabButton {...props} />,
+        }}
+        listeners={{
+          tabPress: e => {
+            e.preventDefault();
+          },
+        }}
+      />
+      <Tab.Screen
+        name="Community"
+        component={CommunityFeedScreen}
+        options={{tabBarLabel: 'Community'}}
       />
       <Tab.Screen
         name="Profile"
@@ -113,5 +164,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
+  },
+  createHit: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    top: -18,
+  },
+  createBtn: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: 'rgba(255,255,255,0.18)',
+    ...shadows.float,
   },
 });

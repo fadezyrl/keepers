@@ -47,6 +47,13 @@ export async function openPrivateAsMarshall(tripId: string, memberId: string) {
   );
 }
 
+export async function openListingChat(listingId: string) {
+  return apiRequest<ChatConversation>(
+    `/chat/listings/${listingId}/conversation`,
+    {method: 'POST', body: '{}'},
+  );
+}
+
 export async function sendChatMessageRest(
   conversationId: string,
   payload: Record<string, unknown>,

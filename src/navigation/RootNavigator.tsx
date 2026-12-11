@@ -17,6 +17,7 @@ import {
   SafetyBriefingScreen,
 } from '../screens/about/DocumentScreen';
 import {SplashScreen} from '../screens/auth/SplashScreen';
+import {GalleryScreen} from '../screens/gallery/GalleryScreen';
 import {GalleryViewerScreen} from '../screens/gallery/GalleryViewerScreen';
 import {LegalScreen} from '../screens/legal/LegalScreen';
 import {CreateDriveScreen} from '../screens/marshall/CreateDriveScreen';
@@ -74,7 +75,10 @@ import {RegistrationConfirmScreen} from '../screens/trips/RegistrationConfirmScr
 import {TripDetailsScreen} from '../screens/trips/TripDetailsScreen';
 import {TripsScreen} from '../screens/trips/TripsScreen';
 import {useThemeColors} from '../theme';
+import {AppDrawer} from './AppDrawer';
 import {AuthNavigator} from './AuthNavigator';
+import {CreateActionSheet} from './CreateActionSheet';
+import {DrawerProvider} from './DrawerContext';
 import {MainTabNavigator} from './MainTabNavigator';
 import {modalScreenOptions, rootStackScreenOptions} from './stackOptions';
 import {RootStackParamList} from './types';
@@ -85,13 +89,16 @@ function AppStack() {
   const theme = useThemeColors();
 
   return (
-    <Stack.Navigator
-      screenOptions={{
-        ...rootStackScreenOptions,
-        contentStyle: {backgroundColor: theme.bg},
-      }}>
-      <Stack.Screen name="Main" component={MainTabNavigator} />
-      <Stack.Screen name="Trips" component={TripsScreen} />
+    <DrawerProvider>
+      <View style={{flex: 1}}>
+        <Stack.Navigator
+          screenOptions={{
+            ...rootStackScreenOptions,
+            contentStyle: {backgroundColor: theme.bg},
+          }}>
+          <Stack.Screen name="Main" component={MainTabNavigator} />
+          <Stack.Screen name="Trips" component={TripsScreen} />
+          <Stack.Screen name="Gallery" component={GalleryScreen} />
       <Stack.Screen name="TripDetails" component={TripDetailsScreen} />
       <Stack.Screen
         name="RegistrationConfirm"
@@ -210,11 +217,19 @@ function AppStack() {
         name="AcademyAssessment"
         component={AcademyAssessmentScreen}
       />
-      <Stack.Screen
-        name="AcademyCertificates"
-        component={AcademyCertificatesScreen}
-      />
-    </Stack.Navigator>
+          <Stack.Screen
+            name="AcademyCertificates"
+            component={AcademyCertificatesScreen}
+          />
+          <Stack.Screen
+            name="ReviewAdventure"
+            component={ReviewAdventureScreen}
+          />
+        </Stack.Navigator>
+        <AppDrawer />
+        <CreateActionSheet />
+      </View>
+    </DrawerProvider>
   );
 }
 

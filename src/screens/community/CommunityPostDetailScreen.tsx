@@ -1,12 +1,16 @@
 import React, {useCallback, useState} from 'react';
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {useFocusEffect} from '@react-navigation/native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   Avatar,
   BackHeader,
@@ -18,6 +22,7 @@ import {
   LoadingState,
   RemoteImage,
   Screen,
+  VideoPlayer,
 } from '../../components';
 import {showAlert} from '../../alerts';
 import type {ApiError} from '../../api/client';
@@ -43,12 +48,14 @@ function authorLabel(first?: string | null, last?: string | null, user?: string 
 export function CommunityPostDetailScreen({route}: Props) {
   const {postId} = route.params;
   const theme = useThemeColors();
+  const insets = useSafeAreaInsets();
   const [post, setPost] = useState<CommunityPost | null>(null);
   const [comments, setComments] = useState<CommunityComment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -60,6 +67,8 @@ export function CommunityPostDetailScreen({route}: Props) {
       ]);
       setPost(p);
       setComments(c.items || []);
+      const firstVideo = (p.media || []).find(m => m.mediaType === 'video');
+      setActiveVideoId(firstVideo?.id || null);
     } catch (err) {
       const apiErr = err as ApiError;
       setError(apiErr?.message || 'Post not found');
@@ -139,98 +148,138 @@ export function CommunityPostDetailScreen({route}: Props) {
   }
 
   return (
-    <Screen scroll onRefresh={refresh}>
-      <BackHeader title="Post" />
-      <View style={styles.body}>
-        <View style={styles.cardHeader}>
-          <Avatar
-            uri={communityAssetUrl(post.author.avatarUrl)}
-            size={44}
-          />
-          <Text style={[styles.author, {color: theme.text}]}>
-            {authorLabel(
-              post.author.firstName,
-              post.author.lastName,
-              post.author.username,
-            )}
-          </Text>
-        </View>
-        <Text style={[styles.postBody, {color: theme.text}]}>{post.body}</Text>
-        {post.media.map(m => (
-          <RemoteImage
-            key={m.id}
-            uri={communityAssetUrl(m.mediaUrl)}
-            style={styles.media}
-          />
-        ))}
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              void onLike();
-            }}
-            style={styles.actionBtn}>
-            <Icon
-              name="star"
-              size={20}
-              color={post.likedByMe ? colors.orange : theme.textMuted}
+    <Screen scroll={false} edges={['top']} padded={false}>
+      <View style={styles.topBar}>
+        <BackHeader title="Post" />
+      </View>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior="padding"
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}>
+        <ScrollView
+          style={styles.flex}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          removeClippedSubviews={false}
+          contentContainerStyle={[
+            styles.body,
+            {paddingBottom: spacing.xl},
+          ]}>
+          <View style={styles.cardHeader}>
+            <Avatar
+              uri={communityAssetUrl(post.author.avatarUrl)}
+              size={44}
             />
-            <Text style={{color: theme.textMuted}}>{post.likeCount ?? 0}</Text>
-          </Pressable>
-          <View style={styles.actionBtn}>
-            <Icon name="mail" size={20} color={theme.textMuted} />
-            <Text style={{color: theme.textMuted}}>
-              {post.commentCount ?? comments.length}
+            <Text style={[styles.author, {color: theme.text}]}>
+              {authorLabel(
+                post.author.firstName,
+                post.author.lastName,
+                post.author.username,
+              )}
             </Text>
           </View>
-        </View>
-
-        <Text style={[styles.section, {color: theme.textMuted}]}>Comments</Text>
-        {comments.length === 0 ? (
-          <EmptyState
-            title="No comments"
-            message="Be the first to reply."
-          />
-        ) : (
-          comments.map(c => (
-            <View
-              key={c.id}
-              style={[surfaces.glass, styles.comment]}>
-              <Text style={[styles.commentAuthor, {color: theme.text}]}>
-                {authorLabel(
-                  c.author.firstName,
-                  c.author.lastName,
-                  c.author.username,
-                )}
-              </Text>
-              <Text style={[styles.commentBody, {color: theme.textMuted}]}>
-                {c.body}
+          <Text style={[styles.postBody, {color: theme.text}]}>{post.body}</Text>
+          {post.media.map(m =>
+            m.mediaType === 'video' ? (
+              <VideoPlayer
+                key={m.id}
+                uri={communityAssetUrl(m.mediaUrl)}
+                poster={
+                  m.thumbUrl ? communityAssetUrl(m.thumbUrl) : undefined
+                }
+                label="Community video"
+                style={styles.mediaVideo}
+                active={activeVideoId === m.id}
+                onActivate={() => setActiveVideoId(m.id)}
+                controls
+                muted={false}
+                repeat={false}
+                resizeMode="contain"
+              />
+            ) : (
+              <RemoteImage
+                key={m.id}
+                uri={communityAssetUrl(m.mediaUrl)}
+                style={styles.media}
+              />
+            ),
+          )}
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                void onLike();
+              }}
+              style={styles.actionBtn}>
+              <Icon
+                name="star"
+                size={20}
+                color={post.likedByMe ? colors.orange : theme.textMuted}
+              />
+              <Text style={{color: theme.textMuted}}>{post.likeCount ?? 0}</Text>
+            </Pressable>
+            <View style={styles.actionBtn}>
+              <Icon name="mail" size={20} color={theme.textMuted} />
+              <Text style={{color: theme.textMuted}}>
+                {post.commentCount ?? comments.length}
               </Text>
             </View>
-          ))
-        )}
+          </View>
 
-        <Input
-          label="Add a comment"
-          value={commentText}
-          onChangeText={setCommentText}
-          placeholder="Write a reply…"
-          multiline
-        />
-        <Button
-          label={submitting ? 'Posting…' : 'Post comment'}
-          loading={submitting}
-          onPress={() => {
-            void onSubmitComment();
-          }}
-        />
-      </View>
+          <Text style={[styles.section, {color: theme.textMuted}]}>Comments</Text>
+          {comments.length === 0 ? (
+            <EmptyState
+              title="No comments"
+              message="Be the first to reply."
+            />
+          ) : (
+            comments.map(c => (
+              <View key={c.id} style={[surfaces.glass, styles.comment]}>
+                <Text style={[styles.commentAuthor, {color: theme.text}]}>
+                  {authorLabel(
+                    c.author.firstName,
+                    c.author.lastName,
+                    c.author.username,
+                  )}
+                </Text>
+                <Text style={[styles.commentBody, {color: theme.textMuted}]}>
+                  {c.body}
+                </Text>
+              </View>
+            ))
+          )}
+        </ScrollView>
+
+        <View
+          style={[
+            surfaces.glassPanel,
+            styles.composer,
+            {paddingBottom: Math.max(insets.bottom, spacing.md)},
+          ]}>
+          <Input
+            label="Add a comment"
+            value={commentText}
+            onChangeText={setCommentText}
+            placeholder="Write a reply…"
+            multiline
+          />
+          <Button
+            label={submitting ? 'Posting…' : 'Post comment'}
+            loading={submitting}
+            onPress={() => {
+              void onSubmitComment();
+            }}
+          />
+        </View>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  body: {padding: spacing.md, paddingBottom: spacing.xxl},
+  flex: {flex: 1},
+  topBar: {paddingHorizontal: spacing.md},
+  body: {paddingHorizontal: spacing.md, paddingTop: spacing.sm},
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -245,6 +294,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginBottom: spacing.sm,
   },
+  mediaVideo: {
+    width: '100%',
+    marginBottom: spacing.sm,
+    borderRadius: 8,
+  },
   actions: {
     flexDirection: 'row',
     gap: spacing.lg,
@@ -255,4 +309,10 @@ const styles = StyleSheet.create({
   comment: {padding: spacing.md, marginBottom: spacing.sm},
   commentAuthor: {...typography.caption, fontWeight: '600'},
   commentBody: {...typography.body, marginTop: spacing.xs},
+  composer: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  },
 });

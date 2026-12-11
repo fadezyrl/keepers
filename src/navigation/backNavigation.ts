@@ -27,7 +27,7 @@ export interface BackNavigation {
   dispatch?(action: any): void;
 }
 
-type TabName = 'Discover' | 'Members' | 'Gallery' | 'Profile';
+type TabName = 'Home' | 'Explore' | 'Community' | 'Profile';
 
 function mainTab(tab: TabName): BackTarget {
   return {
@@ -46,20 +46,21 @@ const PARENTS: Record<string, BackTarget[]> = {
   ForgotPassword: [{name: 'Login'}],
   ResetPassword: [{name: 'Login'}],
 
-  Trips: [mainTab('Discover')],
-  TripDetails: [mainTab('Discover'), {name: 'Trips'}],
-  Notifications: [mainTab('Discover')],
+  Trips: [mainTab('Explore')],
+  TripDetails: [mainTab('Explore'), {name: 'Trips'}],
+  Notifications: [mainTab('Home')],
   NotificationPreferences: [mainTab('Profile')],
   HomepagePreferences: [mainTab('Profile')],
   EditProfile: [mainTab('Profile')],
   Garage: [mainTab('Profile')],
   GarageVehicleForm: [mainTab('Profile'), {name: 'Garage'}],
-  Sponsors: [mainTab('Discover')],
-  GalleryViewer: [mainTab('Gallery')],
+  Sponsors: [mainTab('Home')],
+  Gallery: [mainTab('Community')],
+  GalleryViewer: [mainTab('Community'), {name: 'Gallery'}],
   Legal: [mainTab('Profile')],
   ForgotPasswordModal: [mainTab('Profile')],
-  MembersDirectory: [mainTab('Members')],
-  MemberProfile: [mainTab('Members')],
+  MembersDirectory: [mainTab('Community')],
+  MemberProfile: [mainTab('Community'), {name: 'MembersDirectory'}],
   About: [mainTab('Profile')],
   DisplayMode: [mainTab('Profile')],
   ClubProtocols: [mainTab('Profile'), {name: 'About'}],
@@ -69,17 +70,54 @@ const PARENTS: Record<string, BackTarget[]> = {
   CreateDrive: [mainTab('Profile'), {name: 'MarshallHub'}],
   DriveParticipants: [mainTab('Profile'), {name: 'MarshallHub'}],
   ManageTripMedia: [mainTab('Profile'), {name: 'MarshallHub'}],
-  ChatInbox: [mainTab('Discover')],
-  ChatThread: [mainTab('Discover'), {name: 'ChatInbox'}],
+  ChatInbox: [mainTab('Home')],
+  ChatThread: [mainTab('Home'), {name: 'ChatInbox'}],
   BlockedMembers: [mainTab('Profile')],
   RateMember: [mainTab('Profile')],
   MarshallUpgrades: [mainTab('Profile'), {name: 'MarshallHub'}],
   MyProgress: [mainTab('Profile')],
   MyAdventureHistory: [mainTab('Profile')],
   MyTripPerformance: [mainTab('Profile'), {name: 'MyProgress'}],
-  ReviewAdventure: [mainTab('Discover'), {name: 'Trips'}],
+  ReviewAdventure: [mainTab('Explore'), {name: 'Trips'}],
   AcademyHub: [mainTab('Profile')],
   AcademyLesson: [mainTab('Profile'), {name: 'AcademyHub'}],
+  AcademyAssessment: [mainTab('Profile'), {name: 'AcademyHub'}],
+  AcademyCertificates: [mainTab('Profile'), {name: 'AcademyHub'}],
+  AdventureIntelligenceHub: [mainTab('Explore')],
+  ExplorerMap: [mainTab('Explore')],
+  AdventureRouteDetail: [mainTab('Explore'), {name: 'ExplorerMap'}],
+  GpsRecorder: [mainTab('Explore'), {name: 'AdventureIntelligenceHub'}],
+  ScoutSubmit: [mainTab('Explore'), {name: 'AdventureIntelligenceHub'}],
+  OfflinePacks: [mainTab('Explore'), {name: 'AdventureIntelligenceHub'}],
+  OfflinePackDetail: [
+    mainTab('Explore'),
+    {name: 'AdventureIntelligenceHub'},
+    {name: 'OfflinePacks'},
+  ],
+  AdventureRadar: [mainTab('Explore'), {name: 'AdventureIntelligenceHub'}],
+  RecoveryAssist: [mainTab('Explore'), {name: 'AdventureIntelligenceHub'}],
+  RecoveryRequestDetail: [
+    mainTab('Explore'),
+    {name: 'AdventureIntelligenceHub'},
+    {name: 'RecoveryAssist'},
+  ],
+  LiveConvoy: [mainTab('Explore'), {name: 'Trips'}],
+  CommunityFeed: [mainTab('Community')],
+  CommunityPostDetail: [mainTab('Community')],
+  CommunityCompose: [mainTab('Community')],
+  CommunityMemberDiscovery: [mainTab('Community')],
+  AdventurePassport: [mainTab('Profile')],
+  RewardsHub: [mainTab('Profile')],
+  MarketplaceHome: [mainTab('Community')],
+  MarketplaceListingDetail: [mainTab('Community'), {name: 'MarketplaceHome'}],
+  MarketplaceCart: [mainTab('Community'), {name: 'MarketplaceHome'}],
+  MarketplaceOrders: [mainTab('Community'), {name: 'MarketplaceHome'}],
+  MarketplaceSellerListings: [mainTab('Community'), {name: 'MarketplaceHome'}],
+  MarketplaceListingEditor: [
+    mainTab('Community'),
+    {name: 'MarketplaceHome'},
+    {name: 'MarketplaceSellerListings'},
+  ],
 };
 
 export function parentsFor(
@@ -90,19 +128,26 @@ export function parentsFor(
   const record = params as {tripId?: unknown} | undefined;
   if (name === 'RegistrationConfirm' && typeof record?.tripId === 'string') {
     return [
-      mainTab('Discover'),
+      mainTab('Explore'),
       {name: 'Trips'},
       {name: 'TripDetails', params: {tripId: record.tripId}},
     ];
   }
   if (name === 'RegistrationConfirm') {
-    return [mainTab('Discover'), {name: 'Trips'}];
+    return [mainTab('Explore'), {name: 'Trips'}];
   }
   if (name === 'RateMember' && typeof record?.tripId === 'string') {
     return [
       mainTab('Profile'),
       {name: 'MarshallHub'},
       {name: 'DriveParticipants', params: {tripId: record.tripId}},
+    ];
+  }
+  if (name === 'LiveConvoy' && typeof record?.tripId === 'string') {
+    return [
+      mainTab('Explore'),
+      {name: 'Trips'},
+      {name: 'TripDetails', params: {tripId: record.tripId}},
     ];
   }
   return PARENTS[name];
@@ -215,11 +260,17 @@ function reconcileMain(existing: LinkingRoute, desired: BackTarget): LinkingRout
   if (!existingRoutes?.length) {
     return {...existing, state: desired.state};
   }
-  const implicitDiscover =
+  const implicitHome =
     !existing.path &&
     existingRoutes.length === 1 &&
-    existingRoutes[0].name === 'Discover';
-  if (implicitDiscover && desiredTab && desiredTab !== 'Discover') {
+    (existingRoutes[0].name === 'Home' ||
+      existingRoutes[0].name === 'Discover');
+  if (
+    implicitHome &&
+    desiredTab &&
+    desiredTab !== 'Home' &&
+    desiredTab !== 'Discover'
+  ) {
     return {...existing, state: desired.state};
   }
   return existing;

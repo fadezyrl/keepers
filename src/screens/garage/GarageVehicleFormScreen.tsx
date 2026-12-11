@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {StyleSheet, Switch, Text, View} from 'react-native';
+import {Image, Pressable, StyleSheet, Switch, Text, View} from 'react-native';
 import {NativeStackScreenProps} from '@react-navigation/native-stack';
 import {showAlert, showToast} from '../../alerts';
 import {
@@ -8,6 +8,7 @@ import {
   Button,
   ImagePickerSheet,
   Input,
+  RemoteImage,
   Screen,
 } from '../../components';
 import {
@@ -17,7 +18,8 @@ import {
   uploadMediaRequest,
 } from '../../api/keepersApi';
 import {RootStackParamList} from '../../navigation/types';
-import {spacing, typography, useThemeColors} from '../../theme';
+import {spacing, surfaces, typography, useThemeColors} from '../../theme';
+import {prepareMediaForUpload} from '../../utils/mediaCompress';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GarageVehicleForm'>;
 
@@ -37,9 +39,14 @@ export function GarageVehicleFormScreen({navigation, route}: Props) {
   const [modifications, setModifications] = useState('');
   const [notes, setNotes] = useState('');
   const [image, setImage] = useState('');
+  const [localPreviewUri, setLocalPreviewUri] = useState<string | null>(null);
   const [isPrimary, setIsPrimary] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadPhase, setUploadPhase] = useState<'idle' | 'compressing' | 'uploading'>(
+    'idle',
+  );
   const [pickerOpen, setPickerOpen] = useState(false);
 
   useEffect(() => {
@@ -60,6 +67,7 @@ export function GarageVehicleFormScreen({navigation, route}: Props) {
         setModifications(row.modifications || '');
         setNotes(row.notes || '');
         setImage(row.image || '');
+        setLocalPreviewUri(null);
         setIsPrimary(row.isPrimary);
       })
       .catch(err => {
@@ -82,6 +90,14 @@ export function GarageVehicleFormScreen({navigation, route}: Props) {
         type: 'warning',
         title: 'Missing details',
         message: 'Manufacturer and model are required.',
+      });
+      return;
+    }
+    if (uploading) {
+      showAlert({
+        type: 'warning',
+        title: 'Upload in progress',
+        message: 'Wait for the photo upload to finish before saving.',
       });
       return;
     }
@@ -126,23 +142,52 @@ export function GarageVehicleFormScreen({navigation, route}: Props) {
     uri: string;
     name: string;
     type: string;
+    fileSize?: number;
   }) => {
     setUploading(true);
+    setUploadProgress(0);
+    setUploadPhase('compressing');
     setPickerOpen(false);
+    setLocalPreviewUri(file.uri);
     try {
-      const uploaded = await uploadMediaRequest(file, 'vehicles');
+      const prepared = await prepareMediaForUpload(file, progress => {
+        setUploadPhase('compressing');
+        setUploadProgress(Math.round(progress.percent * 0.35));
+      });
+      setUploadPhase('uploading');
+      const uploaded = await uploadMediaRequest(
+        prepared,
+        'vehicles',
+        progress => {
+          setUploadProgress(35 + Math.round(progress.percent * 0.65));
+        },
+      );
       setImage(uploaded.publicUrl);
+      setLocalPreviewUri(null);
+      setUploadProgress(100);
       showToast({type: 'success', message: 'Photo uploaded'});
     } catch (err) {
+      setLocalPreviewUri(null);
       showAlert({
         type: 'error',
         title: 'Upload failed',
         message: err instanceof Error ? err.message : 'Please try again.',
       });
     } finally {
+      setUploadProgress(null);
+      setUploadPhase('idle');
       setUploading(false);
     }
   };
+
+  const busyMessage =
+    uploadPhase === 'compressing'
+      ? 'Optimizing photo…'
+      : uploadPhase === 'uploading'
+        ? 'Uploading photo…'
+        : busy
+          ? 'Saving vehicle…'
+          : 'Please wait…';
 
   return (
     <Screen scroll>
@@ -233,19 +278,52 @@ export function GarageVehicleFormScreen({navigation, route}: Props) {
         />
       </View>
 
+      <Text style={[styles.photoLabel, {color: theme.textMuted}]}>Photo</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          localPreviewUri || image
+            ? 'Change vehicle photo'
+            : 'Add vehicle photo'
+        }
+        disabled={uploading || busy}
+        onPress={() => setPickerOpen(true)}
+        style={[surfaces.media, styles.previewWrap]}>
+        {localPreviewUri ? (
+          <Image
+            source={{uri: localPreviewUri}}
+            style={styles.previewImage}
+            resizeMode="cover"
+          />
+        ) : image ? (
+          <RemoteImage uri={image} style={styles.previewImage} />
+        ) : (
+          <View style={styles.previewEmpty}>
+            <Text style={[styles.previewEmptyText, {color: theme.textMuted}]}>
+              Tap to add a photo
+            </Text>
+          </View>
+        )}
+      </Pressable>
+      {image && !uploading ? (
+        <Text style={[styles.imageHint, {color: theme.textMuted}]}>
+          Photo ready — save the vehicle to keep it
+        </Text>
+      ) : null}
       <Button
-        label={image ? 'Change photo' : 'Add photo'}
+        label={localPreviewUri || image ? 'Change photo' : 'Add photo'}
         variant="secondary"
+        disabled={uploading || busy}
         onPress={() => setPickerOpen(true)}
         style={styles.photoBtn}
       />
-      {image ? (
-        <Text style={[styles.imageHint, {color: theme.textMuted}]}>
-          Photo attached
-        </Text>
-      ) : null}
 
-      <Button label="Save vehicle" onPress={onSave} style={styles.saveBtn} />
+      <Button
+        label="Save vehicle"
+        onPress={onSave}
+        disabled={uploading || busy}
+        style={styles.saveBtn}
+      />
 
       <ImagePickerSheet
         visible={pickerOpen}
@@ -254,7 +332,11 @@ export function GarageVehicleFormScreen({navigation, route}: Props) {
         onClose={() => setPickerOpen(false)}
         uploading={uploading}
       />
-      <BusyOverlay visible={busy || uploading} />
+      <BusyOverlay
+        visible={busy || uploading}
+        message={busyMessage}
+        progress={uploading ? uploadProgress : null}
+      />
     </Screen>
   );
 }
@@ -281,12 +363,33 @@ const styles = StyleSheet.create({
     ...typography.body,
     fontWeight: '600',
   },
+  photoLabel: {
+    ...typography.label,
+    marginBottom: spacing.sm,
+  },
+  previewWrap: {
+    width: '100%',
+    height: 180,
+    marginBottom: spacing.sm,
+  },
+  previewImage: {
+    width: '100%',
+    height: '100%',
+  },
+  previewEmpty: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewEmptyText: {
+    ...typography.caption,
+  },
   photoBtn: {
     marginBottom: spacing.sm,
   },
   imageHint: {
     ...typography.caption,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   saveBtn: {
     marginTop: spacing.md,

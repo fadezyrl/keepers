@@ -24,11 +24,19 @@ type Props = {
   active?: boolean;
   /** Called when user taps an inactive clip to make it the playing one. */
   onActivate?: () => void;
+  /** Show native playback controls (community post detail). */
+  controls?: boolean;
+  /** Defaults to muted for highlight reels; community playback can unmute. */
+  muted?: boolean;
+  /** Looping highlight vs one-shot community playback. */
+  repeat?: boolean;
+  resizeMode?: 'cover' | 'contain' | 'stretch';
+  poster?: string;
 };
 
 /**
- * Muted looping highlight reel.
- * Active clip autoplays; inactive clips freeze (avoids Android multi-surface merge).
+ * Video surface for trip highlights and community posts.
+ * Active clip plays; inactive clips freeze (avoids Android multi-surface merge).
  */
 export function VideoPlayer({
   uri,
@@ -36,6 +44,11 @@ export function VideoPlayer({
   style,
   active = true,
   onActivate,
+  controls = false,
+  muted = true,
+  repeat,
+  resizeMode = 'cover',
+  poster,
 }: Props) {
   const theme = useThemeColors();
   const [loading, setLoading] = useState(true);
@@ -89,17 +102,19 @@ export function VideoPlayer({
             }}
             style={styles.video}
             paused={!active}
-            muted
-            repeat={active}
-            controls={false}
-            resizeMode="cover"
-            volume={0}
+            muted={muted}
+            repeat={repeat ?? (active && !controls)}
+            controls={controls && active}
+            resizeMode={resizeMode}
+            poster={poster || undefined}
+            posterResizeMode="cover"
+            volume={muted ? 0 : 1}
             rate={1}
             playInBackground={false}
             playWhenInactive={false}
-            ignoreSilentSwitch="ignore"
+            ignoreSilentSwitch={muted ? 'ignore' : 'obey'}
             disableFocus
-            preventsDisplaySleepDuringVideoPlayback={false}
+            preventsDisplaySleepDuringVideoPlayback={controls && active}
             hideShutterView
             shutterColor="#111110"
             viewType={ViewType.TEXTURE}

@@ -79,9 +79,9 @@ export const linkingConfig: LinkingOptions<RootStackParamList> = {
     screens: {
       Main: {
         screens: {
-          Discover: 'home',
-          Members: 'members',
-          Gallery: 'gallery',
+          Home: 'home',
+          Explore: 'explore',
+          Community: 'community',
           Profile: 'settings',
         },
       },
@@ -95,11 +95,12 @@ export const linkingConfig: LinkingOptions<RootStackParamList> = {
       AcademyAssessment: 'academy/assessment/:manualId',
       AcademyCertificates: 'academy/certificates',
       MarshallUpgrades: 'marshall/upgrades',
+      MembersDirectory: 'members',
       MemberProfile: 'members/:memberId',
+      Gallery: 'gallery',
       ChatInbox: 'chat',
       ChatThread: 'chat/:conversationId',
       BlockedMembers: 'settings/blocked',
-      CommunityFeed: 'community',
       CommunityPostDetail: 'community/posts/:postId',
       CommunityCompose: 'community/compose',
       AdventurePassport: 'passport',

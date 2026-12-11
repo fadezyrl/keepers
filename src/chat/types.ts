@@ -1,4 +1,4 @@
-export type ChatConversationType = 'group' | 'private';
+export type ChatConversationType = 'group' | 'private' | 'listing';
 
 export type ChatMessageType = 'text' | 'image' | 'video' | 'voice' | 'system';
 
@@ -41,7 +41,8 @@ export type ChatMessage = {
 export type ChatInboxItem = {
   id: string;
   type: ChatConversationType;
-  tripId: string;
+  tripId?: string | null;
+  listingId?: string | null;
   privateMemberId?: string | null;
   tripTitle: string;
   tripDate?: string;
@@ -56,7 +57,8 @@ export type ChatInboxItem = {
 export type ChatConversation = {
   id: string;
   type: ChatConversationType;
-  tripId: string;
+  tripId?: string | null;
+  listingId?: string | null;
   privateMemberId?: string | null;
   isReadonly: boolean;
   isArchived: boolean;
@@ -68,6 +70,14 @@ export type ChatConversation = {
     coverImage?: string | null;
     organizerId?: string;
     status?: string;
+  } | null;
+  listing?: {
+    id: string;
+    title: string;
+    images?: string[];
+    sellerId?: string;
+    priceCents?: number;
+    currency?: string;
   } | null;
   participants: Array<{
     id: string;

@@ -1,7 +1,8 @@
-import React, {useMemo, useRef, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,10 +20,17 @@ import {
 import {showAlert} from '../../alerts';
 import type {ApiError, UploadCancelHandle} from '../../api/client';
 import {createCommunityPostRequest} from '../../api/communityApi';
-import {uploadMediaRequest} from '../../api/keepersApi';
+import {
+  fetchMyTripHistory,
+  uploadMediaRequest,
+} from '../../api/keepersApi';
 import {RootStackParamList} from '../../navigation/types';
+import {MemberTripHistoryItem} from '../../types';
 import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
-import {prepareMediaForUpload} from '../../utils/mediaCompress';
+import {
+  createLocalVideoThumbnail,
+  prepareMediaForUpload,
+} from '../../utils/mediaCompress';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CommunityCompose'>;
 
@@ -34,27 +42,75 @@ type DraftMedia = {
   fileSize?: number;
   mediaType: 'image' | 'video';
   caption: string;
-  status: 'pending' | 'uploading' | 'ready' | 'error' | 'cancelled';
+  status: 'pending' | 'compressing' | 'uploading' | 'ready' | 'error' | 'cancelled';
   progress: number;
   publicUrl?: string;
+  thumbUrl?: string;
   error?: string;
 };
 
 const MAX_MEDIA = 12;
 
+function formatTripOption(item: MemberTripHistoryItem): string {
+  const when = item.date
+    ? new Date(item.date).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : '';
+  const place = item.destination || item.title;
+  return [item.title, place !== item.title ? place : null, when]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export function CommunityComposeScreen({navigation, route}: Props) {
   const theme = useThemeColors();
   const [body, setBody] = useState('');
   const [tripId, setTripId] = useState(route.params?.tripId || '');
+  const [trips, setTrips] = useState<MemberTripHistoryItem[]>([]);
+  const [tripsLoading, setTripsLoading] = useState(true);
+  const [tripsError, setTripsError] = useState<string | null>(null);
+  const [tripPickerOpen, setTripPickerOpen] = useState(false);
   const [media, setMedia] = useState<DraftMedia[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const cancelHandles = useRef<Record<string, UploadCancelHandle>>({});
 
   const uploading = useMemo(
-    () => media.some(m => m.status === 'uploading'),
+    () =>
+      media.some(m => m.status === 'uploading' || m.status === 'compressing'),
     [media],
   );
+
+  const selectedTrip = useMemo(
+    () => trips.find(t => t.tripId === tripId) || null,
+    [trips, tripId],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    setTripsLoading(true);
+    setTripsError(null);
+    void fetchMyTripHistory({filter: 'all', page: 1, limit: 50})
+      .then(page => {
+        if (cancelled) return;
+        setTrips(page.items || []);
+      })
+      .catch(err => {
+        if (cancelled) return;
+        const apiErr = err as ApiError;
+        setTripsError(apiErr?.message || 'Could not load your trips');
+        setTrips([]);
+      })
+      .finally(() => {
+        if (!cancelled) setTripsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const updateMedia = (localId: string, patch: Partial<DraftMedia>) => {
     setMedia(prev => prev.map(m => (m.localId === localId ? {...m, ...patch} : m)));
@@ -64,22 +120,56 @@ export function CommunityComposeScreen({navigation, route}: Props) {
     const handle: UploadCancelHandle = {current: null};
     cancelHandles.current[item.localId] = handle;
     updateMedia(item.localId, {
-      status: 'uploading',
+      status: 'compressing',
       progress: 0,
       error: undefined,
     });
     try {
-      const prepared = await prepareMediaForUpload({
-        uri: item.uri,
-        name: item.name,
-        type: item.type,
-        fileSize: item.fileSize,
+      const prepared = await prepareMediaForUpload(
+        {
+          uri: item.uri,
+          name: item.name,
+          type: item.type,
+          fileSize: item.fileSize,
+        },
+        progress => {
+          updateMedia(item.localId, {
+            status: 'compressing',
+            progress: Math.round(progress.percent * 0.35),
+          });
+        },
+      );
+
+      let thumbUrl: string | undefined;
+      if (item.mediaType === 'video') {
+        const thumb = await createLocalVideoThumbnail(prepared.uri);
+        if (thumb) {
+          try {
+            const uploadedThumb = await uploadMediaRequest(
+              thumb,
+              'gallery',
+              undefined,
+              handle,
+            );
+            thumbUrl = uploadedThumb.publicUrl;
+          } catch {
+            /* thumbnail is optional; video can still publish */
+          }
+        }
+      }
+
+      updateMedia(item.localId, {
+        status: 'uploading',
+        progress: 35,
       });
       const uploaded = await uploadMediaRequest(
         prepared,
         'gallery',
         progress => {
-          updateMedia(item.localId, {progress: progress.percent});
+          updateMedia(item.localId, {
+            status: 'uploading',
+            progress: 35 + Math.round(progress.percent * 0.65),
+          });
         },
         handle,
       );
@@ -87,6 +177,8 @@ export function CommunityComposeScreen({navigation, route}: Props) {
         status: 'ready',
         progress: 100,
         publicUrl: uploaded.publicUrl,
+        thumbUrl:
+          item.mediaType === 'image' ? uploaded.publicUrl : thumbUrl,
         error: undefined,
       });
     } catch (err) {
@@ -102,7 +194,9 @@ export function CommunityComposeScreen({navigation, route}: Props) {
       updateMedia(item.localId, {
         status: 'error',
         progress: 0,
-        error: apiErr?.message || 'Upload failed',
+        error:
+          apiErr?.message ||
+          (err instanceof Error ? err.message : 'Upload failed'),
       });
     } finally {
       delete cancelHandles.current[item.localId];
@@ -153,8 +247,8 @@ export function CommunityComposeScreen({navigation, route}: Props) {
       const nextIndex = index + direction;
       if (nextIndex < 0 || nextIndex >= prev.length) return prev;
       const copy = [...prev];
-      const [item] = copy.splice(index, 1);
-      copy.splice(nextIndex, 0, item);
+      const [moved] = copy.splice(index, 1);
+      copy.splice(nextIndex, 0, moved);
       return copy;
     });
   };
@@ -178,7 +272,7 @@ export function CommunityComposeScreen({navigation, route}: Props) {
       });
       return;
     }
-    if (media.some(m => m.status === 'uploading')) {
+    if (media.some(m => m.status === 'uploading' || m.status === 'compressing')) {
       showAlert({
         type: 'warning',
         title: 'Uploads in progress',
@@ -222,7 +316,10 @@ export function CommunityComposeScreen({navigation, route}: Props) {
         media: ready.map(m => ({
           mediaUrl: m.publicUrl!,
           mediaType: m.mediaType,
-          thumbUrl: m.mediaType === 'image' ? m.publicUrl : undefined,
+          thumbUrl:
+            m.mediaType === 'image'
+              ? m.publicUrl
+              : m.thumbUrl || undefined,
         })),
       });
       showAlert({
@@ -259,14 +356,52 @@ export function CommunityComposeScreen({navigation, route}: Props) {
           multiline
           style={styles.textArea}
         />
-        <Input
-          label="Trip ID (optional)"
-          value={tripId}
-          onChangeText={setTripId}
-          placeholder="Link to a trip you attended"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
+
+        <Text style={[styles.fieldLabel, {color: theme.textMuted}]}>
+          My Trips (optional)
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Select a trip"
+          onPress={() => setTripPickerOpen(true)}
+          style={[
+            surfaces.glass,
+            styles.tripSelect,
+            {borderColor: theme.border},
+          ]}>
+          {tripsLoading ? (
+            <View style={styles.tripSelectRow}>
+              <ActivityIndicator color={colors.orange} size="small" />
+              <Text style={{color: theme.textMuted}}>Loading your trips…</Text>
+            </View>
+          ) : selectedTrip ? (
+            <View style={styles.tripSelectCopy}>
+              <Text style={[styles.tripSelectTitle, {color: theme.text}]}>
+                {selectedTrip.title}
+              </Text>
+              <Text style={[styles.tripSelectMeta, {color: theme.textMuted}]}>
+                {formatTripOption(selectedTrip)}
+              </Text>
+            </View>
+          ) : (
+            <Text style={{color: theme.textMuted}}>
+              {tripsError
+                ? 'Could not load trips — tap to retry'
+                : trips.length === 0
+                  ? 'No trips yet'
+                  : 'Link a trip you joined'}
+            </Text>
+          )}
+        </Pressable>
+        {tripId ? (
+          <Pressable
+            onPress={() => setTripId('')}
+            style={styles.clearTrip}
+            accessibilityRole="button"
+            accessibilityLabel="Clear selected trip">
+            <Text style={{color: colors.orange}}>Clear trip</Text>
+          </Pressable>
+        ) : null}
 
         <View style={styles.mediaHeader}>
           <Text style={[styles.section, {color: theme.text}]}>
@@ -295,10 +430,14 @@ export function CommunityComposeScreen({navigation, route}: Props) {
                   <Text style={{color: theme.text}}>Video</Text>
                 </View>
               )}
-              {item.status === 'uploading' ? (
+              {item.status === 'uploading' || item.status === 'compressing' ? (
                 <View style={styles.overlay}>
                   <ActivityIndicator color={colors.orange} />
-                  <Text style={styles.progressText}>{item.progress}%</Text>
+                  <Text style={styles.progressText}>
+                    {item.status === 'compressing'
+                      ? `Optimizing ${item.progress}%`
+                      : `${item.progress}%`}
+                  </Text>
                   <Pressable onPress={() => cancelUpload(item.localId)}>
                     <Text style={styles.cancelText}>Cancel</Text>
                   </Pressable>
@@ -324,7 +463,7 @@ export function CommunityComposeScreen({navigation, route}: Props) {
                   disabled={index === 0}
                   onPress={() => moveMedia(item.localId, -1)}
                   accessibilityLabel="Move media earlier">
-                  <Text style={{color: index === 0 ? theme.textSoft : colors.orange}}>
+                  <Text style={{color: index === 0 ? theme.textMuted : colors.orange}}>
                     ←
                   </Text>
                 </Pressable>
@@ -335,7 +474,9 @@ export function CommunityComposeScreen({navigation, route}: Props) {
                   <Text
                     style={{
                       color:
-                        index === media.length - 1 ? theme.textSoft : colors.orange,
+                        index === media.length - 1
+                          ? theme.textMuted
+                          : colors.orange,
                     }}>
                     →
                   </Text>
@@ -360,6 +501,97 @@ export function CommunityComposeScreen({navigation, route}: Props) {
         />
       </View>
 
+      <Modal
+        visible={tripPickerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setTripPickerOpen(false)}>
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setTripPickerOpen(false)}>
+          <Pressable
+            style={[surfaces.sheet, styles.modalSheet]}
+            onPress={e => e.stopPropagation()}>
+            <Text style={[styles.modalTitle, {color: theme.text}]}>My Trips</Text>
+            <Text style={[styles.hint, {color: theme.textMuted}]}>
+              Link a trip you registered for or attended.
+            </Text>
+            {tripsLoading ? (
+              <ActivityIndicator
+                color={colors.orange}
+                style={{marginVertical: spacing.lg}}
+              />
+            ) : tripsError ? (
+              <View style={styles.emptyTrips}>
+                <Text style={{color: theme.textMuted}}>{tripsError}</Text>
+                <Button
+                  label="Retry"
+                  variant="secondary"
+                  onPress={() => {
+                    setTripPickerOpen(false);
+                    setTripsLoading(true);
+                    void fetchMyTripHistory({filter: 'all', page: 1, limit: 50})
+                      .then(page => {
+                        setTrips(page.items || []);
+                        setTripsError(null);
+                      })
+                      .catch(err => {
+                        const apiErr = err as ApiError;
+                        setTripsError(
+                          apiErr?.message || 'Could not load your trips',
+                        );
+                      })
+                      .finally(() => setTripsLoading(false));
+                  }}
+                  style={{marginTop: spacing.md}}
+                />
+              </View>
+            ) : trips.length === 0 ? (
+              <Text
+                style={[
+                  styles.hint,
+                  {color: theme.textMuted, marginTop: spacing.md},
+                ]}>
+                You have no trip history yet. Join a drive first, then share it
+                here.
+              </Text>
+            ) : (
+              <ScrollView style={styles.tripList}>
+                {trips.map(item => {
+                  const selected = item.tripId === tripId;
+                  return (
+                    <Pressable
+                      key={item.tripId}
+                      style={[
+                        surfaces.glass,
+                        styles.tripRow,
+                        selected && {borderColor: colors.orange},
+                      ]}
+                      onPress={() => {
+                        setTripId(item.tripId);
+                        setTripPickerOpen(false);
+                      }}>
+                      <Text style={[styles.tripSelectTitle, {color: theme.text}]}>
+                        {item.title}
+                      </Text>
+                      <Text style={[styles.tripSelectMeta, {color: theme.textMuted}]}>
+                        {formatTripOption(item)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            )}
+            <Button
+              label="Close"
+              variant="secondary"
+              onPress={() => setTripPickerOpen(false)}
+              style={{marginTop: spacing.md}}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <ImagePickerSheet
         visible={pickerOpen}
         title="Attach adventure media"
@@ -378,6 +610,20 @@ const styles = StyleSheet.create({
   body: {padding: spacing.md, paddingBottom: spacing.xxl},
   hint: {...typography.caption, marginBottom: spacing.md},
   textArea: {minHeight: 120, textAlignVertical: 'top'},
+  fieldLabel: {...typography.label, marginBottom: spacing.xs},
+  tripSelect: {
+    padding: spacing.md,
+    marginBottom: spacing.xs,
+  },
+  tripSelectRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  tripSelectCopy: {gap: 4},
+  tripSelectTitle: {...typography.body, fontWeight: '600'},
+  tripSelectMeta: {...typography.caption},
+  clearTrip: {marginBottom: spacing.md, alignSelf: 'flex-start'},
   section: {...typography.title, fontSize: 16},
   mediaHeader: {
     flexDirection: 'row',
@@ -401,7 +647,7 @@ const styles = StyleSheet.create({
   },
   videoThumb: {alignItems: 'center', justifyContent: 'center'},
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     top: spacing.sm,
     left: spacing.sm,
     right: spacing.sm,
@@ -422,4 +668,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: spacing.xs,
   },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    maxHeight: '70%',
+    padding: spacing.lg,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  },
+  modalTitle: {...typography.title, marginBottom: spacing.xs},
+  tripList: {marginTop: spacing.sm},
+  tripRow: {
+    padding: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  emptyTrips: {marginTop: spacing.md},
 });

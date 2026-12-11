@@ -159,7 +159,11 @@ export function ChatInboxScreen({navigation}: Props) {
                 ) : null}
               </View>
               <Text style={[styles.sub, {color: theme.textMuted}]} numberOfLines={1}>
-                {item.type === 'private' ? 'Private · ' : 'Group · '}
+                {item.type === 'listing'
+                  ? 'Marketplace · '
+                  : item.type === 'private'
+                    ? 'Private · '
+                    : 'Group · '}
                 {item.lastPreview || 'No messages yet'}
               </Text>
             </View>

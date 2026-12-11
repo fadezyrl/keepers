@@ -39,7 +39,7 @@ export function SettingsScreen() {
   const navigation = useNavigation<Nav>();
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
-  const {user, displayMode, logout, deleteAccount, hasRole} = useApp();
+  const {user, displayMode, logout, deleteAccount} = useApp();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
@@ -49,12 +49,6 @@ export function SettingsScreen() {
 
   const tabClearance =
     TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.lg;
-
-  const showRanger =
-    hasRole('marshall') ||
-    hasRole('pre_marshall') ||
-    hasRole('admin') ||
-    hasRole('super_admin');
 
   useFocusEffect(
     useCallback(() => {
@@ -97,70 +91,20 @@ export function SettingsScreen() {
     }
   };
 
-  const myKeepersItems: SettingsItem[] = [
-    {
-      icon: 'badge',
-      label: 'My Progress',
-      onPress: () => navigation.navigate('MyProgress'),
-    },
-    {
-      icon: 'trips',
-      label: 'My Garage',
-      onPress: () => navigation.navigate('Garage'),
-    },
-    {
-      icon: 'book',
-      label: 'Adventure Academy',
-      onPress: () => navigation.navigate('AcademyHub'),
-    },
-    {
-      icon: 'map-pin',
-      label: 'Adventure Intelligence',
-      onPress: () => navigation.navigate('AdventureIntelligenceHub'),
-    },
-    {
-      icon: 'users',
-      label: 'Community',
-      onPress: () => navigation.navigate('CommunityFeed'),
-    },
-    {
-      icon: 'badge',
-      label: 'Adventure Passport',
-      onPress: () => navigation.navigate('AdventurePassport'),
-    },
-    {
-      icon: 'star',
-      label: 'Rewards',
-      onPress: () => navigation.navigate('RewardsHub'),
-    },
-    {
-      icon: 'car',
-      label: 'Marketplace',
-      onPress: () => navigation.navigate('MarketplaceHome'),
-    },
-    {
-      icon: 'trips',
-      label: 'My Trips',
-      onPress: () => navigation.navigate('Trips', {tab: 'mine'}),
-    },
-    ...(showRanger
-      ? [
-          {
-            icon: 'star' as IconName,
-            label: 'Manage My Drives',
-            onPress: () => navigation.navigate('MarshallHub'),
-          },
-        ]
-      : []),
-    {
-      icon: 'mail',
-      label: 'Trip Chats',
-      onPress: () => navigation.navigate('ChatInbox'),
-    },
-  ];
-
   const sections: SettingsSection[] = [
-    {title: 'My Keepers', items: myKeepersItems},
+    {
+      title: 'Membership',
+      items: [
+        {
+          icon: 'badge',
+          label: 'Membership details',
+          value: [user.membershipNumber, user.membership]
+            .filter(Boolean)
+            .join(' · ') || undefined,
+          onPress: () => navigation.navigate('EditProfile'),
+        },
+      ],
+    },
     {
       title: 'Preferences',
       items: [
@@ -455,6 +399,7 @@ const styles = StyleSheet.create({
   },
   rowValue: {
     ...typography.caption,
+    maxWidth: 140,
   },
   passwordInput: {
     marginTop: spacing.md,

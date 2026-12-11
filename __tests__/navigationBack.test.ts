@@ -40,7 +40,7 @@ describe('goBackSafely', () => {
       CommonActions.reset({
         index: 1,
         routes: [
-          {name: 'Main', state: {routes: [{name: 'Discover'}]}},
+          {name: 'Main', state: {routes: [{name: 'Home'}]}},
           {name: 'ChatInbox'},
         ],
       }),
@@ -54,35 +54,35 @@ describe('goBackSafely', () => {
 });
 
 describe('ensureLinkingBackStack', () => {
-  test('places trips list and home under a trip deep link', () => {
+  test('places trips list and explore under a trip deep link', () => {
     const state = ensureLinkingBackStack({
       routes: [{name: 'TripDetails', params: {tripId: 'trip-1'}}],
     });
     expect(names(state)).toEqual(['Main', 'Trips', 'TripDetails']);
     expect(state.index).toBe(2);
-    expect(state.routes[0].state?.routes[0].name).toBe('Discover');
+    expect(state.routes[0].state?.routes[0].name).toBe('Explore');
     expect(state.routes[2].params).toEqual({tripId: 'trip-1'});
   });
 
   test('inserts the inbox under a chat thread without duplicating home', () => {
     const state = ensureLinkingBackStack({
       routes: [
-        {name: 'Main', state: {routes: [{name: 'Discover'}]}},
+        {name: 'Main', state: {routes: [{name: 'Home'}]}},
         {name: 'ChatThread', params: {conversationId: 'c1'}},
       ],
     });
     expect(names(state)).toEqual(['Main', 'ChatInbox', 'ChatThread']);
   });
 
-  test('opens a member link on the Members tab', () => {
+  test('opens a member link from the Community tab', () => {
     const state = ensureLinkingBackStack({
       routes: [
         {name: 'Main'},
         {name: 'MemberProfile', params: {memberId: 'm1'}},
       ],
     });
-    expect(names(state)).toEqual(['Main', 'MemberProfile']);
-    expect(state.routes[0].state?.routes[0].name).toBe('Members');
+    expect(names(state)).toEqual(['Main', 'MembersDirectory', 'MemberProfile']);
+    expect(state.routes[0].state?.routes[0].name).toBe('Community');
   });
 
   test('keeps an explicit tab chosen by the path', () => {
@@ -90,13 +90,13 @@ describe('ensureLinkingBackStack', () => {
       routes: [
         {
           name: 'Main',
-          path: 'gallery',
-          state: {routes: [{name: 'Gallery', path: 'gallery'}]},
+          path: 'community',
+          state: {routes: [{name: 'Community', path: 'community'}]},
         },
         {name: 'MemberProfile', params: {memberId: 'm1'}},
       ],
     });
-    expect(state.routes[0].state?.routes[0].name).toBe('Gallery');
+    expect(state.routes[0].state?.routes[0].name).toBe('Community');
   });
 
   test('leaves the home tab without an extra back target', () => {
@@ -104,12 +104,12 @@ describe('ensureLinkingBackStack', () => {
       routes: [
         {
           name: 'Main',
-          state: {routes: [{name: 'Discover'}]},
+          state: {routes: [{name: 'Home'}]},
         },
       ],
     });
     expect(names(state)).toEqual(['Main']);
-    expect(parentsFor('Discover')).toBeUndefined();
+    expect(parentsFor('Home')).toBeUndefined();
     expect(parentsFor('Profile')).toBeUndefined();
   });
 

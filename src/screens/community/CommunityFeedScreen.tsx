@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
+  AppHeader,
   Avatar,
   BackHeader,
   Button,
@@ -20,6 +22,7 @@ import {
   LoadingState,
   RemoteImage,
   Screen,
+  VideoPlayer,
 } from '../../components';
 import type {ApiError} from '../../api/client';
 import {
@@ -28,10 +31,14 @@ import {
   listCommunityFeedRequest,
   toggleCommunityReactionRequest,
 } from '../../api/communityApi';
+import {useIsMainTabRoot} from '../../navigation/useIsMainTabRoot';
 import {RootStackParamList} from '../../navigation/types';
 import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
+
+const TAB_BAR_HEIGHT = 64;
+const TAB_BAR_MIN_OFFSET = 10;
 
 function authorName(post: CommunityPost): string {
   const a = post.author;
@@ -54,6 +61,11 @@ function formatWhen(iso?: string | null): string {
 export function CommunityFeedScreen() {
   const navigation = useNavigation<Nav>();
   const theme = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const isTab = useIsMainTabRoot();
+  const tabClearance = isTab
+    ? TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.lg
+    : spacing.xxl;
   const [items, setItems] = useState<CommunityPost[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const cursorRef = useRef<string | null>(null);
@@ -160,10 +172,32 @@ export function CommunityFeedScreen() {
           </Text>
         ) : null}
         {thumb ? (
-          <RemoteImage
-            uri={communityAssetUrl(thumb.thumbUrl || thumb.mediaUrl)}
-            style={styles.thumb}
-          />
+          thumb.mediaType === 'video' ? (
+            thumb.thumbUrl ? (
+              <View style={styles.thumbWrap}>
+                <RemoteImage
+                  uri={communityAssetUrl(thumb.thumbUrl)}
+                  style={styles.thumbInner}
+                />
+                <View style={styles.playBadge} pointerEvents="none">
+                  <Icon name="play" size={18} color="#fff" />
+                </View>
+              </View>
+            ) : (
+              <VideoPlayer
+                uri={communityAssetUrl(thumb.mediaUrl)}
+                label="Community video preview"
+                active={false}
+                muted
+                style={styles.videoThumb}
+              />
+            )
+          ) : (
+            <RemoteImage
+              uri={communityAssetUrl(thumb.thumbUrl || thumb.mediaUrl)}
+              style={styles.thumb}
+            />
+          )
         ) : null}
         <View style={styles.actions}>
           <Pressable
@@ -193,10 +227,16 @@ export function CommunityFeedScreen() {
     );
   };
 
+  const header = isTab ? (
+    <AppHeader />
+  ) : (
+    <BackHeader title="Community" />
+  );
+
   if (loading && items.length === 0 && !error) {
     return (
-      <Screen>
-        <BackHeader title="Community" />
+      <Screen edges={isTab ? ['top'] : undefined} padded={false}>
+        {header}
         <LoadingState />
       </Screen>
     );
@@ -204,8 +244,8 @@ export function CommunityFeedScreen() {
 
   if (error && items.length === 0) {
     return (
-      <Screen>
-        <BackHeader title="Community" />
+      <Screen edges={isTab ? ['top'] : undefined} padded={false}>
+        {header}
         <ErrorState
           title="Feed unavailable"
           message={error}
@@ -220,8 +260,8 @@ export function CommunityFeedScreen() {
 
   return (
     <Screen edges={['top']} padded={false}>
+      {header}
       <View style={styles.topBar}>
-        <BackHeader title="Community" />
         <View style={styles.toolbar}>
           <Pressable
             accessibilityRole="button"
@@ -241,8 +281,10 @@ export function CommunityFeedScreen() {
         data={items}
         keyExtractor={item => item.id}
         renderItem={renderItem}
+        removeClippedSubviews={false}
         contentContainerStyle={[
           styles.list,
+          {paddingBottom: tabClearance},
           items.length === 0 && styles.listEmpty,
         ]}
         refreshControl={
@@ -283,7 +325,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     gap: spacing.md,
   },
-  list: {paddingHorizontal: spacing.md, paddingBottom: spacing.xxl},
+  list: {paddingHorizontal: spacing.md},
   listEmpty: {flexGrow: 1, justifyContent: 'center'},
   card: {padding: spacing.md, marginBottom: spacing.sm},
   cardHeader: {flexDirection: 'row', alignItems: 'center', gap: spacing.sm},
@@ -291,11 +333,37 @@ const styles = StyleSheet.create({
   author: {...typography.body, fontWeight: '600'},
   meta: {...typography.caption},
   body: {...typography.body, marginTop: spacing.sm},
+  thumbWrap: {
+    marginTop: spacing.sm,
+    height: 180,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  thumbInner: {
+    width: '100%',
+    height: '100%',
+  },
   thumb: {
     width: '100%',
     height: 180,
     borderRadius: 8,
     marginTop: spacing.sm,
+  },
+  videoThumb: {
+    width: '100%',
+    marginTop: spacing.sm,
+    borderRadius: 8,
+  },
+  playBadge: {
+    position: 'absolute',
+    right: spacing.sm,
+    bottom: spacing.sm,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   actions: {
     flexDirection: 'row',

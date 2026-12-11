@@ -6,27 +6,22 @@ import {
   Text,
   View,
 } from 'react-native';
-import {CompositeNavigationProp, useNavigation} from '@react-navigation/native';
-import {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
+import {useNavigation} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   AppHeader,
+  BackHeader,
   EmptyState,
   RemoteImage,
   Screen,
 } from '../../components';
 import {useApp} from '../../context/AppContext';
-import {
-  MainTabParamList,
-  RootStackParamList,
-} from '../../navigation/types';
+import {useIsMainTabRoot} from '../../navigation/useIsMainTabRoot';
+import {RootStackParamList} from '../../navigation/types';
 import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
 
-type Nav = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, 'Gallery'>,
-  NativeStackNavigationProp<RootStackParamList>
->;
+type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 const TAB_BAR_HEIGHT = 64;
 const TAB_BAR_MIN_OFFSET = 10;
@@ -39,6 +34,7 @@ export function GalleryScreen() {
   const navigation = useNavigation<Nav>();
   const theme = useThemeColors();
   const insets = useSafeAreaInsets();
+  const isTab = useIsMainTabRoot();
   const {gallery, trips} = useApp();
 
   const tripPhotos = useMemo(() => {
@@ -73,13 +69,14 @@ export function GalleryScreen() {
   }, [gallery, tripPhotos]);
 
   const images = items.map(i => i.image);
-  const tabClearance =
-    TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.md;
+  const bottomPad = isTab
+    ? TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.md
+    : Math.max(insets.bottom, spacing.xl);
 
   return (
     <Screen scroll padded={false} edges={['top']}>
-      <AppHeader />
-      <View style={[styles.pad, {paddingBottom: tabClearance}]}>
+      {isTab ? <AppHeader /> : <BackHeader title="Gallery" />}
+      <View style={[styles.pad, {paddingBottom: bottomPad}]}>
         <Text style={[styles.kicker, {color: theme.textMuted}]}>Media</Text>
         <Text style={[styles.title, {color: theme.text}]}>Gallery</Text>
 

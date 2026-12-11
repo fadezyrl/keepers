@@ -9,15 +9,17 @@ export type AuthStackParamList = {
 };
 
 export type MainTabParamList = {
-  Discover: {category?: string} | undefined;
-  Members: undefined;
-  Gallery: undefined;
+  Home: {category?: string} | undefined;
+  Explore: {tab?: 'upcoming' | 'calendar' | 'mine'} | undefined;
+  Create: undefined;
+  Community: undefined;
   Profile: undefined;
 };
 
 export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList>;
   Trips: {tab?: 'upcoming' | 'calendar' | 'mine'} | undefined;
+  Gallery: undefined;
   TripDetails: {tripId: string};
   RegistrationConfirm: {
     tripId: string;

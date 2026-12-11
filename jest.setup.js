@@ -127,6 +127,34 @@ jest.mock('react-native-reanimated', () => {
 
 jest.mock('react-native-video', () => 'Video');
 
+jest.mock('react-native-compressor', () => ({
+  Image: {
+    compress: jest.fn(async uri => uri),
+  },
+  Video: {
+    compress: jest.fn(async (uri, _opts, onProgress) => {
+      if (typeof onProgress === 'function') onProgress(1);
+      return uri;
+    }),
+    cancelCompression: jest.fn(),
+  },
+  createVideoThumbnail: jest.fn(async () => ({
+    path: '/tmp/thumb.jpg',
+    size: 1024,
+    mime: 'image/jpeg',
+    width: 320,
+    height: 180,
+  })),
+  getFileSize: jest.fn(async () => '1024'),
+  getVideoMetaData: jest.fn(async () => ({
+    size: 1024,
+    duration: 1,
+    width: 640,
+    height: 360,
+    extension: 'mp4',
+  })),
+}));
+
 jest.mock('react-native-image-picker', () => ({
   launchCamera: jest.fn(),
   launchImageLibrary: jest.fn(),

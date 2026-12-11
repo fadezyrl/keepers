@@ -9,9 +9,9 @@ import {
 } from 'react-native';
 import {useNavigation, useRoute} from '@react-navigation/native';
 import {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {RouteProp} from '@react-navigation/native';
 import {
   AdventureCalendar,
+  AppHeader,
   BackHeader,
   CapacityRing,
   CategoryBadges,
@@ -35,8 +35,10 @@ import {
   useCachedTripsList,
   usePrefetchCalendarMonth,
 } from '../../hooks/useCachedQueries';
+import {useIsMainTabRoot} from '../../navigation/useIsMainTabRoot';
 import {RootStackParamList} from '../../navigation/types';
 import {colors, spacing, surfaces, typography, useThemeColors} from '../../theme';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {MemberTripHistoryItem, Trip, TripsTab} from '../../types';
 import {
   addMonths,
@@ -61,7 +63,10 @@ import {
 } from '../../utils/tripPresentation';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
-type TripsRoute = RouteProp<RootStackParamList, 'Trips'>;
+type TripsParams = {tab?: 'upcoming' | 'calendar' | 'mine'};
+
+const TAB_BAR_HEIGHT = 64;
+const TAB_BAR_MIN_OFFSET = 10;
 
 function organizerLabel(trip: Trip): string {
   const name = trip.organizer?.name?.trim();
@@ -207,12 +212,18 @@ function normalizeTripsTab(tab?: string | null): TripsTab {
 
 export function TripsScreen() {
   const navigation = useNavigation<Nav>();
-  const route = useRoute<TripsRoute>();
+  const route = useRoute();
   const theme = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const isTab = useIsMainTabRoot();
+  const routeParams = (route.params || undefined) as TripsParams | undefined;
   const {isOffline, setOffline, upsertLocalTrip, hasRole} = useApp();
   const [tab, setTab] = useState<TripsTab>(
-    normalizeTripsTab(route.params?.tab),
+    normalizeTripsTab(routeParams?.tab),
   );
+  const tabClearance = isTab
+    ? TAB_BAR_HEIGHT + Math.max(insets.bottom, TAB_BAR_MIN_OFFSET) + spacing.lg
+    : spacing.xl;
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<TripCategory | null>(
     null,
@@ -226,10 +237,10 @@ export function TripsScreen() {
   const prefetchMonth = usePrefetchCalendarMonth();
 
   useEffect(() => {
-    if (route.params?.tab) {
-      setTab(normalizeTripsTab(route.params.tab));
+    if (routeParams?.tab) {
+      setTab(normalizeTripsTab(routeParams.tab));
     }
-  }, [route.params?.tab]);
+  }, [routeParams?.tab]);
 
   const showManageDrives =
     hasRole('marshall') ||
@@ -604,9 +615,11 @@ export function TripsScreen() {
       edges={['top']}
       onRefresh={onRefresh}
       scrollHandleRef={scrollHandleRef}>
-      <BackHeader />
-      <View style={styles.content}>
-        <Text style={[styles.pageTitle, {color: theme.text}]}>Adventures</Text>
+      {isTab ? <AppHeader /> : <BackHeader />}
+      <View style={[styles.content, {paddingBottom: tabClearance}]}>
+        <Text style={[styles.pageTitle, {color: theme.text}]}>
+          {isTab ? 'Explore' : 'Adventures'}
+        </Text>
 
         <FilterChips value={tab} onChange={setTab} />
 
